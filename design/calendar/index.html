@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ligma · Lịch bloc</title>
+<link rel="stylesheet" href="../fonts/big-shoulders-display.css">
+<link rel="stylesheet" href="../fonts/lexend.css">
+<style>
+:root {
+  --board: #a8141c;
+  --board-deep: #7d0c12;
+  --gold: #e8b04a;
+  --gold-soft: #f6d58f;
+  --sheet: #fdfdfb;
+  --sheet-edge: #e9e6dc;
+  --red: #d0161f;
+  --ink: #17161a;
+  --ink-soft: #55525c;
+  --rule: #1716191f;
+  --num: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --sans: "Lexend", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sheet); color: var(--ink); font: 400 16px/1.6 var(--sans); }
+::selection { background: rgb(208 22 31 / 0.16); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+.page-sheet :focus-visible, main :focus-visible { outline-color: var(--red); }
+a { color: var(--red); text-underline-offset: 3px; }
+
+.bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--board-deep); color: #fff; }
+.brand { font: 700 18px/1 var(--sans); color: #fff; text-decoration: none; letter-spacing: 0.01em; }
+.tag { font: 500 12px/1 var(--sans); color: var(--board-deep); background: var(--gold-soft); padding: 6px 10px; border-radius: 999px; }
+.spacer { flex: 1; }
+.lang { font: 600 13px/1 var(--sans); color: #fff; background: transparent; border: 1.5px solid rgb(255 255 255 / 0.6); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.lang:hover { background: rgb(255 255 255 / 0.12); }
+
+/* ---------- the lacquered board that holds the pad ---------- */
+.board {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 0, rgb(255 255 255 / 0.10), transparent 60%),
+    var(--board);
+  padding: 28px 16px 56px;
+  border-bottom: 6px solid var(--gold);
+}
+.board::before {
+  content: ""; position: absolute; inset: 10px; border: 1.5px solid rgb(232 176 74 / 0.55); pointer-events: none;
+}
+.board-inner { position: relative; max-width: 1080px; margin: 0 auto; display: grid; gap: 22px; justify-items: center; }
+.board-head { text-align: center; color: var(--gold-soft); }
+.board-head h2 { margin: 0; font: 900 clamp(28px, 6vw, 44px)/1 var(--num); letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold); }
+.board-head p { margin: 6px auto 0; font-size: 14px; max-width: 26ch; text-wrap: balance; }
+
+@media (min-width: 960px) {
+  .board { padding: 40px 24px 64px; }
+  .board-inner { grid-template-columns: 1fr 460px 1fr; align-items: center; justify-items: stretch; column-gap: 40px; }
+  .board-head { grid-column: 1; text-align: right; justify-self: end; }
+  .pad-wrap { grid-column: 2; }
+  .board-side { grid-column: 3; display: grid !important; }
+}
+
+/* ---------- the tear-off pad ---------- */
+.pad-wrap { width: 100%; max-width: 460px; }
+.binding {
+  height: 26px; margin: 0 6px; border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #2a2a2e, #111114);
+  display: flex; justify-content: space-around; align-items: center;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+}
+.binding i { width: 34px; height: 6px; border-radius: 3px; background: linear-gradient(180deg, #d9d9de, #8d8d96); }
+.pad { position: relative; perspective: 1200px; }
+/* the stack of pages under the top one */
+.pad::after {
+  content: ""; position: absolute; left: 4px; right: 4px; bottom: -10px; height: 12px; z-index: 0;
+  background: repeating-linear-gradient(180deg, var(--sheet) 0 2px, var(--sheet-edge) 2px 3px);
+  border-radius: 0 0 4px 4px; box-shadow: 0 14px 22px -10px rgb(0 0 0 / 0.55);
+}
+.page-sheet {
+  position: relative; z-index: 1;
+  background: var(--sheet);
+  padding: 18px 20px 20px;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 1px 0 var(--sheet-edge);
+  transform-origin: 50% 0;
+}
+.page-sheet.under { position: absolute; inset: 0; z-index: 0; }
+.page-sheet.tearing { animation: tear 620ms cubic-bezier(0.55, 0, 0.75, 0.2) forwards; z-index: 2; }
+@keyframes tear {
+  0% { transform: rotateX(0) rotateZ(0); }
+  35% { transform: rotateX(-12deg) rotateZ(-1.5deg) translateY(4px); }
+  100% { transform: rotateX(-96deg) rotateZ(-4deg) translateY(-30px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .page-sheet.tearing { animation-duration: 1ms; } }
+
+.mbar {
+  display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 2px solid var(--ink); padding-bottom: 8px;
+  font: 700 13px/1.2 var(--sans); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.mbar .yr { color: var(--red); font-variant-numeric: tabular-nums; }
+.daygrid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 18px 0 0; }
+.side-box { font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
+.side-box b { display: block; font: 800 30px/1 var(--num); color: var(--ink); margin: 2px 0; font-variant-numeric: tabular-nums; }
+.side-box.r { text-align: right; }
+.daynum {
+  font: 900 clamp(150px, 46vw, 210px)/0.82 var(--num);
+  color: var(--red); letter-spacing: -0.03em; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.weekday { text-align: center; font: 800 26px/1 var(--num); letter-spacing: 0.18em; text-transform: uppercase; margin: 8px 0 14px; }
+.ev { border-top: 1px solid var(--rule); padding-top: 14px; }
+.ev .no { font: 600 12px/1.2 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); }
+.ev h1, .ev h3 { margin: 4px 0 10px; font: 600 clamp(22px, 5.4vw, 27px)/1.22 var(--sans); letter-spacing: -0.01em; text-wrap: balance; }
+.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--ink-soft); }
+.facts li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; }
+.facts svg { margin-top: 3px; color: var(--red); }
+.facts b { color: var(--ink); font-weight: 600; }
+.cta { margin-top: 16px; padding-top: 14px; border-top: 2px dashed var(--sheet-edge); display: grid; gap: 10px; }
+.cta-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.cta-row b { color: var(--ink); font-size: 16px; }
+.btn {
+  appearance: none; border: 0; cursor: pointer; text-decoration: none; text-align: center;
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+  padding: 14px 18px; border-radius: 6px; background: var(--red); color: #fff;
+  font: 600 16px/1.2 var(--sans);
+  box-shadow: 0 6px 14px -8px rgb(208 22 31 / 0.9);
+  transition: background 160ms, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn:hover { background: #b0121a; transform: translateY(-1px); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: 0.7; cursor: progress; }
+.btn.line { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); box-shadow: none; }
+.btn.line:hover { background: rgb(23 22 26 / 0.05); }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 18px; }
+.pager button { font: 500 13px/1 var(--sans); background: none; border: 0; color: var(--gold-soft); cursor: pointer; padding: 8px 4px; display: inline-flex; gap: 6px; align-items: center; }
+.pager button:hover { color: #fff; }
+.pager button[disabled] { opacity: 0.35; cursor: default; }
+.pager .count { font: 700 14px/1 var(--num); letter-spacing: 0.12em; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+.form { display: none; gap: 10px; }
+.page-sheet.is-form .form { display: grid; }
+.page-sheet.is-form .open-form { display: none; }
+.field span { display: block; font: 500 12px/1.2 var(--sans); color: var(--ink-soft); margin-bottom: 4px; }
+.field input {
+  width: 100%; padding: 11px 12px; border: 1.5px solid #c9c5ba; border-radius: 6px; background: #fff;
+  font: 400 16px/1.3 var(--sans); color: var(--ink); caret-color: var(--red);
+}
+.field input::placeholder { color: #8a8690; }
+.field input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgb(23 22 26 / 0.12); }
+.field input[aria-invalid="true"] { border-color: var(--red); }
+.err { min-height: 18px; font-size: 13px; line-height: 18px; color: #b0121a; margin: 2px 0 0; }
+.stamp {
+  display: none; position: absolute; right: 18px; top: 92px;
+  border: 3px solid var(--red); color: var(--red); border-radius: 8px; padding: 6px 12px;
+  font: 900 22px/1 var(--num); letter-spacing: 0.12em; text-transform: uppercase;
+  transform: rotate(-9deg); background: rgb(253 253 251 / 0.85);
+}
+.page-sheet.is-done .stamp { display: block; animation: stamp 380ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes stamp { from { transform: rotate(-9deg) scale(1.6); opacity: 0; } to { transform: rotate(-9deg) scale(1); opacity: 1; } }
+.done { display: none; }
+.page-sheet.is-done .done { display: grid; gap: 10px; }
+.page-sheet.is-done .open-form, .page-sheet.is-done .form { display: none; }
+.done p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.done .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.done .row .btn { padding: 11px 10px; font-size: 14px; }
+.linkbtn { background: none; border: 0; padding: 0; font: 500 13px/1 var(--sans); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
+
+.board-side { display: none; color: var(--gold-soft); gap: 12px; align-content: center; font-size: 14px; }
+.board-side .num { font: 900 64px/0.9 var(--num); color: var(--gold); font-variant-numeric: tabular-nums; }
+
+/* ---------- below the board ---------- */
+main.below { max-width: 1080px; margin: 0 auto; padding: 40px 20px 72px; display: grid; gap: 40px; }
+@media (min-width: 960px) { main.below { grid-template-columns: 1.4fr 1fr; gap: 56px; } }
+h2.sec { font: 800 22px/1 var(--num); letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.prose p { margin: 0 0 14px; max-width: 64ch; }
+.agenda { list-style: none; padding: 0; margin: 20px 0 0; }
+.agenda li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.agenda time { font: 800 20px/1.1 var(--num); color: var(--red); font-variant-numeric: tabular-nums; }
+.guests { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--sans); color: #fff; }
+.guests-note { font-size: 14px; color: var(--ink-soft); margin: 0 0 24px; }
+.follow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.follow .btn { padding: 10px 16px; font-size: 14px; }
+.follow span { font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.foot { background: var(--ink); color: #d8d6dd; font-size: 13px; padding: 24px 20px 40px; }
+.foot-inner { max-width: 1080px; margin: 0 auto; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.foot a { color: #fff; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font: 500 14px/1.2 var(--sans); transition: opacity 200ms, transform 300ms cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../">Ligma</a>
+  <span class="tag" data-t="sample"></span>
+  <span class="spacer"></span>
+  <button class="lang" id="lang" type="button" data-t-label="langLabel"></button>
+</header>
+
+<section class="board" aria-label="Saigon Builders">
+  <div class="board-inner">
+    <div class="board-head">
+      <h2 data-t="series"></h2>
+      <p data-t="seriesTag"></p>
+    </div>
+    <div class="pad-wrap">
+      <div class="binding" aria-hidden="true"><i></i><i></i></div>
+      <div class="pad" id="pad"></div>
+      <div class="pager">
+        <button type="button" id="prev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span id="prev-l"></span></button>
+        <span class="count" id="count"></span>
+        <button type="button" id="next"><span id="next-l"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+    </div>
+    <div class="board-side" aria-hidden="true">
+      <span class="num" id="side-going"></span>
+      <span id="side-going-l"></span>
+    </div>
+  </div>
+</section>
+
+<main class="below">
+  <div>
+    <section class="prose" aria-labelledby="about-h">
+      <h2 class="sec" id="about-h" data-t="about"></h2>
+      <p data-t="desc1"></p>
+      <p data-t="desc2"></p>
+      <ol class="agenda" id="agenda" aria-label="Agenda"></ol>
+    </section>
+  </div>
+  <div>
+    <section aria-labelledby="guests-h">
+      <h2 class="sec" id="guests-h" data-t="guests"></h2>
+      <div class="guests" id="guests"></div>
+      <p class="guests-note" id="guests-note"></p>
+      <div class="follow">
+        <span><span id="followers"></span> <span data-t="followers"></span></span>
+        <button class="btn line" id="follow" type="button" aria-pressed="false"></button>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="foot"><div class="foot-inner"><span data-t="sampleNote"></span><a href="../" data-t="back"></a></div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../shared/content.js"></script>
+<script>
+const L = window.Ligma
+const $ = (id) => document.getElementById(id)
+let idx = 0
+const pinIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>'
+const clockIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+const userIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
+
+// The pad: this session plus the next three in the series (sample data).
+function pages() {
+  const vi = L.state.lang === 'vi'
+  const s = L.strings[L.state.lang]
+  const mk = (day, month, year, wd, lunarM, lunarD, no, title, going) => ({ day, month, year, wd, lunarM, lunarD, no, title, going })
+  return [
+    mk(10, 12, 2026, s.weekday, 11, 2, 12, s.title, L.goingCount + (L.state.registered ? 1 : 0)),
+    mk(17, 12, 2026, s.weekday, 11, 9, 13, s.nextItems[0][2], 34),
+    mk(7, 1, 2027, s.weekday, 11, 30, 14, s.nextItems[1][2], 12),
+    mk(14, 1, 2027, s.weekday, 12, 7, 15, s.nextItems[2][2], 5),
+  ].map((p) => ({ ...p, monthLabel: vi ? `Tháng ${p.month}` : new Date(p.year, p.month - 1).toLocaleString('en-US', { month: 'long' }) }))
+}
+
+function pageHtml(p, i) {
+  const s = L.strings[L.state.lang]
+  const vi = L.state.lang === 'vi'
+  const current = i === 0
+  const heading = current ? 'h1' : 'h3'
+  return `
+  <div class="mbar"><span>${p.monthLabel}</span><span class="yr">${p.year}</span></div>
+  <div class="daygrid">
+    <div class="side-box"><span>${vi ? 'Âm lịch' : 'Lunar'}</span><b>${p.lunarD}</b><span>${vi ? `Tháng ${p.lunarM}` : `Month ${p.lunarM}`}</span></div>
+    <div class="daynum" aria-hidden="true">${p.day}</div>
+    <div class="side-box r"><span>${vi ? 'Bắt đầu' : 'Starts'}</span><b>${vi ? '18:30' : '6:30'}</b><span>${vi ? 'GMT+7' : 'PM · GMT+7'}</span></div>
+  </div>
+  <div class="weekday">${p.wd}</div>
+  <div class="ev">
+    <span class="no">${s.series} · #${p.no}</span>
+    <${heading}>${p.title}</${heading}>
+    <ul class="facts">
+      <li>${clockIcon}<span><b>${vi ? `${p.wd}, ${p.day}/${p.month}/${p.year}` : `${p.wd}, ${p.monthLabel} ${p.day}`}</b> · ${s.time}</span></li>
+      <li>${pinIcon}<span><b>${s.place}</b> · ${s.address}</span></li>
+      <li>${userIcon}<span>${s.hostedBy} <b>${s.hosts}</b></span></li>
+    </ul>
+  </div>
+  <div class="cta">
+    <div class="cta-row"><span><b>${p.going}</b>/${L.capacity} ${s.going}</span><span>${s.free}</span></div>
+    ${current ? `
+    <button class="btn open-form" type="button">${s.register}</button>
+    <form class="form" novalidate>
+      <label class="field"><span>${s.yourName}</span><input name="name" autocomplete="name" placeholder="${s.namePh}" aria-describedby="e-name"></label>
+      <p class="err" id="e-name" aria-live="polite"></p>
+      <label class="field"><span>${s.yourEmail}</span><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="${s.emailPh}" aria-describedby="e-email"></label>
+      <p class="err" id="e-email" aria-live="polite"></p>
+      <button class="btn" type="submit">${s.submit}</button>
+    </form>
+    <div class="done" aria-live="polite">
+      <p>${s.registeredNote}</p>
+      <div class="row"><a class="btn line" download="saigon-builders-12.ics" href="${L.icsHref()}">${s.addCal}</a><button class="btn line share" type="button">${s.share}</button></div>
+      <button class="linkbtn cancel" type="button">${s.cancel}</button>
+    </div>` : `<button class="btn line" type="button" disabled style="cursor:default;opacity:.75">${vi ? 'Mở đăng ký sau buổi trước' : 'Registration opens after the previous session'}</button>`}
+  </div>
+  ${current ? `<div class="stamp" aria-hidden="true">${vi ? 'Đã đăng ký' : 'Going'}</div>` : ''}`
+}
+
+function renderPad() {
+  const ps = pages()
+  const top = document.createElement('div')
+  top.className = 'page-sheet' + (idx === 0 && L.state.registered ? ' is-done' : '')
+  top.innerHTML = pageHtml(ps[idx], idx)
+  $('pad').replaceChildren(top)
+  wirePage(top)
+  const s = L.strings[L.state.lang]
+  $('count').textContent = `${idx + 1} / ${ps.length}`
+  $('prev').disabled = idx === 0
+  $('next').disabled = idx === ps.length - 1
+  $('prev-l').textContent = L.state.lang === 'vi' ? 'Trang trước' : 'Previous'
+  $('next-l').textContent = L.state.lang === 'vi' ? 'Lật trang' : 'Next page'
+  $('next').title = s.tearHint
+}
+
+function wirePage(el) {
+  const open = el.querySelector('.open-form')
+  if (!open) return
+  open.addEventListener('click', () => { el.classList.add('is-form'); el.querySelector('input[name=name]').focus() })
+  el.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const f = e.target, name = f.name.value, email = f.email.value
+    f.querySelectorAll('input').forEach((i) => i.removeAttribute('aria-invalid'))
+    el.querySelectorAll('.err').forEach((x) => (x.textContent = ''))
+    const err = L.validate(name, email)
+    if (err) { f[err.field].setAttribute('aria-invalid', 'true'); el.querySelector('#e-' + err.field).textContent = err.msg; f[err.field].focus(); return }
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = L.t('submitting')
+    setTimeout(() => { L.state.registered = true; L.state.name = name.trim(); renderAll() }, 650)
+  })
+  el.querySelector('.cancel')?.addEventListener('click', () => { L.state.registered = false; renderAll() })
+  el.querySelector('.share')?.addEventListener('click', () => L.share(() => toast(L.t('copied'))))
+}
+
+function turn(dir) {
+  const ps = pages()
+  const nextIdx = idx + dir
+  if (nextIdx < 0 || nextIdx >= ps.length) return
+  if (dir > 0) {
+    const cur = $('pad').querySelector('.page-sheet')
+    const under = document.createElement('div')
+    under.className = 'page-sheet under'
+    under.innerHTML = pageHtml(ps[nextIdx], nextIdx)
+    $('pad').prepend(under)
+    cur.classList.add('tearing')
+    cur.addEventListener('animationend', () => { idx = nextIdx; renderPad() }, { once: true })
+  } else { idx = nextIdx; renderPad() }
+}
+
+const colors = ['#d0161f', '#17161a', '#b4741b', '#2c6e49', '#6b3fa0', '#1f5f8b']
+function renderBelow() {
+  const s = L.strings[L.state.lang]
+  $('lang').textContent = s.lang
+  $('agenda').innerHTML = s.agendaItems.map(([t, x]) => `<li><time>${t}</time><span>${x}</span></li>`).join('')
+  const names = (L.state.registered ? [L.state.name] : []).concat(L.guests)
+  $('guests').innerHTML = names.slice(0, 10).map((n, i) => {
+    const parts = n.trim().split(/\s+/); const ini = (parts.at(-1)[0] + (parts.length > 1 ? parts[0][0] : '')).toUpperCase()
+    return `<span class="av" style="background:${colors[i % colors.length]}" title="${n.replace(/"/g, '')}">${ini}</span>`
+  }).join('')
+  const total = L.goingCount + (L.state.registered ? 1 : 0)
+  $('guests-note').textContent = `${names.slice(0, 3).join(', ')} ${s.andMore(total - 3)}`
+  $('followers').textContent = (L.followers + (L.state.following ? 1 : 0)).toLocaleString(L.state.lang === 'vi' ? 'vi-VN' : 'en-US')
+  $('follow').textContent = L.state.following ? s.following : s.follow
+  $('follow').setAttribute('aria-pressed', String(L.state.following))
+  $('side-going').textContent = total
+  $('side-going-l').textContent = `/${L.capacity} ${s.going}`
+}
+function renderAll() { renderPad(); renderBelow() }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200) }
+
+$('next').addEventListener('click', () => turn(1))
+$('prev').addEventListener('click', () => turn(-1))
+$('follow').addEventListener('click', () => { L.state.following = !L.state.following; renderBelow() })
+$('lang').addEventListener('click', () => L.setLang(L.state.lang === 'vi' ? 'en' : 'vi'))
+L.onChange(renderAll)
+L.applyStrings()
+</script>
+</body>
+</html>
