@@ -7,7 +7,9 @@
       "!src/routeTree.gen.ts",
       "!worker-configuration.d.ts",
       "!drizzle",
-      "!.claude"
+      "!.claude",
+      "!design",
+      "!.impeccable"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },

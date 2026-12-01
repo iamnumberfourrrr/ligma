@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ligma · Vở ô li</title>
+<link rel="stylesheet" href="../fonts/mali.css">
+<link rel="stylesheet" href="../fonts/be-vietnam-pro.css">
+<style>
+:root {
+  --paper: #fafbfd;
+  --grid-fine: rgb(118 92 196 / 0.13);
+  --grid-major: rgb(118 92 196 / 0.28);
+  --margin: #de4a55;
+  --ink: #4a2ca3;
+  --ink-soft: #6a52b8;
+  --print: #1d1a2c;
+  --print-soft: #4d4862;
+  --cover: #2f9fdc;
+  --cover-deep: #1a6fa3;
+  --cover-ink: #062a40;
+  --label: #ffffff;
+  --row: 32px;
+  --hand: "Mali", "Be Vietnam Pro", system-ui, sans-serif;
+  --sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--print);
+  font: 400 16px/1.6 var(--sans);
+  text-rendering: optimizeLegibility;
+}
+::selection { background: rgb(74 44 163 / 0.18); color: var(--ink); }
+:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+a { color: var(--ink); text-underline-offset: 3px; }
+
+/* ---------- top bar ---------- */
+.bar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 20px;
+  background: var(--cover-deep);
+  color: #fff;
+}
+.brand { font: 800 18px/1 var(--sans); letter-spacing: 0.02em; color: #fff; text-decoration: none; }
+.bar .spacer { flex: 1; }
+.tag {
+  font: 600 12px/1 var(--sans); color: var(--cover-ink);
+  background: #bfe6fb; padding: 6px 10px; border-radius: 999px;
+}
+.lang {
+  font: 700 13px/1 var(--sans); color: #fff; background: transparent;
+  border: 1.5px solid rgb(255 255 255 / 0.7); border-radius: 999px; padding: 7px 12px; cursor: pointer;
+}
+.lang:hover { background: rgb(255 255 255 / 0.14); }
+
+/* ---------- notebook cover with the name label ---------- */
+.cover {
+  background:
+    radial-gradient(circle at 12% 18%, rgb(255 255 255 / 0.16) 0 2px, transparent 3px) 0 0 / 22px 22px,
+    linear-gradient(180deg, var(--cover-deep), var(--cover) 42%);
+  padding: 28px 20px 40px;
+}
+.cover-inner { max-width: 1080px; margin: 0 auto; display: grid; gap: 18px; }
+.cover-print { display: none; }
+.cover-print { order: 2; }
+@media (min-width: 900px) {
+  .cover { padding: 40px 20px 48px; }
+  .cover-inner { grid-template-columns: minmax(0, 680px) 1fr; align-items: center; gap: 56px; }
+  .cover-inner > .series { display: none; }
+  .cover-print { display: grid; gap: 14px; color: #fff; justify-items: start; }
+  .cover-print .big { font: 800 clamp(40px, 4.6vw, 64px)/0.95 var(--sans); letter-spacing: -0.02em; text-transform: uppercase; margin: 0; text-wrap: balance; }
+  .cover-print p { margin: 0; max-width: 30ch; font-size: 16px; color: #e3f4fd; }
+  .cover-print .meta { font: 600 13px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #bfe6fb; border-top: 1.5px solid rgb(255 255 255 / 0.5); padding-top: 12px; font-variant-numeric: tabular-nums; }
+}
+.series {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  color: #fff; font: 700 15px/1.3 var(--sans);
+}
+.series small { font-weight: 400; opacity: 0.9; }
+.label {
+  position: relative;
+  background: var(--label);
+  border-radius: 22px;
+  padding: 26px 22px 22px;
+  box-shadow: 0 10px 24px -12px rgb(6 42 64 / 0.55), 0 2px 4px rgb(6 42 64 / 0.18);
+  max-width: 680px;
+}
+/* the printed double frame every nhãn vở has */
+.label::before {
+  content: ""; position: absolute; inset: 8px;
+  border: 2px solid var(--cover); border-radius: 16px; pointer-events: none;
+}
+.label::after {
+  content: ""; position: absolute; inset: 13px;
+  border: 1px dashed rgb(47 159 220 / 0.55); border-radius: 12px; pointer-events: none;
+}
+.label-head {
+  position: relative; z-index: 1;
+  display: flex; justify-content: center;
+  margin: -4px 0 10px;
+}
+.label-head span {
+  font: 800 13px/1 var(--sans); letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--cover-deep); background: var(--label); padding: 0 10px;
+}
+.title {
+  position: relative; z-index: 1;
+  font: 600 clamp(30px, 7vw, 46px)/1.15 var(--hand);
+  color: var(--ink);
+  margin: 4px 6px 14px;
+  text-wrap: balance;
+}
+.title .no { display: block; font: 700 14px/1.2 var(--sans); color: var(--print-soft); letter-spacing: 0.02em; margin-bottom: 6px; }
+.fields { position: relative; z-index: 1; display: grid; gap: 2px; margin: 0 6px; }
+.field {
+  display: grid; grid-template-columns: 64px 1fr; align-items: start; gap: 8px;
+  min-height: 38px; padding-top: 6px;
+}
+.field dt { font: 600 13px/1.2 var(--sans); color: var(--print-soft); padding-top: 6px; }
+.field dd {
+  margin: 0; padding: 0 2px 4px;
+  font: 400 18px/1.35 var(--hand); color: var(--ink);
+  border-bottom: 1.5px dotted rgb(29 26 44 / 0.35);
+}
+.field dd small { display: block; font: 400 13px/1.4 var(--sans); color: var(--print-soft); }
+.field dd a { font: 600 13px/1 var(--sans); margin-left: 6px; }
+
+/* ---------- ruled paper ---------- */
+.paper {
+  position: relative;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, transparent calc(var(--row) - 1px), var(--grid-major) calc(var(--row) - 1px), var(--grid-major) var(--row)),
+    linear-gradient(180deg, transparent calc(var(--row) - 1px), var(--grid-major) calc(var(--row) - 1px), var(--grid-major) var(--row)),
+    linear-gradient(180deg, transparent 7px, var(--grid-fine) 7px, var(--grid-fine) 8px);
+  background-size: var(--row) var(--row), var(--row) var(--row), 100% 8px;
+  padding: 32px 20px 64px 64px;
+}
+.paper::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 48px;
+  width: 2px; background: var(--margin); opacity: 0.85;
+}
+.paper-inner {
+  max-width: 1080px; margin: 0 auto;
+  display: grid; gap: 40px;
+}
+@media (min-width: 900px) {
+  .paper { padding-left: 96px; }
+  .paper::before { left: 72px; }
+  .paper-inner { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; gap: 64px; }
+  .side { position: sticky; top: 24px; grid-column: 2; grid-row: 1 / span 3; }
+}
+h2 {
+  font: 800 13px/1.2 var(--sans); letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--print); margin: 0 0 14px;
+}
+.prose p { margin: 0 0 16px; max-width: 62ch; font-size: 17px; line-height: 32px; }
+.agenda { list-style: none; margin: 8px 0 0; padding: 0; }
+.agenda li { position: relative; line-height: 32px; font-size: 16px; }
+.agenda time {
+  position: absolute; left: -62px; width: 42px; text-align: right;
+  font: 400 14px/32px var(--hand); color: var(--margin); font-variant-numeric: tabular-nums;
+}
+@media (min-width: 900px) { .agenda time { left: -92px; width: 56px; } }
+
+/* registration + roll */
+.side { display: grid; gap: 28px; }
+.reg {
+  background: rgb(250 251 253 / 0.92);
+  border: 1.5px solid rgb(74 44 163 / 0.25);
+  border-radius: 14px;
+  padding: 18px 18px 20px;
+  box-shadow: 0 12px 28px -20px rgb(29 26 44 / 0.5);
+}
+.reg-top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.reg-top h2 { margin: 0; }
+.seats { font: 600 14px/1.2 var(--sans); color: var(--print-soft); font-variant-numeric: tabular-nums; }
+.seats b { color: var(--ink); font-size: 16px; }
+.line-field { display: block; margin: 6px 0 4px; }
+.line-field span { display: block; font: 600 12px/1.2 var(--sans); color: var(--print-soft); }
+.line-field input {
+  width: 100%; border: 0; border-bottom: 1.5px solid rgb(74 44 163 / 0.45);
+  background: transparent; padding: 4px 2px 6px; border-radius: 0;
+  font: 400 20px/1.4 var(--hand); color: var(--ink); caret-color: var(--margin);
+}
+.line-field input::placeholder { color: rgb(74 44 163 / 0.55); }
+.line-field input:focus { outline: none; border-bottom-color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.line-field input[aria-invalid="true"] { border-bottom-color: var(--margin); }
+.err { min-height: 20px; font: 500 13px/20px var(--sans); color: #b3262f; margin: 2px 0 6px; }
+.btn {
+  appearance: none; border: 0; cursor: pointer;
+  width: 100%; padding: 14px 18px; border-radius: 12px;
+  background: var(--ink); color: #fff;
+  font: 700 16px/1.2 var(--sans);
+  box-shadow: 0 6px 14px -6px rgb(74 44 163 / 0.7);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms, background 160ms;
+}
+.btn:hover { background: #3c2190; transform: translateY(-1px); box-shadow: 0 10px 18px -8px rgb(74 44 163 / 0.7); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: 0.7; cursor: progress; }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: none; border: 1.5px solid rgb(74 44 163 / 0.4); }
+.actions { display: flex; gap: 10px; margin-top: 12px; }
+.actions .btn { flex: 1; padding: 10px 12px; font-size: 14px; white-space: nowrap; text-align: center; text-decoration: none; }
+.done { display: none; }
+.reg.is-done form { display: none; }
+.reg.is-done .done { display: block; }
+.done p { margin: 0 0 4px; }
+.done .big { font: 600 24px/1.3 var(--hand); color: var(--ink); }
+.done .note { font-size: 14px; color: var(--print-soft); }
+.linkbtn { background: none; border: 0; padding: 0; margin-top: 10px; font: 600 13px/1 var(--sans); color: var(--print-soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.roll table { width: 100%; border-collapse: collapse; }
+.roll th {
+  text-align: left; font: 700 12px/1.2 var(--sans); color: var(--print-soft);
+  letter-spacing: 0.08em; text-transform: uppercase; padding: 0 0 6px;
+  border-bottom: 1.5px solid var(--print);
+}
+.roll td { height: 32px; border-bottom: 1px solid rgb(118 92 196 / 0.28); padding: 0; vertical-align: bottom; }
+.roll td.n { width: 40px; font: 600 13px/30px var(--sans); color: var(--print-soft); font-variant-numeric: tabular-nums; }
+.roll td.nm { font: 400 18px/30px var(--hand); color: var(--ink); }
+.roll tr.me td.nm { color: var(--margin); }
+.roll tr.me .ink { display: inline-block; clip-path: inset(0 100% 0 0); animation: write 1.1s cubic-bezier(0.33, 0.1, 0.25, 1) 120ms forwards; }
+@keyframes write { to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .roll tr.me .ink { animation: none; clip-path: none; } }
+.more { font: 400 16px/32px var(--hand); color: var(--ink-soft); margin: 0; }
+
+/* timetable */
+.tkb { border: 2px solid var(--print); border-radius: 4px; overflow: hidden; background: var(--paper); }
+.tkb table { width: 100%; border-collapse: collapse; }
+.tkb caption { text-align: left; }
+.tkb th, .tkb td { border: 1px solid rgb(29 26 44 / 0.55); padding: 8px 10px; text-align: left; vertical-align: top; }
+.tkb thead th { background: #e8f5fd; font: 700 12px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cover-ink); }
+.tkb td.d { font: 600 15px/1.3 var(--sans); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tkb td.d small { display: block; font-weight: 400; font-size: 12px; color: var(--print-soft); }
+.tkb td.s { font: 400 17px/1.35 var(--hand); color: var(--ink); }
+.tkb tr.now td { background: rgb(222 74 85 / 0.08); }
+.follow-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.follow-row .btn { width: auto; padding: 10px 16px; font-size: 14px; }
+.follow-row .count { font-size: 14px; color: var(--print-soft); font-variant-numeric: tabular-nums; }
+
+.foot { padding: 24px 20px 40px; background: var(--cover-deep); color: #e7f5fd; font-size: 13px; }
+.foot-inner { max-width: 1080px; margin: 0 auto; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.foot a { color: #fff; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); opacity: 0;
+  background: var(--print); color: #fff; padding: 10px 16px; border-radius: 10px; font: 600 14px/1.2 var(--sans);
+  transition: opacity 200ms, transform 300ms cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.mcta {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: rgb(250 251 253 / 0.96); border-top: 1.5px solid rgb(74 44 163 / 0.22);
+  box-shadow: 0 -8px 20px -14px rgb(29 26 44 / 0.45);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mcta.hide { transform: translateY(110%); }
+.mcta .seats { flex: 1; }
+.mcta .btn { width: auto; padding: 12px 22px; text-decoration: none; }
+@media (min-width: 900px) { .mcta { display: none; } }
+@media (max-width: 899px) { .foot { padding-bottom: 96px; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../">Ligma</a>
+  <span class="tag" data-t="sample">Dữ liệu mẫu</span>
+  <span class="spacer"></span>
+  <button class="lang" id="lang" type="button" data-t-label="langLabel">EN</button>
+</header>
+
+<main>
+  <section class="cover" aria-labelledby="ev-title">
+    <div class="cover-inner">
+      <p class="series"><span data-t="series"></span><small data-t="seriesTag"></small></p>
+      <div class="cover-print" aria-hidden="true">
+        <p class="big" data-t="series"></p>
+        <p data-t="seriesTag"></p>
+        <span class="meta"><span data-t="number"></span> · <span id="cover-seats"></span></span>
+      </div>
+      <div class="label">
+        <div class="label-head"><span>Ligma</span></div>
+        <h1 class="title" id="ev-title"><span class="no" data-t="number"></span><span data-t="title"></span></h1>
+        <dl class="fields">
+          <div class="field"><dt data-k="date"></dt><dd><span data-t="dateLong"></span><small><span data-t="time"></span> · <span data-t="tz"></span></small></dd></div>
+          <div class="field"><dt data-k="place"></dt><dd><span data-t="place"></span><small><span data-t="address"></span><a href="https://www.openstreetmap.org/search?query=Th%E1%BA%A3o%20%C4%90i%E1%BB%81n" target="_blank" rel="noopener" data-t="map"></a></small></dd></div>
+          <div class="field"><dt data-k="host"></dt><dd data-t="hosts"></dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="paper">
+    <div class="paper-inner">
+      <aside class="side">
+        <div class="reg" id="reg">
+          <div class="reg-top">
+            <h2 data-t="register"></h2>
+            <span class="seats"><b id="going"></b>/<span id="cap"></span> · <span data-t="free"></span></span>
+          </div>
+          <form id="form" novalidate>
+            <label class="line-field"><span data-t="yourName"></span><input id="name" name="name" autocomplete="name" data-t-ph="namePh" aria-describedby="err-name"></label>
+            <p class="err" id="err-name" aria-live="polite"></p>
+            <label class="line-field"><span data-t="yourEmail"></span><input id="email" name="email" type="email" autocomplete="email" inputmode="email" data-t-ph="emailPh" aria-describedby="err-email"></label>
+            <p class="err" id="err-email" aria-live="polite"></p>
+            <button class="btn" id="submit" type="submit" data-t="submit"></button>
+          </form>
+          <div class="done" aria-live="polite">
+            <p class="big" data-t="registered"></p>
+            <p class="note" data-t="registeredNote"></p>
+            <div class="actions">
+              <a class="btn ghost" id="ics" download="saigon-builders-12.ics" data-t="addCal"></a>
+              <button class="btn ghost share" type="button" data-t="share"></button>
+            </div>
+            <button class="linkbtn" id="cancel" type="button" data-t="cancel"></button>
+          </div>
+        </div>
+
+        <div class="roll">
+          <h2><span data-t="roll"></span> · <span data-t="guests"></span></h2>
+          <table>
+            <thead><tr><th scope="col" data-t="no"></th><th scope="col" data-t="nameCol"></th></tr></thead>
+            <tbody id="roll"></tbody>
+          </table>
+          <p class="more" id="more"></p>
+        </div>
+      </aside>
+
+      <section class="prose" aria-labelledby="about-h">
+        <h2 id="about-h" data-t="about"></h2>
+        <p data-t="desc1"></p>
+        <p data-t="desc2"></p>
+      </section>
+
+      <section aria-labelledby="agenda-h">
+        <h2 id="agenda-h" data-t="agenda"></h2>
+        <ol class="agenda" id="agenda"></ol>
+      </section>
+
+      <section aria-labelledby="tkb-h">
+        <h2 id="tkb-h"><span data-t="timetable"></span> · <span data-t="series"></span></h2>
+        <div class="tkb">
+          <table>
+            <thead><tr><th scope="col" id="th-date"></th><th scope="col" id="th-topic"></th></tr></thead>
+            <tbody id="tkb"></tbody>
+          </table>
+        </div>
+        <div class="follow-row">
+          <span class="count"><span id="followers"></span> <span data-t="followers"></span></span>
+          <button class="btn" id="follow" type="button" aria-pressed="false"></button>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span data-t="sampleNote"></span>
+    <a href="../" data-t="back"></a>
+  </div>
+</footer>
+<div class="mcta" id="mcta"><span class="seats"><b id="m-going"></b>/<span id="m-cap"></span> · <span data-t="free"></span></span><a class="btn" href="#reg" id="m-btn" data-t="registerShort"></a></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../shared/content.js"></script>
+<script>
+const L = window.Ligma
+const $ = (id) => document.getElementById(id)
+const fmt = (n) => n.toLocaleString(L.state.lang === 'vi' ? 'vi-VN' : 'en-US')
+
+function render() {
+  const s = L.strings[L.state.lang]
+  $('lang').textContent = s.lang
+  document.querySelectorAll('[data-k]').forEach((el) => { el.textContent = s.label[el.dataset.k] })
+  $('going').textContent = L.goingCount + (L.state.registered ? 1 : 0)
+  $('cap').textContent = L.capacity
+  $('m-going').textContent = $('going').textContent; $('m-cap').textContent = L.capacity
+  $('cover-seats').textContent = `${L.capacity} ${s.seat}`
+  $('agenda').innerHTML = s.agendaItems.map(([t, x]) => `<li><time>${t}</time>${x}</li>`).join('')
+  $('th-date').textContent = s.label.date
+  $('th-topic').textContent = L.state.lang === 'vi' ? 'Chủ đề' : 'Topic'
+  const rows = [[s.dateShort, s.weekday, s.title, true], ...s.nextItems.map((r) => [...r, false])]
+  $('tkb').innerHTML = rows.map(([d, w, x, now]) => `<tr class="${now ? 'now' : ''}"><td class="d">${d}<small>${w}</small></td><td class="s">${x}${now ? ` <small style="font:600 12px var(--sans);color:var(--margin)">· ${s.today}</small>` : ''}</td></tr>`).join('')
+  $('followers').textContent = fmt(L.followers + (L.state.following ? 1 : 0))
+  $('follow').textContent = L.state.following ? s.following : s.follow
+  $('follow').setAttribute('aria-pressed', String(L.state.following))
+  $('follow').classList.toggle('ghost', L.state.following)
+  renderRoll(false)
+}
+
+function renderRoll(animate) {
+  const names = L.guests.slice(0, 8)
+  let html = names.map((n, i) => `<tr><td class="n">${i + 1}</td><td class="nm">${n}</td></tr>`).join('')
+  if (L.state.registered) {
+    html += `<tr aria-hidden="true"><td class="n">⋮</td><td></td></tr>`
+    html += `<tr class="${animate ? 'me' : ''}"><td class="n">${L.goingCount + 1}</td><td class="nm" style="color:var(--margin)"><span class="ink">${escapeHtml(L.state.name)}</span></td></tr>`
+  }
+  $('roll').innerHTML = html
+  $('more').textContent = L.t('andMore')(L.goingCount - names.length)
+  $('mcta').classList.toggle('hide', L.state.registered)
+}
+const escapeHtml = (x) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show')
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200)
+}
+
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault()
+  const name = $('name').value, email = $('email').value
+  for (const f of ['name', 'email']) { $(f).removeAttribute('aria-invalid'); $('err-' + f).textContent = '' }
+  const err = L.validate(name, email)
+  if (err) { $(err.field).setAttribute('aria-invalid', 'true'); $('err-' + err.field).textContent = err.msg; $(err.field).focus(); return }
+  const btn = $('submit'); btn.disabled = true; btn.textContent = L.t('submitting')
+  setTimeout(() => {
+    L.state.registered = true; L.state.name = name.trim()
+    btn.disabled = false; btn.textContent = L.t('submit')
+    $('reg').classList.add('is-done')
+    $('going').textContent = L.goingCount + 1
+    renderRoll(true)
+  }, 650)
+})
+$('cancel').addEventListener('click', () => { L.state.registered = false; $('reg').classList.remove('is-done'); render(); $('name').focus() })
+$('ics').href = L.icsHref()
+document.querySelectorAll('.share').forEach((b) => b.addEventListener('click', () => L.share(() => toast(L.t('copied')))))
+$('follow').addEventListener('click', () => { L.state.following = !L.state.following; render() })
+$('lang').addEventListener('click', () => L.setLang(L.state.lang === 'vi' ? 'en' : 'vi'))
+$('m-btn').addEventListener('click', (e) => { e.preventDefault(); $('reg').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('name').focus({ preventScroll: true }), 450) })
+new IntersectionObserver(([en]) => $('mcta').classList.toggle('hide', en.isIntersecting || L.state.registered), { threshold: 0.3 }).observe($('reg'))
+L.onChange(render)
+L.applyStrings()
+</script>
+</body>
+</html>
