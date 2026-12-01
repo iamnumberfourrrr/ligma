@@ -35,13 +35,25 @@ h1 { margin: 0 0 10px; font: 800 clamp(32px, 6vw, 52px)/1.05 "Be Vietnam Pro", s
 .std { background: #f3f2ef; padding: 22px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
 .std i { border-radius: 10px; background: #0d7a6b; }
 .std em { border-radius: 10px; background: #fff; border: 1px solid var(--line); }
+.grid.two { margin-top: 0; }
+@media (min-width: 860px) { .grid.two { grid-template-columns: repeat(2, 1fr); } }
+h2.sec { margin: 48px 0 6px; font: 800 24px/1.2 "Be Vietnam Pro", sans-serif; letter-spacing: -0.01em; }
+.sec + p { margin: 0 0 20px; color: var(--soft); max-width: 62ch; }
+.lib { background: #1f4a3a; display: grid; place-items: center; }
+.lib .card { width: 60%; background: #efe3c4; padding: 14px 14px 18px; box-shadow: 0 12px 20px -12px rgb(0 0 0 / 0.7); clip-path: polygon(0 0, 88% 0, 100% 14%, 100% 100%, 0 100%); }
+.lib .card b { display: block; font: 700 12px/1 system-ui; letter-spacing: 0.16em; color: #3a3226; }
+.lib .card i { display: block; height: 18px; border-bottom: 1px solid #b9a77f; }
+.lib .card s { display: inline-block; margin-top: 10px; padding: 3px 8px; border: 2px solid #5b3fa8; color: #5b3fa8; font: 700 12px/1 system-ui; letter-spacing: 0.1em; text-decoration: none; transform: rotate(-6deg); }
+.shf { background: #231710; display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding-bottom: 34px; position: relative; }
+.shf::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: 22px; height: 12px; background: #6b4529; border-radius: 2px; }
+.shf i { width: 30px; border-radius: 2px 2px 0 0; }
 .note { margin-top: 32px; font-size: 14px; color: var(--soft); max-width: 70ch; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Ligma: ba hướng thiết kế · three directions</h1>
-  <p class="lead">Cùng một trang sự kiện mẫu, dựng theo ba hướng khác nhau. Mỗi trang có tiếng Việt và tiếng Anh (nút ở góc trên), chạy được trên điện thoại, và có thể thử đăng ký.<br>The same sample event page in three directions. Each works in Vietnamese and English, on phone and desktop, and the registration flow is clickable.</p>
+  <h1>Ligma: các hướng thiết kế · design directions</h1>
+  <p class="lead">Cùng một trang sự kiện mẫu, dựng theo nhiều hướng khác nhau. Mỗi trang có tiếng Việt và tiếng Anh (nút ở góc trên), chạy được trên điện thoại, và có thể thử đăng ký.<br>The same sample event page in several directions. Each works in Vietnamese and English, on phone and desktop, and the registration flow is clickable.</p>
   <div class="grid">
     <a class="opt" href="notebook/">
       <div class="sw nb" aria-hidden="true"><div class="lbl"><b>Làm sản phẩm với đội nhỏ</b><i></i><i></i></div></div>
@@ -54,6 +66,18 @@ h1 { margin: 0 0 10px; font: 800 clamp(32px, 6vw, 52px)/1.05 "Be Vietnam Pro", s
     <a class="opt" href="standard/">
       <div class="sw std" aria-hidden="true"><i></i><em></em></div>
       <div class="body"><h2>3 · Standard</h2><p>The category standard, done carefully: cover image, details, and a registration card beside them.</p><span class="go">Mở trang · Open →</span></div>
+    </a>
+  </div>
+  <h2 class="sec">Cho người đọc sách · For book readers</h2>
+  <p>Một buổi CLB đọc sách mẫu, dựng theo hai hướng gần với sách. · A sample book-club session in two directions drawn from books themselves.</p>
+  <div class="grid two">
+    <a class="opt" href="library/">
+      <div class="sw lib" aria-hidden="true"><div class="card"><b>THẺ MƯỢN</b><i></i><i></i><s>ĐÃ ĐĂNG KÝ</s></div></div>
+      <div class="body"><h2>4 · Thẻ thư viện</h2><p>The library borrower card: a manila card in its pocket, members stamped in by date, and you stamp yourself in to register.</p><span class="go">Mở trang · Open →</span></div>
+    </a>
+    <a class="opt" href="shelf/">
+      <div class="sw shf" aria-hidden="true"><i style="height:110px;background:#5d6b2f"></i><i style="height:124px;background:#5a2e4f"></i><i style="height:140px;width:38px;background:#7a1f24"></i><i style="height:118px;background:#1f5e63"></i><i style="height:132px;background:#c99a2e"></i><i style="height:114px;background:#23356b"></i></div>
+      <div class="body"><h2>5 · Gáy sách</h2><p>Book spines on a shelf: each session is a spine in its own cloth and type. Pull one out to open it and register.</p><span class="go">Mở trang · Open →</span></div>
     </a>
   </div>
   <p class="note">Tất cả sự kiện, người tổ chức và khách mời là dữ liệu mẫu. Đây là bản thử thiết kế, chưa phải ứng dụng thật. · All events, hosts and guests are sample data. These are design prototypes, not the app.</p>

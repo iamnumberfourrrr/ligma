@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ligma · Gáy sách</title>
+<link rel="stylesheet" href="../fonts/noto-serif-display.css">
+<link rel="stylesheet" href="../fonts/barlow-condensed.css">
+<link rel="stylesheet" href="../fonts/bitter.css">
+<link rel="stylesheet" href="../fonts/be-vietnam-pro.css">
+<style>
+:root {
+  --wall: #22160f;
+  --wood: #5b3a22;
+  --wood-hi: #7a5232;
+  --wood-lo: #3b2414;
+  --gilt: #d9b35b;
+  --paper: #fbfbf8;
+  --ink: #1d1a17;
+  --ink-soft: #5c554d;
+  --line: #e4e0d8;
+  --accent: #7a1f24;
+  --serif: "Noto Serif Display", Georgia, serif;
+  --cond: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  --slab: "Bitter", Georgia, serif;
+  --sans: "Be Vietnam Pro", system-ui, sans-serif;
+  color-scheme: dark light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--wall); color: #efe7dc; font: 400 16px/1.6 var(--sans); }
+::selection { background: var(--gilt); color: var(--wall); }
+:focus-visible { outline: 3px solid var(--gilt); outline-offset: 3px; border-radius: 4px; }
+.page :focus-visible { outline-color: var(--accent); }
+
+.bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid rgb(217 179 91 / 0.25); }
+.brand { font: 800 18px/1 var(--sans); color: #fff; text-decoration: none; }
+.tag { font: 600 12px/1 var(--sans); color: var(--wall); background: var(--gilt); padding: 6px 10px; border-radius: 999px; }
+.spacer { flex: 1; }
+.lang { font: 700 13px/1 var(--sans); color: #fff; background: transparent; border: 1.5px solid rgb(217 179 91 / 0.7); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.lang:hover { background: rgb(217 179 91 / 0.14); }
+
+.head { max-width: 1120px; margin: 0 auto; padding: 26px 20px 8px; display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+.head h2 { margin: 0; font: 700 clamp(28px, 6vw, 40px)/1.05 var(--serif); letter-spacing: -0.01em; }
+.head p { margin: 4px 0 0; color: #c9bba8; font-size: 15px; }
+.head .follow { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #c9bba8; font-variant-numeric: tabular-nums; }
+
+/* ---------- the shelf ---------- */
+:root { --k: 1; }
+@media (min-width: 900px) { :root { --k: 1.3; } .shelf { min-height: 350px; } }
+.shelf-wrap { max-width: 1120px; margin: 0 auto; padding: 18px 12px 0; }
+.shelf {
+  display: flex; align-items: flex-end; gap: 4px; justify-content: center;
+  min-height: 268px; padding: 0 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--wood-hi) transparent;
+}
+.spine {
+  --c: #333; --t: #fff; --f: var(--serif);
+  position: relative; flex: none;
+  width: calc(var(--w, 56px) * var(--k)); height: calc(var(--h, 230px) * var(--k));
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.28), transparent 18%, rgb(255 255 255 / 0.10) 46%, transparent 60%, rgb(0 0 0 / 0.32)),
+    var(--c);
+  color: var(--t);
+  border: 0; border-radius: 3px 3px 1px 1px; padding: 0; cursor: pointer;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset, 2px 0 0 rgb(0 0 0 / 0.25);
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 420ms;
+  display: grid; grid-template-rows: 22px 1fr 34px; justify-items: center;
+}
+.spine::before, .spine::after { content: ""; position: absolute; left: 6px; right: 6px; height: 0; border-top: 1.5px solid var(--gilt); border-bottom: 1.5px solid var(--gilt); padding-top: 3px; opacity: 0.85; }
+.spine::before { top: 12px; } .spine::after { bottom: 40px; }
+.spine .ttl {
+  grid-row: 2; writing-mode: vertical-rl; transform: rotate(180deg);
+  font: 700 calc(var(--fs, 17px) * var(--k))/1.05 var(--f); letter-spacing: var(--ls, 0); text-transform: var(--tt, none);
+  padding: 8px 0; max-height: 100%; overflow: hidden; text-align: center;
+}
+.spine .no { grid-row: 3; align-self: center; font: 700 13px/1 var(--cond); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.spine:hover { transform: translateY(-6px); }
+.spine[aria-pressed="true"] { transform: translateY(-22px); box-shadow: 0 18px 22px -10px rgb(0 0 0 / 0.75), 0 1px 0 rgb(255 255 255 / 0.12) inset; }
+.spine .ribbon { position: absolute; left: 50%; bottom: -18px; width: 12px; height: 28px; margin-left: -6px; background: var(--gilt); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); opacity: 0; transition: opacity 300ms 200ms; }
+.spine[aria-pressed="true"] .ribbon { opacity: 1; }
+.spine.past { filter: saturate(0.55) brightness(0.85); }
+.plank {
+  height: 22px; margin: 0 4px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--wood-hi), var(--wood) 40%, var(--wood-lo));
+  box-shadow: 0 16px 24px -12px rgb(0 0 0 / 0.8);
+}
+.legend { display: flex; justify-content: center; gap: 18px; margin: 14px 0 0; font: 600 12px/1 var(--cond); letter-spacing: 0.12em; text-transform: uppercase; color: #bfae96; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+.legend .l-past::before { background: #6c5c50; } .legend .l-now::before { background: var(--gilt); } .legend .l-next::before { border: 1.5px solid #bfae96; }
+
+/* ---------- the opened book ---------- */
+.open { max-width: 1120px; margin: 0 auto; padding: 34px 16px 120px; }
+.spread {
+  display: grid; background: var(--paper); color: var(--ink); border-radius: 0 0 6px 6px;
+  box-shadow: 0 30px 50px -30px rgb(0 0 0 / 0.9);
+  border-top: 8px solid var(--c, var(--accent));
+  transition: border-color 300ms;
+}
+@media (min-width: 900px) {
+  .spread { grid-template-columns: 1fr 1fr; }
+  .spread .page + .page { border-left: 1px solid var(--line); box-shadow: inset 18px 0 22px -20px rgb(0 0 0 / 0.35); }
+}
+.page { padding: 26px 22px 28px; }
+@media (min-width: 900px) { .page { padding: 40px 44px 44px; } }
+.swap { animation: fadeIn 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .swap { animation: none; } .spine { transition: none; } }
+.kick { font: 700 13px/1.2 var(--cond); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c, var(--accent)); }
+.page h1, .page h3 { margin: 8px 0 4px; font: 700 clamp(34px, 8vw, 54px)/1.02 var(--f, var(--serif)); letter-spacing: -0.015em; text-wrap: balance; color: var(--c, var(--accent)); }
+.au { font: 500 19px/1.3 var(--slab); color: var(--ink-soft); margin: 0 0 22px; }
+.facts { margin: 0; padding: 18px 0 0; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+.facts > div { display: grid; grid-template-columns: 22px 1fr; gap: 12px; }
+.facts svg { color: var(--c, var(--accent)); margin-top: 3px; }
+.facts b { display: block; font-weight: 600; }
+.facts span { font-size: 15px; color: var(--ink-soft); }
+.blurb { margin: 20px 0 0; font: 400 17px/1.65 var(--slab); max-width: 56ch; }
+.bring { margin: 10px 0 0; font-size: 15px; color: var(--ink-soft); }
+
+.reg h2, .agenda-h { margin: 0 0 6px; font: 700 13px/1.2 var(--cond); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+.seats { display: flex; align-items: baseline; gap: 8px; margin: 0 0 14px; font-variant-numeric: tabular-nums; }
+.seats b { font: 700 40px/1 var(--serif); color: var(--c, var(--accent)); }
+.seats span { color: var(--ink-soft); font-size: 15px; }
+.dots { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin: 0 0 18px; }
+.dots i { aspect-ratio: 1; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--c, var(--accent)); }
+.dots i.me { background: var(--gilt); box-shadow: 0 0 0 2px var(--c, var(--accent)); }
+.field { display: block; margin-bottom: 4px; }
+.field span { display: block; font: 600 13px/1.2 var(--sans); margin-bottom: 6px; }
+.field input { width: 100%; padding: 12px 14px; border: 1px solid #d4cfc6; border-radius: 6px; background: #fff; font: 500 16px/1.3 var(--sans); color: var(--ink); caret-color: var(--c, var(--accent)); }
+.field input::placeholder { color: #8d867d; }
+.field input:focus { outline: none; border-color: var(--c, var(--accent)); box-shadow: 0 0 0 3px rgb(122 31 36 / 0.15); }
+.field input[aria-invalid="true"] { border-color: #b42318; }
+.err { min-height: 18px; margin: 4px 0 8px; font-size: 13px; line-height: 18px; color: #b42318; }
+.btn { appearance: none; border: 0; cursor: pointer; width: 100%; padding: 14px 18px; border-radius: 6px; background: var(--c, var(--accent)); color: var(--t, #fff); font: 700 16px/1.2 var(--sans); text-decoration: none; text-align: center; display: inline-block; transition: filter 160ms, transform 160ms cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 8px 16px -10px rgb(0 0 0 / 0.7); }
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: 0.7; cursor: progress; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); box-shadow: none; }
+.note-box { padding: 14px; border-radius: 6px; background: #f1eee7; font-size: 15px; color: var(--ink-soft); }
+.done { display: grid; gap: 10px; }
+.done .big { font: 700 26px/1.2 var(--serif); color: var(--c, var(--accent)); margin: 0; }
+.done p { margin: 0; color: var(--ink-soft); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row .btn { padding: 11px 8px; font-size: 14px; }
+.linkbtn { background: none; border: 0; padding: 0; font: 600 13px/1 var(--sans); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
+.agenda { list-style: none; padding: 0; margin: 0; }
+.agenda li { display: grid; grid-template-columns: 56px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.agenda time { font: 700 16px/1.4 var(--cond); color: var(--c, var(--accent)); font-variant-numeric: tabular-nums; }
+
+.mcta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #1a110b; border-top: 1px solid rgb(217 179 91 / 0.35); transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+.mcta.hide { transform: translateY(110%); }
+.mcta span { flex: 1; font-size: 14px; color: #c9bba8; font-variant-numeric: tabular-nums; }
+.mcta b { color: #fff; }
+.mcta .btn { width: auto; padding: 12px 22px; background: var(--gilt); color: var(--wall); }
+@media (min-width: 900px) { .mcta { display: none; } }
+.foot { border-top: 1px solid rgb(217 179 91 / 0.25); padding: 22px 20px 40px; font-size: 13px; color: #bfae96; }
+@media (max-width: 899px) { .foot { padding-bottom: 96px; } }
+.foot-inner { max-width: 1120px; margin: 0 auto; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.foot a { color: var(--gilt); }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font: 600 14px/1.2 var(--sans); transition: opacity 200ms, transform 300ms cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; z-index: 6; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.btn-follow { width: auto; padding: 9px 14px; font-size: 14px; background: var(--gilt); color: var(--wall); }
+.btn-follow.on { background: transparent; color: var(--gilt); border: 1.5px solid var(--gilt); box-shadow: none; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../">Ligma</a>
+  <span class="tag" data-t="sample"></span>
+  <span class="spacer"></span>
+  <button class="lang" id="lang" type="button" data-t-label="langLabel"></button>
+</header>
+
+<section class="head">
+  <div><h2 id="club"></h2><p id="clubTag"></p></div>
+  <div class="follow"><span><span id="followers"></span> <span id="membersL"></span></span><button class="btn btn-follow" id="follow" type="button" aria-pressed="false"></button></div>
+</section>
+
+<section class="shelf-wrap" aria-labelledby="shelf-h">
+  <h2 id="shelf-h" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></h2>
+  <div class="shelf" id="shelf"></div>
+  <div class="plank" aria-hidden="true"></div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<main class="open">
+  <div class="spread" id="spread"></div>
+</main>
+<footer class="foot"><div class="foot-inner"><span data-t="sampleNote"></span><a href="../" data-t="back"></a></div></footer>
+<div class="mcta" id="mcta"><span><b id="m-going"></b>/<span id="m-seats"></span> · <span data-t="free"></span></span><a class="btn" href="#spread" id="m-btn" data-t="registerShort"></a></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../shared/content.js"></script>
+<script src="../shared/books.js"></script>
+<script>
+const L = window.Ligma
+const $ = (id) => document.getElementById(id)
+const esc = (x) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+// Each session is a spine with its own cloth, face and size, like a real shelf.
+const looks = [
+  { c: '#5d6b2f', t: '#f3efd9', f: 'var(--cond)', fs: '19px', ls: '0.06em', tt: 'uppercase', w: '50px', h: '214px' },
+  { c: '#5a2e4f', t: '#f6e9f0', f: 'var(--slab)', fs: '16px', w: '58px', h: '236px' },
+  { c: '#7a1f24', t: '#fbeee0', f: 'var(--serif)', fs: '20px', w: '68px', h: '250px' },
+  { c: '#1f5e63', t: '#e6f4f2', f: 'var(--cond)', fs: '20px', ls: '0.08em', tt: 'uppercase', w: '52px', h: '226px' },
+  { c: '#c99a2e', ink: '#8a6410', t: '#2a1d08', f: 'var(--serif)', fs: '17px', w: '62px', h: '242px' },
+  { c: '#23356b', t: '#e7ecfa', f: 'var(--sans)', fs: '15px', w: '56px', h: '220px' },
+]
+let sel = 2
+let justDone = false
+
+function sessions() {
+  const b = L.book[L.state.lang]
+  const past = [...b.past].reverse().map(([d, t, a], i) => ({ d, t, a, no: 16 + i, kind: 'past', going: [19, 22][i] }))
+  const now = { d: b.dateShort, t: b.bookTitle, a: b.author, no: 18, kind: 'now', going: b.going + (L.state.registered ? 1 : 0) }
+  const next = b.upcoming.map(([d, t, a], i) => ({ d, t, a, no: 19 + i, kind: 'next', going: [9, 4, 1][i] }))
+  return [...past, now, ...next].map((x, i) => ({ ...x, look: looks[i] }))
+}
+
+function renderShelf() {
+  const b = L.book[L.state.lang]
+  $('shelf').innerHTML = sessions().map((x, i) => {
+    const st = Object.entries({ '--c': x.look.c, '--t': x.look.t, '--f': x.look.f, '--fs': x.look.fs, '--ls': x.look.ls || '0', '--tt': x.look.tt || 'none', '--w': x.look.w, '--h': x.look.h }).map(([k, v]) => `${k}:${v}`).join(';')
+    const status = x.kind === 'past' ? b.read : x.kind === 'now' ? b.reading : b.toRead
+    return `<button class="spine ${x.kind}" type="button" style="${st}" aria-pressed="${i === sel}" aria-label="#${x.no} ${x.t}, ${x.a}, ${x.d} (${status})" data-i="${i}"><span class="ttl">${x.t}</span><span class="no">${x.no}</span><span class="ribbon" aria-hidden="true"></span></button>`
+  }).join('')
+  $('shelf').querySelectorAll('.spine').forEach((el) => el.addEventListener('click', () => { if (sel !== +el.dataset.i) { sel = +el.dataset.i; renderShelf(); renderSpread(true) } }))
+  $('legend').innerHTML = `<span class="l-past">${b.read}</span><span class="l-now">${b.reading}</span><span class="l-next">${b.toRead}</span>`
+  $('shelf-h').textContent = b.shelf
+}
+
+const icons = {
+  cal: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  pin: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  user: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+}
+
+function renderSpread(animate) {
+  const s = L.strings[L.state.lang], b = L.book[L.state.lang], vi = L.state.lang === 'vi'
+  const x = sessions()[sel]
+  const sp = $('spread')
+  sp.style.setProperty('--c', x.look.ink || x.look.c); sp.style.setProperty('--t', x.look.t); sp.style.setProperty('--f', x.look.f)
+  const now = x.kind === 'now'
+  const heading = now ? 'h1' : 'h3'
+  const left = `<div class="page">
+    <div class="kick">${b.club} · #${x.no} · ${x.kind === 'past' ? b.read : x.kind === 'now' ? b.reading : b.toRead}</div>
+    <${heading}>${x.t}</${heading}>
+    <p class="au">${x.a}</p>
+    <div class="facts">
+      <div>${icons.cal}<div><b>${now ? b.date : x.d}</b><span>${b.time} · ${s.tz}</span></div></div>
+      <div>${icons.pin}<div><b>${b.place}</b><span>${b.address}</span></div></div>
+      <div>${icons.user}<div><span>${s.hostedBy}</span> <b style="display:inline">${b.host}</b></div></div>
+    </div>
+    ${now ? `<p class="blurb">${b.blurb}</p><p class="bring">${b.bring}</p>` : ''}
+  </div>`
+  const dots = Array.from({ length: b.seats }, (_, i) => `<i class="${i < x.going ? (now && L.state.registered && i === x.going - 1 ? 'me' : 'on') : ''}"></i>`).join('')
+  let reg
+  if (now && !L.state.registered) {
+    reg = `<form id="form" novalidate>
+      <label class="field"><span>${s.yourName}</span><input id="name" autocomplete="name" placeholder="${s.namePh}" aria-describedby="err-name"></label>
+      <p class="err" id="err-name" aria-live="polite"></p>
+      <label class="field"><span>${s.yourEmail}</span><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="${s.emailPh}" aria-describedby="err-email"></label>
+      <p class="err" id="err-email" aria-live="polite"></p>
+      <button class="btn" id="submit" type="submit">${s.submit}</button></form>`
+  } else if (now) {
+    reg = `<div class="done" aria-live="polite"><p class="big">${s.registered}</p><p>${s.registeredNote}</p>
+      <div class="row"><a class="btn ghost" download="doc-cham-18.ics" href="${L.bookIcs()}">${s.addCal}</a><button class="btn ghost share" type="button">${s.share}</button></div>
+      <button class="linkbtn" id="cancel" type="button">${s.cancel}</button></div>`
+  } else if (x.kind === 'past') {
+    reg = `<div class="note-box">${vi ? `Buổi này đã diễn ra. ${x.going} người đã đọc cùng.` : `This session has happened. ${x.going} people read along.`}</div>`
+  } else {
+    reg = `<div class="note-box">${vi ? 'Mở đăng ký sau buổi đọc hiện tại. Theo dõi lịch để được báo.' : 'Registration opens after the current session. Follow the calendar to hear first.'}</div>`
+  }
+  const right = `<div class="page reg">
+    <h2>${now ? s.register : x.kind === 'past' ? b.read : b.toRead}</h2>
+    <div class="seats"><b>${x.going}</b><span>/ ${b.seats} ${b.readers} · ${s.free}</span></div>
+    <div class="dots" aria-hidden="true">${dots}</div>
+    ${reg}
+    ${now ? `<div style="margin-top:28px"><h2 class="agenda-h">${s.agenda}</h2><ol class="agenda">${b.agenda.map(([t, a]) => `<li><time>${t}</time><span>${a}</span></li>`).join('')}</ol></div>` : ''}
+  </div>`
+  sp.innerHTML = left + right
+  if (animate) sp.querySelectorAll('.page').forEach((p) => p.classList.add('swap'))
+  wire()
+  const going = sessions()[2].going
+  $('m-going').textContent = going; $('m-seats').textContent = b.seats
+  $('mcta').classList.toggle('hide', L.state.registered || !now)
+  justDone = false
+}
+
+function wire() {
+  const f = $('form')
+  f?.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const name = $('name').value, email = $('email').value
+    for (const k of ['name', 'email']) { $(k).removeAttribute('aria-invalid'); $('err-' + k).textContent = '' }
+    const err = L.validate(name, email)
+    if (err) { $(err.field).setAttribute('aria-invalid', 'true'); $('err-' + err.field).textContent = err.msg; $(err.field).focus(); return }
+    const btn = $('submit'); btn.disabled = true; btn.textContent = L.t('submitting')
+    setTimeout(() => { L.state.registered = true; L.state.name = name.trim(); justDone = true; renderShelf(); renderSpread(true) }, 600)
+  })
+  $('cancel')?.addEventListener('click', () => { L.state.registered = false; renderShelf(); renderSpread(true) })
+  document.querySelector('.share')?.addEventListener('click', () => L.share(() => toast(L.t('copied'))))
+}
+
+function renderHead() {
+  const s = L.strings[L.state.lang], b = L.book[L.state.lang]
+  $('lang').textContent = s.lang
+  $('club').textContent = b.club; $('clubTag').textContent = b.clubTag
+  $('followers').textContent = (L.clubFollowers + (L.state.following ? 1 : 0)).toLocaleString(L.state.lang === 'vi' ? 'vi-VN' : 'en-US')
+  $('membersL').textContent = b.members
+  $('follow').textContent = L.state.following ? s.following : s.follow
+  $('follow').classList.toggle('on', L.state.following); $('follow').setAttribute('aria-pressed', String(L.state.following))
+}
+function renderAll() { renderHead(); renderShelf(); renderSpread(false) }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200) }
+
+$('follow').addEventListener('click', () => { L.state.following = !L.state.following; renderHead() })
+$('m-btn').addEventListener('click', (e) => { e.preventDefault(); if (sel !== 2) { sel = 2; renderShelf(); renderSpread(true) } $('spread').querySelector('.reg').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('name')?.focus({ preventScroll: true }), 450) })
+new IntersectionObserver(([en]) => { const now = sel === 2; $('mcta').classList.toggle('hide', en.isIntersecting || L.state.registered || !now) }, { threshold: 0.25 }).observe($('spread'))
+$('lang').addEventListener('click', () => L.setLang(L.state.lang === 'vi' ? 'en' : 'vi'))
+L.onChange(renderAll)
+L.applyStrings()
+</script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ligma · Thẻ thư viện</title>
+<link rel="stylesheet" href="../fonts/bitter.css">
+<link rel="stylesheet" href="../fonts/patrick-hand.css">
+<link rel="stylesheet" href="../fonts/barlow-condensed.css">
+<link rel="stylesheet" href="../fonts/be-vietnam-pro.css">
+<style>
+:root {
+  --cloth: #1d4a3c;
+  --cloth-deep: #12362b;
+  --foil: #e2c06a;
+  --pocket: #b98a52;
+  --pocket-deep: #8f6537;
+  --card: #f1dca9;
+  --card-line: #d9be82;
+  --rule-red: #c23b2f;
+  --rule-blue: #3d6fa8;
+  --type: #2a2118;
+  --type-soft: #5e4c36;
+  --hand: #1d3f8a;
+  --stamp: #6a2fa3;
+  --stamp-red: #c2261e;
+  --typed: "Bitter", Georgia, serif;
+  --script: "Patrick Hand", "Be Vietnam Pro", sans-serif;
+  --cond: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  --sans: "Be Vietnam Pro", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: #eef3ef; font: 400 16px/1.6 var(--sans);
+  background-color: var(--cloth);
+  /* woven book cloth: two fine crossing threads */
+  background-image:
+    linear-gradient(0deg, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(0 0 0 / 0.06) 1px, transparent 1px);
+  background-size: 3px 3px, 3px 3px;
+}
+::selection { background: var(--foil); color: var(--cloth-deep); }
+:focus-visible { outline: 3px solid var(--foil); outline-offset: 3px; border-radius: 4px; }
+.card :focus-visible { outline-color: var(--stamp); }
+
+.bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid rgb(226 192 106 / 0.35); }
+.brand { font: 800 18px/1 var(--sans); color: #fff; text-decoration: none; }
+.tag { font: 600 12px/1 var(--sans); color: var(--cloth-deep); background: var(--foil); padding: 6px 10px; border-radius: 999px; }
+.spacer { flex: 1; }
+.lang { font: 700 13px/1 var(--sans); color: #fff; background: transparent; border: 1.5px solid rgb(226 192 106 / 0.7); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.lang:hover { background: rgb(226 192 106 / 0.14); }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 120px; display: grid; gap: 36px; }
+@media (min-width: 980px) { .wrap { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 64px; padding: 44px 24px 96px; align-items: start; } }
+
+.club { text-align: center; color: var(--foil); }
+.club h2 { margin: 0; font: 800 clamp(26px, 6vw, 34px)/1.1 var(--typed); letter-spacing: 0.06em; text-transform: uppercase; }
+.club p { margin: 6px 0 0; font-size: 14px; color: #cfe0d6; }
+.club .rule { width: 120px; height: 0; margin: 12px auto 0; border-top: 1px solid var(--foil); border-bottom: 1px solid var(--foil); padding-top: 3px; }
+
+/* ---------- pocket + card ---------- */
+.holder { position: relative; padding-top: 4px; }
+.card {
+  position: relative; z-index: 1;
+  margin: 0 10px;
+  background: var(--card);
+  color: var(--type);
+  border-radius: 6px 6px 0 0;
+  padding: 18px 16px 0;
+  box-shadow: 0 -2px 0 rgb(0 0 0 / 0.05) inset, 0 10px 18px -12px rgb(0 0 0 / 0.6);
+  /* the punched corner every borrower card has */
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+}
+.pocket {
+  position: relative; z-index: 2; margin-top: -64px; height: 88px;
+  background: linear-gradient(180deg, var(--pocket), var(--pocket-deep));
+  border-radius: 2px 2px 8px 8px;
+  box-shadow: 0 16px 28px -14px rgb(0 0 0 / 0.7), 0 2px 0 rgb(255 255 255 / 0.12) inset;
+  display: grid; place-items: center; color: #3b2814;
+  font: 700 12px/1.3 var(--typed); letter-spacing: 0.18em; text-transform: uppercase; text-align: center;
+}
+.pocket::before { content: ""; position: absolute; top: 0; left: 50%; width: 64px; height: 22px; transform: translateX(-50%); background: var(--pocket-deep); border-radius: 0 0 32px 32px; opacity: 0.55; }
+
+.chead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 2px solid var(--rule-red); padding-bottom: 6px; }
+.chead b { font: 800 13px/1.2 var(--typed); letter-spacing: 0.16em; text-transform: uppercase; }
+.chead span { font: 500 13px/1.2 var(--typed); color: var(--type-soft); font-variant-numeric: tabular-nums; }
+.book { padding: 10px 0 8px; border-bottom: 1px solid var(--rule-blue); }
+.book .sess { font: 600 12px/1.2 var(--typed); letter-spacing: 0.1em; text-transform: uppercase; color: var(--rule-red); }
+.book h1 { margin: 4px 0 2px; font: 800 clamp(28px, 7.4vw, 36px)/1.1 var(--typed); letter-spacing: -0.01em; text-wrap: balance; }
+.book .au { font: 500 17px/1.3 var(--typed); color: var(--type-soft); }
+.typed { margin: 0; padding: 8px 0; display: grid; gap: 0; border-bottom: 1px solid var(--rule-blue); }
+.typed div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--card-line); }
+.typed div:last-child { border-bottom: 0; }
+.typed dt { font: 600 12px/1.6 var(--typed); text-transform: uppercase; letter-spacing: 0.08em; color: var(--type-soft); }
+.typed dd { margin: 0; font: 500 15px/1.45 var(--typed); }
+.typed dd small { display: block; font-size: 13px; color: var(--type-soft); }
+
+/* borrower table */
+.ledger { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; }
+.ledger th { font: 700 11px/1.2 var(--typed); letter-spacing: 0.1em; text-transform: uppercase; color: var(--type-soft); text-align: left; padding: 6px 6px 6px 0; border-bottom: 2px solid var(--rule-red); }
+.ledger th.d { width: 96px; }
+.ledger td { height: 38px; padding: 0 6px 0 0; border-bottom: 1px solid var(--rule-blue); vertical-align: middle; }
+.ledger td + td, .ledger th + th { border-left: 1px solid var(--rule-red); padding-left: 8px; }
+.dstamp { display: inline-block; font: 700 14px/1 var(--cond); letter-spacing: 0.06em; color: var(--stamp); text-transform: uppercase; transform: rotate(-2deg); opacity: 0.85; font-variant-numeric: tabular-nums; }
+.nm { font: 400 21px/1 var(--script); color: var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+tr.me .dstamp { animation: thump 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+tr.me .nm { clip-path: inset(0 100% 0 0); animation: write 1s cubic-bezier(0.33, 0.1, 0.25, 1) 350ms forwards; color: var(--stamp-red); }
+@keyframes thump { from { transform: rotate(-2deg) scale(1.9); opacity: 0; } to { transform: rotate(-2deg) scale(1); opacity: 0.85; } }
+@keyframes write { to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { tr.me .dstamp, tr.me .nm { animation: none; clip-path: none; } }
+
+/* the empty line you fill in */
+tr.blank td { height: auto; padding-top: 6px; padding-bottom: 8px; }
+.blank-in { width: 100%; border: 0; border-bottom: 1.5px dashed var(--hand); background: transparent; padding: 2px 0 4px; font: 400 21px/1.2 var(--script); color: var(--hand); caret-color: var(--stamp-red); border-radius: 0; }
+.blank-in::placeholder { color: rgb(29 63 138 / 0.55); }
+.blank-in:focus { outline: none; border-bottom-style: solid; }
+.blank-in[aria-invalid="true"] { border-bottom-color: var(--stamp-red); }
+.mail { margin-top: 8px; }
+.mail input { font: 500 15px/1.2 var(--typed); color: var(--type); }
+.mail input::placeholder { color: rgb(42 33 24 / 0.55); }
+.err { margin: 4px 0 0; min-height: 16px; font: 500 12px/16px var(--sans); color: var(--stamp-red); }
+.stampbtn {
+  appearance: none; cursor: pointer; margin: 10px 0 4px;
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 2.5px solid var(--stamp-red); color: var(--stamp-red); background: rgb(241 220 169 / 0.6);
+  padding: 9px 14px; border-radius: 6px;
+  font: 800 16px/1 var(--cond); letter-spacing: 0.12em; text-transform: uppercase;
+  transform: rotate(-1.5deg);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background 160ms, color 160ms;
+}
+.stampbtn:hover { background: var(--stamp-red); color: var(--card); transform: rotate(0deg) translateY(-1px); }
+.stampbtn[disabled] { opacity: 0.7; cursor: progress; }
+.stampbtn svg { flex: none; }
+.cfoot { display: flex; justify-content: space-between; gap: 8px; padding: 12px 0 76px; font: 500 13px/1.3 var(--typed); color: var(--type-soft); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.cfoot b { color: var(--type); }
+.after { display: none; gap: 8px; padding: 10px 0 0; }
+.card.is-done .after { display: grid; }
+.after p { margin: 0; font: 500 14px/1.4 var(--typed); color: var(--type-soft); }
+.after .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.after a, .after button { font: 600 13px/1 var(--sans); color: var(--type); background: transparent; border: 1.5px solid var(--type); border-radius: 6px; padding: 8px 12px; cursor: pointer; text-decoration: none; }
+.after a:hover, .after button:hover { background: rgb(42 33 24 / 0.08); }
+.after .linkbtn { border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; color: var(--type-soft); justify-self: start; }
+
+/* ---------- right column: the back cover ---------- */
+.back { display: grid; gap: 30px; }
+.back h2 { margin: 0 0 10px; font: 800 13px/1.2 var(--typed); letter-spacing: 0.18em; text-transform: uppercase; color: var(--foil); }
+.back p { margin: 0 0 12px; max-width: 60ch; font-size: 17px; color: #e7efe9; }
+.back .bring { font: 400 21px/1.35 var(--script); color: #f5e4b2; }
+.agenda { list-style: none; margin: 0; padding: 0; }
+.agenda li { display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgb(226 192 106 / 0.25); }
+.agenda time { font: 700 16px/1.5 var(--typed); color: var(--foil); font-variant-numeric: tabular-nums; }
+.due { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.due li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; padding: 10px 12px; background: rgb(0 0 0 / 0.16); border: 1px solid rgb(226 192 106 / 0.25); border-radius: 6px; }
+.due .d { font: 700 15px/1 var(--cond); letter-spacing: 0.06em; color: var(--foil); font-variant-numeric: tabular-nums; }
+.due b { display: block; font: 700 17px/1.25 var(--typed); color: #fff; }
+.due span { font-size: 14px; color: #c3d6cb; }
+.due li.past { opacity: 0.7; }
+.due .tagp { white-space: nowrap; display: inline-block; font: 700 11px/1 var(--cond); letter-spacing: 0.12em; text-transform: uppercase; color: var(--card); background: rgb(194 38 30 / 0.8); padding: 3px 6px; border-radius: 3px; margin-left: 6px; vertical-align: 2px; }
+.follow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 14px; color: #c3d6cb; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.btn { appearance: none; cursor: pointer; border: 0; border-radius: 6px; padding: 10px 16px; font: 700 14px/1.2 var(--sans); background: var(--foil); color: var(--cloth-deep); transition: background 160ms; }
+.btn:hover { background: #ecd08b; }
+.btn.ghost { background: transparent; color: var(--foil); border: 1.5px solid var(--foil); }
+
+.mcta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--cloth-deep); border-top: 1px solid rgb(226 192 106 / 0.4); transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+.mcta.hide { transform: translateY(110%); }
+.mcta span { flex: 1; font-size: 14px; color: #c3d6cb; font-variant-numeric: tabular-nums; }
+.mcta b { color: #fff; }
+.mcta .btn { text-decoration: none; }
+@media (min-width: 980px) { .mcta { display: none; } }
+.foot { border-top: 1px solid rgb(226 192 106 / 0.3); padding: 22px 20px 40px; font-size: 13px; color: #c3d6cb; }
+@media (max-width: 979px) { .foot { padding-bottom: 96px; } }
+.foot-inner { max-width: 1120px; margin: 0 auto; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.foot a { color: var(--foil); }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); opacity: 0; background: var(--type); color: #fff; padding: 10px 16px; border-radius: 8px; font: 600 14px/1.2 var(--sans); transition: opacity 200ms, transform 300ms cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; z-index: 6; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../">Ligma</a>
+  <span class="tag" data-t="sample"></span>
+  <span class="spacer"></span>
+  <button class="lang" id="lang" type="button" data-t-label="langLabel"></button>
+</header>
+
+<main class="wrap">
+  <div>
+    <div class="club"><h2 id="club"></h2><p id="clubTag"></p><div class="rule"></div></div>
+    <div class="holder" style="margin-top:22px">
+      <article class="card" id="card" aria-labelledby="book-title">
+        <div class="chead"><b id="cardTitle"></b><span><span id="callNoL"></span> ĐC-18</span></div>
+        <div class="book">
+          <div class="sess" id="session"></div>
+          <h1 id="book-title"></h1>
+          <div class="au" id="author"></div>
+        </div>
+        <dl class="typed">
+          <div><dt id="l-date"></dt><dd><span id="date"></span><small id="time"></small></dd></div>
+          <div><dt id="l-place"></dt><dd><span id="place"></span><small id="address"></small></dd></div>
+          <div><dt id="l-host"></dt><dd id="host"></dd></div>
+        </dl>
+        <form id="form" novalidate>
+          <table class="ledger">
+            <thead><tr><th class="d" scope="col" id="th-date"></th><th scope="col" id="th-name"></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div id="form-tail"></div>
+        </form>
+        <div class="after" aria-live="polite">
+          <p id="doneNote"></p>
+          <div class="row"><a id="ics" download="doc-cham-18.ics"></a><button type="button" class="share" id="shareBtn"></button></div>
+          <button type="button" class="linkbtn" id="cancel"></button>
+        </div>
+        <div class="cfoot"><span><b id="goingN"></b>/<span id="seatsN"></span> <span data-t="going"></span></span><span data-t="free"></span></div>
+      </article>
+      <div class="pocket" aria-hidden="true"><span id="pocketL"></span></div>
+    </div>
+  </div>
+
+  <div class="back">
+    <section aria-labelledby="about-h">
+      <h2 id="about-h" data-t="about"></h2>
+      <p id="blurb"></p>
+      <p class="bring" id="bring"></p>
+    </section>
+    <section aria-labelledby="agenda-h">
+      <h2 id="agenda-h" data-t="agenda"></h2>
+      <ol class="agenda" id="agenda"></ol>
+    </section>
+    <section aria-labelledby="due-h">
+      <h2 id="due-h"></h2>
+      <ul class="due" id="due"></ul>
+      <div class="follow"><span><span id="followers"></span> <span id="membersL"></span></span><button class="btn" id="follow" type="button" aria-pressed="false"></button></div>
+    </section>
+  </div>
+</main>
+<footer class="foot"><div class="foot-inner"><span data-t="sampleNote"></span><a href="../" data-t="back"></a></div></footer>
+<div class="mcta" id="mcta"><span><b id="m-going"></b>/<span id="m-seats"></span> · <span data-t="free"></span></span><a class="btn" href="#card" id="m-btn" data-t="registerShort"></a></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../shared/content.js"></script>
+<script src="../shared/books.js"></script>
+<script>
+const L = window.Ligma
+const $ = (id) => document.getElementById(id)
+const esc = (x) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const stampIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 7h3a2 2 0 0 1 2 2v3H5v-3a2 2 0 0 1 2-2h3L9 3z"/><path d="M5 19h14"/></svg>'
+let justStamped = false
+
+function stampDate(i) {
+  // earlier sign-ups across the past two weeks, newest last
+  const days = [24, 25, 25, 27, 29, 1, 2, 3]
+  const d = days[i % days.length]
+  const m = d > 20 ? 11 : 12
+  return L.state.lang === 'vi' ? `${String(d).padStart(2, '0')} TH${m} 26` : `${['NOV', 'DEC'][m - 11]} ${String(d).padStart(2, '0')} 26`
+}
+
+function render() {
+  const s = L.strings[L.state.lang], b = L.book[L.state.lang]
+  const vi = L.state.lang === 'vi'
+  $('lang').textContent = s.lang
+  $('club').textContent = b.club; $('clubTag').textContent = b.clubTag
+  $('cardTitle').textContent = b.cardTitle; $('callNoL').textContent = b.callNo
+  $('session').textContent = b.session; $('book-title').textContent = b.bookTitle; $('author').textContent = b.author
+  $('l-date').textContent = s.label.date; $('l-place').textContent = s.label.place; $('l-host').textContent = s.label.host
+  $('date').textContent = b.date; $('time').textContent = `${b.time} · ${s.tz}`
+  $('place').textContent = b.place; $('address').textContent = b.address; $('host').textContent = b.host
+  $('th-date').textContent = b.dateIn; $('th-name').textContent = b.borrower
+  $('pocketL').textContent = b.club
+  $('blurb').textContent = b.blurb; $('bring').textContent = b.bring
+  $('agenda').innerHTML = b.agenda.map(([t, x]) => `<li><time>${t}</time><span>${x}</span></li>`).join('')
+  $('due-h').textContent = vi ? 'Tủ sách của CLB' : 'The club’s list'
+  $('due').innerHTML = b.upcoming.map(([d, t, a]) => `<li><span class="d">${d}</span><span><b>${t}</b><span>${a}</span></span></li>`).join('') +
+    b.past.map(([d, t, a]) => `<li class="past"><span class="d">${d}</span><span><b>${t}<span class="tagp">${b.read}</span></b><span>${a}</span></span></li>`).join('')
+  const going = b.going + (L.state.registered ? 1 : 0)
+  $('goingN').textContent = going; $('seatsN').textContent = b.seats
+  $('m-going').textContent = going; $('m-seats').textContent = b.seats
+  $('followers').textContent = (L.clubFollowers + (L.state.following ? 1 : 0)).toLocaleString(vi ? 'vi-VN' : 'en-US')
+  $('membersL').textContent = b.members
+  $('follow').textContent = L.state.following ? s.following : s.follow
+  $('follow').classList.toggle('ghost', L.state.following); $('follow').setAttribute('aria-pressed', String(L.state.following))
+  $('doneNote').textContent = s.registeredNote
+  $('ics').textContent = s.addCal; $('ics').href = L.bookIcs(); $('shareBtn').textContent = s.share; $('cancel').textContent = s.cancel
+  renderRows()
+  $('mcta').classList.toggle('hide', L.state.registered)
+}
+
+function renderRows() {
+  const s = L.strings[L.state.lang], b = L.book[L.state.lang]
+  const shown = L.members.slice(0, 5)
+  let html = shown.map((n, i) => `<tr><td><span class="dstamp">${stampDate(i)}</span></td><td><span class="nm">${n}</span></td></tr>`).join('')
+  html += `<tr aria-hidden="true"><td><span class="dstamp" style="opacity:.5">…</span></td><td><span class="nm" style="font-size:16px;color:var(--type-soft)">${s.andMore(b.going - shown.length)}</span></td></tr>`
+  if (L.state.registered) {
+    const today = L.state.lang === 'vi' ? '04 TH12 26' : 'DEC 04 26'
+    html += `<tr class="${justStamped ? 'me' : ''}"><td><span class="dstamp" style="color:var(--stamp-red)">${today}</span></td><td><span class="nm" style="color:var(--stamp-red)">${esc(L.state.name)}</span></td></tr>`
+    $('form-tail').innerHTML = ''
+  } else {
+    html += `<tr class="blank"><td><span class="dstamp" style="opacity:.45">${L.state.lang === 'vi' ? 'HÔM NAY' : 'TODAY'}</span></td><td><label><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${s.yourName}</span><input class="blank-in" id="name" autocomplete="name" placeholder="${s.yourName}…" aria-describedby="err-name"></label><p class="err" id="err-name" aria-live="polite"></p></td></tr>`
+    $('form-tail').innerHTML = `<label class="mail"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${s.yourEmail}</span><input class="blank-in" id="email" type="email" inputmode="email" autocomplete="email" placeholder="${s.yourEmail}: ${s.emailPh}" aria-describedby="err-email"></label><p class="err" id="err-email" aria-live="polite"></p><button class="stampbtn" id="submit" type="submit">${stampIcon}<span>${L.state.lang === 'vi' ? 'Đóng dấu đăng ký' : 'Stamp me in'}</span></button>`
+  }
+  $('rows').innerHTML = html
+  $('card').classList.toggle('is-done', L.state.registered)
+  justStamped = false
+}
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200) }
+
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault()
+  const name = $('name').value, email = $('email').value
+  for (const f of ['name', 'email']) { $(f).removeAttribute('aria-invalid'); $('err-' + f).textContent = '' }
+  const err = L.validate(name, email)
+  if (err) { $(err.field).setAttribute('aria-invalid', 'true'); $('err-' + err.field).textContent = err.msg; $(err.field).focus(); return }
+  const btn = $('submit'); btn.disabled = true; btn.lastChild.textContent = L.t('submitting')
+  setTimeout(() => { L.state.registered = true; L.state.name = name.trim(); justStamped = true; render() }, 600)
+})
+$('cancel').addEventListener('click', () => { L.state.registered = false; render(); $('name')?.focus() })
+$('shareBtn').addEventListener('click', () => L.share(() => toast(L.t('copied'))))
+$('follow').addEventListener('click', () => { L.state.following = !L.state.following; render() })
+$('m-btn').addEventListener('click', (e) => { e.preventDefault(); $('rows').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('name')?.focus({ preventScroll: true }), 450) })
+new IntersectionObserver(([en]) => $('mcta').classList.toggle('hide', en.isIntersecting || L.state.registered), { threshold: 0.2 }).observe($('form'))
+$('lang').addEventListener('click', () => L.setLang(L.state.lang === 'vi' ? 'en' : 'vi'))
+L.onChange(render)
+L.applyStrings()
+</script>
+</body>
+</html>

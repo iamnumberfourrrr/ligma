@@ -73,7 +73,7 @@
       timetable: 'Thời khóa biểu',
       tearHint: 'Lật trang để xem buổi kế tiếp',
       today: 'Buổi này',
-      back: 'Ba hướng thiết kế',
+      back: 'Tất cả hướng thiết kế',
     },
     en: {
       sample: 'Sample data',
@@ -146,7 +146,7 @@
       timetable: 'Timetable',
       tearHint: 'Flip the page for the next session',
       today: 'This session',
-      back: 'Three design directions',
+      back: 'All design directions',
     },
   }
 
