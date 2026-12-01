@@ -1,0 +1,37 @@
+/**
+ * Cloudflare Worker config. Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+ * After changing bindings, run `bun run cf-typegen` to refresh worker-configuration.d.ts.
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tidepool",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "@tanstack/react-start/server-entry",
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  "placement": { "mode": "smart" },
+
+  // Create with `bunx wrangler d1 create tidepool` and paste the real id here.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tidepool",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle"
+    }
+  ],
+
+  // Event cover images. Create with `bunx wrangler r2 bucket create tidepool-media`.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "tidepool-media" }],
+
+  // Non-secret config. Secrets go in .dev.vars locally and `wrangler secret put` in production.
+  "vars": {
+    "BETTER_AUTH_URL": "http://localhost:3000",
+    "EMAIL_FROM": "Tidepool <hello@example.com>"
+  }
+
+  // Reminders and waitlist promotion will use Cloudflare Queues and Cron Triggers.
+  // They need a custom server entry that also exports `queue` and `scheduled`,
+  // so they are added with the first feature that needs them.
+}
