@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { magicLink } from 'better-auth/plugins'
+import { emailOTP } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { getDb, schema } from '#/db'
 import { sendEmail } from './email'
@@ -17,13 +17,26 @@ function createAuth() {
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(getDb(), { provider: 'sqlite', schema }),
     socialProviders: google ? { google } : {},
+    user: {
+      additionalFields: {
+        gender: { type: 'string', required: false },
+        dateOfBirth: { type: 'string', required: false },
+        bio: { type: 'string', required: false },
+        facebookUrl: { type: 'string', required: false },
+        instagramUrl: { type: 'string', required: false },
+      },
+    },
     plugins: [
-      magicLink({
-        sendMagicLink: async ({ email, url }) => {
+      // One step for both sign-up and sign-in: a code sent to the address
+      // proves the email, so a signed-in user always has a verified email.
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 600,
+        sendVerificationOTP: async ({ email, otp }) => {
           await sendEmail({
             to: email,
-            subject: 'Your Tidepool sign-in link',
-            text: `Sign in to Tidepool: ${url}\n\nThis link expires in 5 minutes.`,
+            subject: `${otp} là mã đăng nhập Ligma / is your Ligma sign-in code`,
+            text: `Mã đăng nhập Ligma của bạn: ${otp}\nMã hết hạn sau 10 phút.\n\nYour Ligma sign-in code: ${otp}\nIt expires in 10 minutes.`,
           })
         },
       }),

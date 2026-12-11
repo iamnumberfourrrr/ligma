@@ -1,27 +1,234 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Intentionally plain until the visual direction is set
- * (run `/impeccable init`, then `/impeccable document` to capture DESIGN.md).
+ * Ligma app tokens: Luma's screen structure in the shelf direction's
+ * materials. Paper ground and ink text by day, walnut wall by night, book
+ * cloth colours for covers, gilt for rules and focus.
  */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted-foreground: var(--muted-foreground);
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Noto Serif Display", Georgia, serif;
+
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-accent: var(--accent);
+  --color-gilt: var(--gilt);
+  --color-danger: var(--danger);
+  --color-notice: var(--notice);
+  --color-notice-ink: var(--notice-ink);
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.3125rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2.125rem;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
-  --background: oklch(0.99 0 0);
-  --foreground: oklch(0.2 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  color-scheme: light dark;
+  --ground: #f6f3ec;
+  --surface: #fdfcf9;
+  --sunken: #ece7dc;
+  --ink: #1d1a17;
+  --ink-soft: #5c554d;
+  --line: #ddd6c8;
+  --primary: #7a1f24;
+  --primary-ink: #fffaf3;
+  --accent: #7a1f24;
+  --gilt: #a67c1f;
+  --danger: #a3261b;
+  --notice: #f1dfae;
+  --notice-ink: #4a3608;
+
+  --cloth-oxblood: #7a1f24;
+  --cloth-teal: #1f5f5b;
+  --cloth-mustard: #c8962a;
+  --cloth-ink: #23395d;
+  --cloth-olive: #55662c;
+  --cloth-gilt: #e6c878;
+
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.17 0 0);
-    --foreground: oklch(0.96 0 0);
-    --muted-foreground: oklch(0.7 0 0);
+    --ground: #1c130d;
+    --surface: #271b13;
+    --sunken: #150e09;
+    --ink: #f1e9dd;
+    --ink-soft: #c5b7a3;
+    --line: #47352a;
+    --primary: #dfb95f;
+    --primary-ink: #22160f;
+    --accent: #e9a3a0;
+    --gilt: #dfb95f;
+    --danger: #f0958a;
+    --notice: #4a3a14;
+    --notice-ink: #f3dfa6;
+    color-scheme: dark;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--ground);
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--line) transparent;
+  }
+  body {
+    caret-color: var(--accent);
+    accent-color: var(--primary);
+  }
+  ::selection {
+    background: var(--gilt);
+    color: #1d1a17;
+  }
+  :focus-visible {
+    outline: 3px solid var(--gilt);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* A cover-less event wears a book cloth: a small bound volume with gilt rules. */
+  .cover {
+    --cloth: var(--cloth-oxblood);
+    --cloth-text: #fff6e6;
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 2px 5px 5px 2px;
+    background:
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.3),
+        transparent 9%,
+        rgb(255 255 255 / 0.1) 12%,
+        transparent 22%
+      ),
+      var(--cloth);
+    color: var(--cloth-text);
+    box-shadow: 0 6px 10px -6px rgb(0 0 0 / 0.55);
+  }
+  .cover::before,
+  .cover::after {
+    content: "";
+    position: absolute;
+    left: 16%;
+    right: 9%;
+    height: 3px;
+    border-block: 1px solid var(--cloth-gilt);
+    opacity: 0.9;
+  }
+  .cover::before {
+    top: 9%;
+  }
+  .cover::after {
+    bottom: 9%;
+  }
+  .cover[data-cloth="teal"] {
+    --cloth: var(--cloth-teal);
+  }
+  .cover[data-cloth="mustard"] {
+    --cloth: var(--cloth-mustard);
+    --cloth-text: #2a1c05;
+    --cloth-gilt: #5b3d06;
+  }
+  .cover[data-cloth="ink"] {
+    --cloth: var(--cloth-ink);
+  }
+  .cover[data-cloth="olive"] {
+    --cloth: var(--cloth-olive);
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 6px;
+    padding: 0.75rem 1.125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    transition:
+      filter 160ms,
+      transform 160ms var(--ease-out-expo),
+      background-color 160ms;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn[disabled],
+  .btn[aria-disabled="true"] {
+    cursor: progress;
+    opacity: 0.65;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--primary-ink);
+    box-shadow: 0 8px 14px -10px rgb(0 0 0 / 0.6);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.1);
+  }
+  .btn-quiet {
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .btn-quiet:hover {
+    border-color: var(--ink-soft);
+  }
+
+  .field-input {
+    width: 100%;
+    min-height: 3rem;
+    border: 1.5px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    padding: 0.75rem 0.875rem;
+    font-size: 1rem;
+    color: var(--ink);
+  }
+  .field-input::placeholder {
+    color: var(--ink-soft);
+  }
+  .field-input:focus {
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
+  }
+  .field-input[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

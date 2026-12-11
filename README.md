@@ -10,8 +10,8 @@ Event hosting for community organizers: create an event page, take RSVPs and pai
 | Runtime and hosting | Cloudflare Workers via `@cloudflare/vite-plugin`                                             |
 | Package manager     | Bun                                                                                          |
 | Database            | Cloudflare D1 with Drizzle ORM; migrations in `drizzle/`                                     |
-| Auth                | Better Auth: email magic link, optional Google                                               |
-| Payments            | Stripe Connect Express (planned)                                                             |
+| Auth                | Better Auth: 6-digit email code, optional Google                                             |
+| Payments            | Deferred (host bank QR for the demo)                                                         |
 | Email               | Resend HTTP API                                                                              |
 | Files               | Cloudflare R2 (`MEDIA` binding) for event covers                                             |
 | Background work     | Cloudflare Queues and Cron Triggers (planned)                                                |
@@ -24,6 +24,7 @@ Event hosting for community organizers: create an event page, take RSVPs and pai
 bun install
 cp .dev.vars.example .dev.vars   # then set BETTER_AUTH_SECRET
 bun run db:migrate:local         # creates the local D1 database
+bun run db:seed:local            # sample host with 30 daily reading sessions
 bun run dev                      # http://localhost:3000
 ```
 

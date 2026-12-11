@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "41b3fa72-d265-44ec-96fd-eba8857ae5dd",
+  "id": "8066e76b-d479-45c6-ad14-bc4beeb95ffa",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "account": {
@@ -129,96 +129,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "community": {
-      "name": "community",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "owner_id": {
-          "name": "owner_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "stripe_account_id": {
-          "name": "stripe_account_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        }
-      },
-      "indexes": {
-        "community_slug_unique": {
-          "name": "community_slug_unique",
-          "columns": [
-            "slug"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "community_owner_id_user_id_fk": {
-          "name": "community_owner_id_user_id_fk",
-          "tableFrom": "community",
-          "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "event": {
       "name": "event",
       "columns": {
@@ -229,8 +139,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "community_id": {
-          "name": "community_id",
+        "host_id": {
+          "name": "host_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -276,7 +186,8 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "'Asia/Ho_Chi_Minh'"
         },
         "location_name": {
           "name": "location_name",
@@ -287,13 +198,6 @@
         },
         "location_address": {
           "name": "location_address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "online_url": {
-          "name": "online_url",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -321,6 +225,21 @@
           "autoincrement": false,
           "default": false
         },
+        "price_vnd": {
+          "name": "price_vnd",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "bank_qr_key": {
+          "name": "bank_qr_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "visibility": {
           "name": "visibility",
           "type": "text",
@@ -335,7 +254,7 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "'draft'"
+          "default": "'published'"
         },
         "created_at": {
           "name": "created_at",
@@ -362,22 +281,28 @@
           ],
           "isUnique": true
         },
-        "event_community_starts_idx": {
-          "name": "event_community_starts_idx",
+        "event_starts_idx": {
+          "name": "event_starts_idx",
           "columns": [
-            "community_id",
             "starts_at"
+          ],
+          "isUnique": false
+        },
+        "event_host_idx": {
+          "name": "event_host_idx",
+          "columns": [
+            "host_id"
           ],
           "isUnique": false
         }
       },
       "foreignKeys": {
-        "event_community_id_community_id_fk": {
-          "name": "event_community_id_community_id_fk",
+        "event_host_id_user_id_fk": {
+          "name": "event_host_id_user_id_fk",
           "tableFrom": "event",
-          "tableTo": "community",
+          "tableTo": "user",
           "columnsFrom": [
-            "community_id"
+            "host_id"
           ],
           "columnsTo": [
             "id"
@@ -407,13 +332,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "ticket_type_id": {
-          "name": "ticket_type_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "user_id": {
           "name": "user_id",
           "type": "text",
@@ -428,19 +346,13 @@
           "notNull": true,
           "autoincrement": false
         },
-        "stripe_checkout_session_id": {
-          "name": "stripe_checkout_session_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "checked_in_at": {
-          "name": "checked_in_at",
+        "no_show": {
+          "name": "no_show",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -488,19 +400,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "registration_ticket_type_id_ticket_type_id_fk": {
-          "name": "registration_ticket_type_id_ticket_type_id_fk",
-          "tableFrom": "registration",
-          "tableTo": "ticket_type",
-          "columnsFrom": [
-            "ticket_type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
           "onUpdate": "no action"
         },
         "registration_user_id_user_id_fk": {
@@ -618,98 +517,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "ticket_type": {
-      "name": "ticket_type",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "price_cents": {
-          "name": "price_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'usd'"
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "sold": {
-          "name": "sold",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "ticket_type_event_id_event_id_fk": {
-          "name": "ticket_type_event_id_event_id_fk",
-          "tableFrom": "ticket_type",
-          "tableTo": "event",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "user": {
       "name": "user",
       "columns": {
@@ -744,6 +551,41 @@
         },
         "image": {
           "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "gender": {
+          "name": "gender",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "date_of_birth": {
+          "name": "date_of_birth",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bio": {
+          "name": "bio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "facebook_url": {
+          "name": "facebook_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "instagram_url": {
+          "name": "instagram_url",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

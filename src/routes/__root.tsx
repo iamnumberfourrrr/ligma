@@ -1,32 +1,75 @@
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  HeadContent,
+  Outlet,
+  redirect,
+  Scripts,
+  useRouterState,
+} from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
+import { I18nProvider } from '#/i18n'
+import { DEFAULT_LOCALE, type Locale } from '#/i18n/messages'
+import { getAppContext } from '#/server/session'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
+  beforeLoad: async ({ location }) => {
+    const app = await getAppContext()
+    // A new account finishes its sign-up details before doing anything else.
+    if (app.user && !app.user.profileComplete && location.pathname !== '/onboarding') {
+      throw redirect({ to: '/onboarding', search: { redirect: location.href } })
+    }
+    return app
+  },
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'Tidepool' },
-      { name: 'description', content: 'Host events for your community.' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+      { title: 'Ligma' },
+      { name: 'description', content: 'Buổi đọc sách và câu lạc bộ sách quanh bạn.' },
+      { name: 'theme-color', content: '#f6f3ec', media: '(prefers-color-scheme: light)' },
+      { name: 'theme-color', content: '#1c130d', media: '(prefers-color-scheme: dark)' },
+      { name: 'apple-mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-title', content: 'Ligma' },
     ],
-    links: [{ rel: 'stylesheet', href: appCss }],
+    links: [
+      { rel: 'stylesheet', href: '/fonts/be-vietnam-pro.css' },
+      { rel: 'stylesheet', href: '/fonts/noto-serif-display.css' },
+      { rel: 'stylesheet', href: appCss },
+      { rel: 'manifest', href: '/manifest.webmanifest' },
+      { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' },
+      { rel: 'apple-touch-icon', href: '/icon-180.png' },
+    ],
   }),
   shellComponent: RootDocument,
+  component: RootComponent,
 })
 
-function RootDocument({ children }: { children: React.ReactNode }) {
+function RootComponent() {
+  const { locale } = Route.useRouteContext()
   return (
-    <html lang="en">
+    <I18nProvider locale={locale}>
+      <Outlet />
+    </I18nProvider>
+  )
+}
+
+function RootDocument({ children }: { children: React.ReactNode }) {
+  const locale = useRouterState({
+    select: (state) =>
+      (state.matches[0]?.context as { locale?: Locale } | undefined)?.locale ?? DEFAULT_LOCALE,
+  })
+  return (
+    <html lang={locale}>
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
+      <body className="min-h-dvh bg-ground font-sans text-base text-ink antialiased">
         {children}
         {import.meta.env.DEV && (
           <TanStackDevtools
-            config={{ position: 'bottom-right' }}
+            config={{ position: 'middle-right' }}
             plugins={[{ name: 'TanStack Router', render: <TanStackRouterDevtoolsPanel /> }]}
           />
         )}

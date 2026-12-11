@@ -4,13 +4,9 @@
 # 32+ random characters: openssl rand -base64 32
 BETTER_AUTH_SECRET=
 
-# Optional: Google sign-in. Leave empty to use magic links only.
+# Optional: Google sign-in. Leave empty to use email codes only.
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 
-# Optional locally: without it, sign-in emails are printed to the dev server log.
+# Optional locally: without it, sign-in codes are printed to the dev server log.
 RESEND_API_KEY=
-
-# Stripe (test mode keys while developing)
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=

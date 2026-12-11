@@ -28,7 +28,7 @@
   // Non-secret config. Secrets go in .dev.vars locally and `wrangler secret put` in production.
   "vars": {
     "BETTER_AUTH_URL": "http://localhost:3000",
-    "EMAIL_FROM": "Tidepool <hello@example.com>"
+    "EMAIL_FROM": "Ligma <hello@example.com>"
   }
 
   // Reminders and waitlist promotion will use Cloudflare Queues and Cron Triggers.

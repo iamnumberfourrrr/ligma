@@ -4,7 +4,7 @@ type Email = { to: string; subject: string; text: string; html?: string }
 
 /**
  * Sends through Resend's HTTP API. Without RESEND_API_KEY (local dev), the
- * message is logged instead so magic links still work.
+ * message is logged instead so sign-in codes still work.
  */
 export async function sendEmail(message: Email) {
   if (!env.RESEND_API_KEY) {

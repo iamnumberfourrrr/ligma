@@ -23,6 +23,13 @@ export const user = sqliteTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
   image: text('image'),
+  /** Collected at sign-up (AUTH-02). Null until onboarding is finished. */
+  gender: text('gender', { enum: ['female', 'male', 'other'] }),
+  /** ISO date, YYYY-MM-DD. */
+  dateOfBirth: text('date_of_birth'),
+  bio: text('bio'),
+  facebookUrl: text('facebook_url'),
+  instagramUrl: text('instagram_url'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
@@ -80,71 +87,46 @@ export const verification = sqliteTable(
 )
 
 // ---------------------------------------------------------------------------
-// Tidepool domain
+// Ligma domain
 // ---------------------------------------------------------------------------
-
-/** A host community (calendar) that owns events. */
-export const community = sqliteTable('community', {
-  id: id(),
-  slug: text('slug').notNull().unique(),
-  name: text('name').notNull(),
-  description: text('description'),
-  ownerId: text('owner_id')
-    .notNull()
-    .references(() => user.id),
-  /** Stripe Connect Express account, set once the host finishes onboarding. */
-  stripeAccountId: text('stripe_account_id'),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
 
 export const event = sqliteTable(
   'event',
   {
     id: id(),
-    communityId: text('community_id')
+    /** The user who created and hosts the event (CRE-04). */
+    hostId: text('host_id')
       .notNull()
-      .references(() => community.id, { onDelete: 'cascade' }),
+      .references(() => user.id, { onDelete: 'cascade' }),
     slug: text('slug').notNull().unique(),
     title: text('title').notNull(),
     description: text('description'),
     startsAt: integer('starts_at', { mode: 'timestamp_ms' }).notNull(),
     endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
-    /** IANA time zone the host scheduled in, e.g. "America/Los_Angeles". */
-    timezone: text('timezone').notNull(),
+    /** IANA time zone the host scheduled in, e.g. "Asia/Ho_Chi_Minh". */
+    timezone: text('timezone').notNull().default('Asia/Ho_Chi_Minh'),
     locationName: text('location_name'),
     locationAddress: text('location_address'),
-    onlineUrl: text('online_url'),
     /** R2 object key for the cover image. */
     coverImageKey: text('cover_image_key'),
+    /** Null means unlimited. */
     capacity: integer('capacity'),
     requiresApproval: integer('requires_approval', { mode: 'boolean' }).notNull().default(false),
+    /** Price in VND; 0 means free (CRE-03). */
+    priceVnd: integer('price_vnd').notNull().default(0),
+    /** R2 object key for the host's bank QR image (CRE-02). */
+    bankQrKey: text('bank_qr_key'),
     visibility: text('visibility', { enum: ['public', 'unlisted'] })
       .notNull()
       .default('public'),
     status: text('status', { enum: ['draft', 'published', 'cancelled'] })
       .notNull()
-      .default('draft'),
+      .default('published'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index('event_community_starts_idx').on(t.communityId, t.startsAt)],
+  (t) => [index('event_starts_idx').on(t.startsAt), index('event_host_idx').on(t.hostId)],
 )
-
-export const ticketType = sqliteTable('ticket_type', {
-  id: id(),
-  eventId: text('event_id')
-    .notNull()
-    .references(() => event.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  /** Price in the smallest currency unit; 0 means free. */
-  priceCents: integer('price_cents').notNull().default(0),
-  currency: text('currency').notNull().default('usd'),
-  quantity: integer('quantity'),
-  sold: integer('sold').notNull().default(0),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
 
 export const registration = sqliteTable(
   'registration',
@@ -153,15 +135,18 @@ export const registration = sqliteTable(
     eventId: text('event_id')
       .notNull()
       .references(() => event.id, { onDelete: 'cascade' }),
-    ticketTypeId: text('ticket_type_id').references(() => ticketType.id),
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    /**
+     * pending: waiting for the host's approval. confirmed: holds a slot.
+     * waitlisted: the event was full. cancelled: the guest withdrew.
+     */
     status: text('status', {
-      enum: ['pending_payment', 'pending_approval', 'going', 'waitlisted', 'declined', 'cancelled'],
+      enum: ['pending', 'confirmed', 'waitlisted', 'cancelled'],
     }).notNull(),
-    stripeCheckoutSessionId: text('stripe_checkout_session_id'),
-    checkedInAt: integer('checked_in_at', { mode: 'timestamp_ms' }),
+    /** Set by the host after the event ends (HST-02). */
+    noShow: integer('no_show', { mode: 'boolean' }).notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
