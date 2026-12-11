@@ -1,0 +1,32 @@
+import { getRequest } from '@tanstack/react-start/server'
+import { getAuth } from '#/lib/auth'
+
+export type SessionUser = {
+  id: string
+  name: string
+  email: string
+  image: string | null
+  /** False until the sign-up details (AUTH-02) are filled in. */
+  profileComplete: boolean
+}
+
+/** The signed-in user for this request, or null. */
+export async function currentUser(): Promise<SessionUser | null> {
+  const session = await getAuth().api.getSession({ headers: getRequest().headers })
+  if (!session) return null
+  const { user } = session
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    image: user.image ?? null,
+    profileComplete: Boolean(user.name && user.gender && user.dateOfBirth),
+  }
+}
+
+/** Like currentUser, but throws for signed-out callers. */
+export async function requireUser(): Promise<SessionUser> {
+  const user = await currentUser()
+  if (!user) throw new Error('UNAUTHENTICATED')
+  return user
+}

@@ -10,11 +10,104 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CreateRouteImport } from './routes/create'
+import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as SigninRouteImport } from './routes/signin'
+import { Route as ApiUploadRouteImport } from './routes/api/upload'
+import { Route as CSlugRouteImport } from './routes/c/$slug'
+import { Route as ChatIndexRouteImport } from './routes/chat/index'
+import { Route as ChatIdRouteImport } from './routes/chat/$id'
+import { Route as ChatNewRouteImport } from './routes/chat/new'
+import { Route as ClubsNewRouteImport } from './routes/clubs/new'
+import { Route as DiscoverClubsRouteImport } from './routes/discover_.clubs'
+import { Route as ESlugRouteImport } from './routes/e/$slug'
+import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
+import { Route as UIdRouteImport } from './routes/u/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiMediaSplatRouteImport } from './routes/api/media/$'
+import { Route as CSlugEditRouteImport } from './routes/c/$slug_.edit'
+import { Route as ESlugManageRouteImport } from './routes/e/$slug_.manage'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateRoute = CreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoverRoute = DiscoverRouteImport.update({
+  id: '/discover',
+  path: '/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SigninRoute = SigninRouteImport.update({
+  id: '/signin',
+  path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUploadRoute = ApiUploadRouteImport.update({
+  id: '/api/upload',
+  path: '/api/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CSlugRoute = CSlugRouteImport.update({
+  id: '/c/$slug',
+  path: '/c/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatIndexRoute = ChatIndexRouteImport.update({
+  id: '/chat/',
+  path: '/chat/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatIdRoute = ChatIdRouteImport.update({
+  id: '/chat/$id',
+  path: '/chat/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatNewRoute = ChatNewRouteImport.update({
+  id: '/chat/new',
+  path: '/chat/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClubsNewRoute = ClubsNewRouteImport.update({
+  id: '/clubs/new',
+  path: '/clubs/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoverClubsRoute = DiscoverClubsRouteImport.update({
+  id: '/discover_/clubs',
+  path: '/discover/clubs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ESlugRoute = ESlugRouteImport.update({
+  id: '/e/$slug',
+  path: '/e/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsProfileRoute = SettingsProfileRouteImport.update({
+  id: '/settings/profile',
+  path: '/settings/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UIdRoute = UIdRouteImport.update({
+  id: '/u/$id',
+  path: '/u/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -22,31 +115,179 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
+  id: '/api/media/$',
+  path: '/api/media/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CSlugEditRoute = CSlugEditRouteImport.update({
+  id: '/c/$slug_/edit',
+  path: '/c/$slug/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ESlugManageRoute = ESlugManageRouteImport.update({
+  id: '/e/$slug_/manage',
+  path: '/e/$slug/manage',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/create': typeof CreateRoute
+  '/discover': typeof DiscoverRoute
+  '/notifications': typeof NotificationsRoute
+  '/onboarding': typeof OnboardingRoute
+  '/signin': typeof SigninRoute
+  '/api/upload': typeof ApiUploadRoute
+  '/c/$slug': typeof CSlugRoute
+  '/chat/$id': typeof ChatIdRoute
+  '/chat/new': typeof ChatNewRoute
+  '/clubs/new': typeof ClubsNewRoute
+  '/discover/clubs': typeof DiscoverClubsRoute
+  '/e/$slug': typeof ESlugRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/u/$id': typeof UIdRoute
+  '/chat/': typeof ChatIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
+  '/c/$slug/edit': typeof CSlugEditRoute
+  '/e/$slug/manage': typeof ESlugManageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/create': typeof CreateRoute
+  '/discover': typeof DiscoverRoute
+  '/notifications': typeof NotificationsRoute
+  '/onboarding': typeof OnboardingRoute
+  '/signin': typeof SigninRoute
+  '/api/upload': typeof ApiUploadRoute
+  '/c/$slug': typeof CSlugRoute
+  '/chat/$id': typeof ChatIdRoute
+  '/chat/new': typeof ChatNewRoute
+  '/clubs/new': typeof ClubsNewRoute
+  '/discover/clubs': typeof DiscoverClubsRoute
+  '/e/$slug': typeof ESlugRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/u/$id': typeof UIdRoute
+  '/chat': typeof ChatIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
+  '/c/$slug/edit': typeof CSlugEditRoute
+  '/e/$slug/manage': typeof ESlugManageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/create': typeof CreateRoute
+  '/discover': typeof DiscoverRoute
+  '/notifications': typeof NotificationsRoute
+  '/onboarding': typeof OnboardingRoute
+  '/signin': typeof SigninRoute
+  '/api/upload': typeof ApiUploadRoute
+  '/c/$slug': typeof CSlugRoute
+  '/chat/$id': typeof ChatIdRoute
+  '/chat/new': typeof ChatNewRoute
+  '/clubs/new': typeof ClubsNewRoute
+  '/discover_/clubs': typeof DiscoverClubsRoute
+  '/e/$slug': typeof ESlugRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/u/$id': typeof UIdRoute
+  '/chat/': typeof ChatIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
+  '/c/$slug_/edit': typeof CSlugEditRoute
+  '/e/$slug_/manage': typeof ESlugManageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/create'
+    | '/discover'
+    | '/notifications'
+    | '/onboarding'
+    | '/signin'
+    | '/api/upload'
+    | '/c/$slug'
+    | '/chat/$id'
+    | '/chat/new'
+    | '/clubs/new'
+    | '/discover/clubs'
+    | '/e/$slug'
+    | '/settings/profile'
+    | '/u/$id'
+    | '/chat/'
+    | '/api/auth/$'
+    | '/api/media/$'
+    | '/c/$slug/edit'
+    | '/e/$slug/manage'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/auth/$'
-  id: '__root__' | '/' | '/api/auth/$'
+  to:
+    | '/'
+    | '/create'
+    | '/discover'
+    | '/notifications'
+    | '/onboarding'
+    | '/signin'
+    | '/api/upload'
+    | '/c/$slug'
+    | '/chat/$id'
+    | '/chat/new'
+    | '/clubs/new'
+    | '/discover/clubs'
+    | '/e/$slug'
+    | '/settings/profile'
+    | '/u/$id'
+    | '/chat'
+    | '/api/auth/$'
+    | '/api/media/$'
+    | '/c/$slug/edit'
+    | '/e/$slug/manage'
+  id:
+    | '__root__'
+    | '/'
+    | '/create'
+    | '/discover'
+    | '/notifications'
+    | '/onboarding'
+    | '/signin'
+    | '/api/upload'
+    | '/c/$slug'
+    | '/chat/$id'
+    | '/chat/new'
+    | '/clubs/new'
+    | '/discover_/clubs'
+    | '/e/$slug'
+    | '/settings/profile'
+    | '/u/$id'
+    | '/chat/'
+    | '/api/auth/$'
+    | '/api/media/$'
+    | '/c/$slug_/edit'
+    | '/e/$slug_/manage'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CreateRoute: typeof CreateRoute
+  DiscoverRoute: typeof DiscoverRoute
+  NotificationsRoute: typeof NotificationsRoute
+  OnboardingRoute: typeof OnboardingRoute
+  SigninRoute: typeof SigninRoute
+  ApiUploadRoute: typeof ApiUploadRoute
+  CSlugRoute: typeof CSlugRoute
+  ChatIdRoute: typeof ChatIdRoute
+  ChatNewRoute: typeof ChatNewRoute
+  ClubsNewRoute: typeof ClubsNewRoute
+  DiscoverClubsRoute: typeof DiscoverClubsRoute
+  ESlugRoute: typeof ESlugRoute
+  SettingsProfileRoute: typeof SettingsProfileRoute
+  UIdRoute: typeof UIdRoute
+  ChatIndexRoute: typeof ChatIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiMediaSplatRoute: typeof ApiMediaSplatRoute
+  CSlugEditRoute: typeof CSlugEditRoute
+  ESlugManageRoute: typeof ESlugManageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +299,111 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/create': {
+      id: '/create'
+      path: '/create'
+      fullPath: '/create'
+      preLoaderRoute: typeof CreateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discover': {
+      id: '/discover'
+      path: '/discover'
+      fullPath: '/discover'
+      preLoaderRoute: typeof DiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signin': {
+      id: '/signin'
+      path: '/signin'
+      fullPath: '/signin'
+      preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/upload': {
+      id: '/api/upload'
+      path: '/api/upload'
+      fullPath: '/api/upload'
+      preLoaderRoute: typeof ApiUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/c/$slug': {
+      id: '/c/$slug'
+      path: '/c/$slug'
+      fullPath: '/c/$slug'
+      preLoaderRoute: typeof CSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat/': {
+      id: '/chat/'
+      path: '/chat'
+      fullPath: '/chat/'
+      preLoaderRoute: typeof ChatIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat/$id': {
+      id: '/chat/$id'
+      path: '/chat/$id'
+      fullPath: '/chat/$id'
+      preLoaderRoute: typeof ChatIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat/new': {
+      id: '/chat/new'
+      path: '/chat/new'
+      fullPath: '/chat/new'
+      preLoaderRoute: typeof ChatNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clubs/new': {
+      id: '/clubs/new'
+      path: '/clubs/new'
+      fullPath: '/clubs/new'
+      preLoaderRoute: typeof ClubsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discover_/clubs': {
+      id: '/discover_/clubs'
+      path: '/discover/clubs'
+      fullPath: '/discover/clubs'
+      preLoaderRoute: typeof DiscoverClubsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/e/$slug': {
+      id: '/e/$slug'
+      path: '/e/$slug'
+      fullPath: '/e/$slug'
+      preLoaderRoute: typeof ESlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/profile': {
+      id: '/settings/profile'
+      path: '/settings/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$id': {
+      id: '/u/$id'
+      path: '/u/$id'
+      fullPath: '/u/$id'
+      preLoaderRoute: typeof UIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -65,12 +411,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/media/$': {
+      id: '/api/media/$'
+      path: '/api/media/$'
+      fullPath: '/api/media/$'
+      preLoaderRoute: typeof ApiMediaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/c/$slug_/edit': {
+      id: '/c/$slug_/edit'
+      path: '/c/$slug/edit'
+      fullPath: '/c/$slug/edit'
+      preLoaderRoute: typeof CSlugEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/e/$slug_/manage': {
+      id: '/e/$slug_/manage'
+      path: '/e/$slug/manage'
+      fullPath: '/e/$slug/manage'
+      preLoaderRoute: typeof ESlugManageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CreateRoute: CreateRoute,
+  DiscoverRoute: DiscoverRoute,
+  NotificationsRoute: NotificationsRoute,
+  OnboardingRoute: OnboardingRoute,
+  SigninRoute: SigninRoute,
+  ApiUploadRoute: ApiUploadRoute,
+  CSlugRoute: CSlugRoute,
+  ChatIdRoute: ChatIdRoute,
+  ChatNewRoute: ChatNewRoute,
+  ClubsNewRoute: ClubsNewRoute,
+  DiscoverClubsRoute: DiscoverClubsRoute,
+  ESlugRoute: ESlugRoute,
+  SettingsProfileRoute: SettingsProfileRoute,
+  UIdRoute: UIdRoute,
+  ChatIndexRoute: ChatIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiMediaSplatRoute: ApiMediaSplatRoute,
+  CSlugEditRoute: CSlugEditRoute,
+  ESlugManageRoute: ESlugManageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

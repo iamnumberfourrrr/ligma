@@ -1,5 +1,5 @@
 {
-  "name": "tidepool",
+  "name": "ligma",
   "private": true,
   "type": "module",
   "imports": {
@@ -17,7 +17,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply tidepool --local",
-    "db:migrate:remote": "wrangler d1 migrations apply tidepool --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply tidepool --remote",
+    "db:seed:local": "mkdir -p .wrangler && bun scripts/seed.ts > .wrangler/seed.sql && wrangler d1 execute tidepool --local --file .wrangler/seed.sql"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",

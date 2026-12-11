@@ -1,0 +1,486 @@
+import { createServerFn } from '@tanstack/react-start'
+import { and, asc, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm'
+import { getDb, schema } from '#/db'
+import { directKey, MAX_GROUP_SIZE, MAX_MESSAGE_LENGTH, rankByRecentSharedEvent } from '#/lib/chat'
+import { currentUser, requireUser } from './auth.server'
+import { conversationFor, inClub, inEvent, sharedConversation } from './chat.server'
+import { upcoming } from './event-queries.server'
+
+const { conversation, conversationMember, message, user, event, registration, club, clubMember } =
+  schema
+
+const lastBody = sql<string | null>`(
+  select body from message
+  where message.conversation_id = conversation.id
+  order by message.created_at desc limit 1
+)`
+
+export type ChatListItem = {
+  /** Null until someone opens the event or club chat for the first time. */
+  id: string | null
+  kind: 'direct' | 'group' | 'event' | 'club'
+  title: string
+  image: string | null
+  /** Slug of the event or club, used to open a chat that does not exist yet. */
+  slug: string | null
+  lastBody: string | null
+  lastMessageAt: Date | null
+  unread: boolean
+}
+
+const isUnread = (lastMessageAt: Date | null, lastReadAt: Date | null) =>
+  lastMessageAt !== null && (lastReadAt === null || lastMessageAt > lastReadAt)
+
+/** The Chat tab: the user's direct and group chats, event chats and club chats. */
+export const listChats = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<{ people: ChatListItem[]; events: ChatListItem[]; clubs: ChatListItem[] }> => {
+    const me = await currentUser()
+    if (!me) return { people: [], events: [], clubs: [] }
+    const db = getDb()
+    const mine = and(
+      eq(conversationMember.conversationId, conversation.id),
+      eq(conversationMember.userId, me.id),
+    )
+
+    const [threads, eventRows, clubRows] = await Promise.all([
+      db
+        .select({
+          id: conversation.id,
+          kind: conversation.kind,
+          lastMessageAt: conversation.lastMessageAt,
+          lastReadAt: conversationMember.lastReadAt,
+          lastBody,
+        })
+        .from(conversationMember)
+        .innerJoin(conversation, eq(conversation.id, conversationMember.conversationId))
+        .where(
+          and(
+            eq(conversationMember.userId, me.id),
+            inArray(conversation.kind, ['direct', 'group']),
+          ),
+        )
+        .orderBy(desc(sql`coalesce(${conversation.lastMessageAt}, ${conversation.createdAt})`))
+        .limit(100),
+      db
+        .select({
+          id: conversation.id,
+          title: event.title,
+          slug: event.slug,
+          lastMessageAt: conversation.lastMessageAt,
+          lastReadAt: conversationMember.lastReadAt,
+          lastBody,
+        })
+        .from(event)
+        .leftJoin(conversation, eq(conversation.eventId, event.id))
+        .leftJoin(conversationMember, mine)
+        .where(
+          and(
+            eq(event.status, 'published'),
+            upcoming(),
+            or(
+              eq(event.hostId, me.id),
+              sql`exists (
+                select 1 from registration
+                where registration.event_id = event.id
+                  and registration.user_id = ${me.id}
+                  and registration.status != 'cancelled'
+              )`,
+            ),
+          ),
+        )
+        .orderBy(asc(event.startsAt))
+        .limit(50),
+      db
+        .select({
+          id: conversation.id,
+          title: club.name,
+          slug: club.slug,
+          image: club.avatarKey,
+          lastMessageAt: conversation.lastMessageAt,
+          lastReadAt: conversationMember.lastReadAt,
+          lastBody,
+        })
+        .from(clubMember)
+        .innerJoin(club, eq(club.id, clubMember.clubId))
+        .leftJoin(conversation, eq(conversation.clubId, club.id))
+        .leftJoin(conversationMember, mine)
+        .where(eq(clubMember.userId, me.id))
+        .orderBy(asc(club.name))
+        .limit(50),
+    ])
+
+    // Names and pictures of the other people in each direct or group chat.
+    const others =
+      threads.length === 0
+        ? []
+        : await db
+            .select({
+              conversationId: conversationMember.conversationId,
+              name: user.name,
+              image: user.image,
+            })
+            .from(conversationMember)
+            .innerJoin(user, eq(user.id, conversationMember.userId))
+            .where(
+              and(
+                inArray(
+                  conversationMember.conversationId,
+                  threads.map((t) => t.id),
+                ),
+                ne(conversationMember.userId, me.id),
+              ),
+            )
+            .orderBy(asc(user.name))
+
+    return {
+      people: threads.map((thread) => {
+        const people = others.filter((o) => o.conversationId === thread.id)
+        return {
+          id: thread.id,
+          kind: thread.kind,
+          title: people.map((p) => p.name).join(', '),
+          image: thread.kind === 'direct' ? (people[0]?.image ?? null) : null,
+          slug: null,
+          lastBody: thread.lastBody,
+          lastMessageAt: thread.lastMessageAt,
+          unread: isUnread(thread.lastMessageAt, thread.lastReadAt),
+        }
+      }),
+      events: eventRows.map((row) => ({
+        id: row.id,
+        kind: 'event' as const,
+        title: row.title,
+        image: null,
+        slug: row.slug,
+        lastBody: row.id ? row.lastBody : null,
+        lastMessageAt: row.lastMessageAt,
+        unread: isUnread(row.lastMessageAt, row.lastReadAt),
+      })),
+      clubs: clubRows.map((row) => ({
+        id: row.id,
+        kind: 'club' as const,
+        title: row.title,
+        image: row.image ? `/api/media/${row.image}` : null,
+        slug: row.slug,
+        lastBody: row.id ? row.lastBody : null,
+        lastMessageAt: row.lastMessageAt,
+        unread: isUnread(row.lastMessageAt, row.lastReadAt),
+      })),
+    }
+  },
+)
+
+type OpenInput =
+  | { kind: 'event'; slug: string }
+  | { kind: 'club'; slug: string }
+  | { kind: 'people'; userIds: string[] }
+
+/**
+ * Finds or starts a chat and returns its id: the chat of an event or club the user
+ * belongs to, a direct chat with one person, or a new group with several.
+ */
+export const openChat = createServerFn({ method: 'POST' })
+  .validator((input: OpenInput): OpenInput => {
+    if (input.kind === 'event' || input.kind === 'club') {
+      return { kind: input.kind, slug: String(input.slug).slice(0, 120) }
+    }
+    const userIds = [...new Set((Array.isArray(input.userIds) ? input.userIds : []).map(String))]
+    return { kind: 'people', userIds: userIds.slice(0, MAX_GROUP_SIZE) }
+  })
+  .handler(async ({ data }): Promise<{ id: string }> => {
+    const me = await requireUser()
+    const db = getDb()
+
+    if (data.kind === 'event') {
+      const [row] = await db.select({ id: event.id }).from(event).where(eq(event.slug, data.slug))
+      if (!row || !(await inEvent(me.id, row.id))) throw new Error('NO_ACCESS')
+      return { id: await sharedConversation({ eventId: row.id }) }
+    }
+    if (data.kind === 'club') {
+      const [row] = await db.select({ id: club.id }).from(club).where(eq(club.slug, data.slug))
+      if (!row || !(await inClub(me.id, row.id))) throw new Error('NO_ACCESS')
+      return { id: await sharedConversation({ clubId: row.id }) }
+    }
+
+    const ids = data.userIds.filter((id) => id !== me.id)
+    if (ids.length === 0) throw new Error('NO_PEOPLE')
+    const people = await db.select({ id: user.id }).from(user).where(inArray(user.id, ids))
+    if (people.length !== ids.length) throw new Error('UNKNOWN_PEOPLE')
+
+    const [only] = ids
+    if (ids.length === 1 && only) {
+      const key = directKey(me.id, only)
+      const byKey = eq(conversation.directKey, key)
+      const [existing] = await db.select({ id: conversation.id }).from(conversation).where(byKey)
+      if (existing) return { id: existing.id }
+      await db.insert(conversation).values({ kind: 'direct', directKey: key }).onConflictDoNothing()
+      const [created] = await db.select({ id: conversation.id }).from(conversation).where(byKey)
+      if (!created) throw new Error('CHAT_CREATE_FAILED')
+      await db
+        .insert(conversationMember)
+        .values([me.id, only].map((userId) => ({ conversationId: created.id, userId })))
+        .onConflictDoNothing()
+      return { id: created.id }
+    }
+
+    const [group] = await db
+      .insert(conversation)
+      .values({ kind: 'group' })
+      .returning({ id: conversation.id })
+    if (!group) throw new Error('CHAT_CREATE_FAILED')
+    await db
+      .insert(conversationMember)
+      .values([me.id, ...ids].map((userId) => ({ conversationId: group.id, userId })))
+    return { id: group.id }
+  })
+
+export type ChatMessage = {
+  id: string
+  body: string
+  /** Milliseconds, so the client can ask for "everything after this". */
+  at: number
+  sender: { id: string; name: string; image: string | null }
+}
+
+export type ChatThread = {
+  id: string
+  kind: 'direct' | 'group' | 'event' | 'club'
+  title: string
+  /** Where the header links to: the event, the club or the other person. */
+  link: { to: 'event' | 'club' | 'user'; value: string } | null
+  meId: string
+  messages: ChatMessage[]
+}
+
+const messageColumns = {
+  id: message.id,
+  body: message.body,
+  createdAt: message.createdAt,
+  senderId: user.id,
+  senderName: user.name,
+  senderImage: user.image,
+}
+type MessageRow = {
+  id: string
+  body: string
+  createdAt: Date
+  senderId: string
+  senderName: string
+  senderImage: string | null
+}
+const toMessage = (row: MessageRow): ChatMessage => ({
+  id: row.id,
+  body: row.body,
+  at: row.createdAt.getTime(),
+  sender: { id: row.senderId, name: row.senderName, image: row.senderImage },
+})
+
+async function markRead(conversationId: string, userId: string) {
+  const now = new Date()
+  await getDb()
+    .insert(conversationMember)
+    .values({ conversationId, userId, lastReadAt: now })
+    .onConflictDoUpdate({
+      target: [conversationMember.conversationId, conversationMember.userId],
+      set: { lastReadAt: now },
+    })
+}
+
+/** A chat with its latest messages. Null when it does not exist or the user is not in it. */
+export const getChat = createServerFn({ method: 'GET' })
+  .validator((input: { id: string }) => ({ id: String(input.id).slice(0, 64) }))
+  .handler(async ({ data }): Promise<ChatThread | null> => {
+    const me = await currentUser()
+    if (!me) return null
+    const row = await conversationFor(me.id, data.id)
+    if (!row) return null
+    const db = getDb()
+
+    let title = ''
+    let link: ChatThread['link'] = null
+    if (row.kind === 'event' && row.eventId) {
+      const [e] = await db
+        .select({ title: event.title, slug: event.slug })
+        .from(event)
+        .where(eq(event.id, row.eventId))
+      title = e?.title ?? ''
+      link = e ? { to: 'event', value: e.slug } : null
+    } else if (row.kind === 'club' && row.clubId) {
+      const [c] = await db
+        .select({ name: club.name, slug: club.slug })
+        .from(club)
+        .where(eq(club.id, row.clubId))
+      title = c?.name ?? ''
+      link = c ? { to: 'club', value: c.slug } : null
+    } else {
+      const people = await db
+        .select({ id: user.id, name: user.name })
+        .from(conversationMember)
+        .innerJoin(user, eq(user.id, conversationMember.userId))
+        .where(
+          and(eq(conversationMember.conversationId, row.id), ne(conversationMember.userId, me.id)),
+        )
+        .orderBy(asc(user.name))
+      title = people.map((p) => p.name).join(', ')
+      const [only] = people
+      link = row.kind === 'direct' && only ? { to: 'user', value: only.id } : null
+    }
+
+    const latest = await db
+      .select(messageColumns)
+      .from(message)
+      .innerJoin(user, eq(user.id, message.senderId))
+      .where(eq(message.conversationId, row.id))
+      .orderBy(desc(message.createdAt), desc(message.id))
+      .limit(100)
+    await markRead(row.id, me.id)
+    return {
+      id: row.id,
+      kind: row.kind,
+      title,
+      link,
+      meId: me.id,
+      messages: latest.reverse().map(toMessage),
+    }
+  })
+
+/** Messages newer than `after`; the open chat polls this. */
+export const getNewMessages = createServerFn({ method: 'GET' })
+  .validator((input: { id: string; after: number }) => ({
+    id: String(input.id).slice(0, 64),
+    after: Number.isFinite(Number(input.after)) ? Number(input.after) : 0,
+  }))
+  .handler(async ({ data }): Promise<ChatMessage[]> => {
+    const me = await requireUser()
+    const row = await conversationFor(me.id, data.id)
+    if (!row) throw new Error('NO_ACCESS')
+    const rows = await getDb()
+      .select(messageColumns)
+      .from(message)
+      .innerJoin(user, eq(user.id, message.senderId))
+      .where(and(eq(message.conversationId, row.id), gt(message.createdAt, new Date(data.after))))
+      .orderBy(asc(message.createdAt), asc(message.id))
+      .limit(200)
+    if (rows.length > 0) await markRead(row.id, me.id)
+    return rows.map(toMessage)
+  })
+
+export const sendMessage = createServerFn({ method: 'POST' })
+  .validator((input: { id: string; body: string }) => {
+    const body = String(input.body ?? '')
+      .trim()
+      .slice(0, MAX_MESSAGE_LENGTH)
+    if (!body) throw new Error('EMPTY_MESSAGE')
+    return { id: String(input.id).slice(0, 64), body }
+  })
+  .handler(async ({ data }): Promise<ChatMessage> => {
+    const me = await requireUser()
+    const row = await conversationFor(me.id, data.id)
+    if (!row) throw new Error('NO_ACCESS')
+    const db = getDb()
+    const now = new Date()
+    const [sent] = await db
+      .insert(message)
+      .values({ conversationId: row.id, senderId: me.id, body: data.body, createdAt: now })
+      .returning({ id: message.id })
+    if (!sent) throw new Error('SEND_FAILED')
+    await db.update(conversation).set({ lastMessageAt: now }).where(eq(conversation.id, row.id))
+    await markRead(row.id, me.id)
+    return {
+      id: sent.id,
+      body: data.body,
+      at: now.getTime(),
+      sender: { id: me.id, name: me.name, image: me.image },
+    }
+  })
+
+export type ChatPerson = { id: string; name: string; image: string | null; shared: boolean }
+
+/**
+ * People to start a chat with: those who shared an event with the user, most recent
+ * event first (CHAT-04), then anyone whose name matches the search.
+ */
+export const suggestPeople = createServerFn({ method: 'GET' })
+  .validator((input: { q?: string } | undefined) => ({
+    q: (input?.q ?? '').trim().slice(0, 60),
+  }))
+  .handler(async ({ data }): Promise<ChatPerson[]> => {
+    const me = await requireUser()
+    const db = getDb()
+
+    // Events the user hosts or is registered for.
+    const myEvents = await db
+      .select({ id: event.id, hostId: event.hostId, startsAt: event.startsAt })
+      .from(event)
+      .where(
+        or(
+          eq(event.hostId, me.id),
+          sql`exists (
+            select 1 from registration
+            where registration.event_id = event.id
+              and registration.user_id = ${me.id}
+              and registration.status != 'cancelled'
+          )`,
+        ),
+      )
+      .orderBy(desc(event.startsAt))
+      .limit(60)
+    const startOf = new Map(myEvents.map((e) => [e.id, e.startsAt]))
+    const guests =
+      myEvents.length === 0
+        ? []
+        : await db
+            .select({ userId: registration.userId, eventId: registration.eventId })
+            .from(registration)
+            .where(
+              and(
+                inArray(
+                  registration.eventId,
+                  myEvents.map((e) => e.id),
+                ),
+                ne(registration.status, 'cancelled'),
+                ne(registration.userId, me.id),
+              ),
+            )
+    const shared = [
+      ...guests.flatMap((g) => {
+        const startsAt = startOf.get(g.eventId)
+        return startsAt ? [{ userId: g.userId, startsAt }] : []
+      }),
+      ...myEvents
+        .filter((e) => e.hostId !== me.id)
+        .map((e) => ({ userId: e.hostId, startsAt: e.startsAt })),
+    ]
+    const ranked = rankByRecentSharedEvent(shared).slice(0, 40)
+
+    const pattern = `%${data.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+    const [known, found] = await Promise.all([
+      ranked.length === 0
+        ? Promise.resolve([])
+        : db
+            .select({ id: user.id, name: user.name, image: user.image })
+            .from(user)
+            .where(inArray(user.id, ranked)),
+      data.q.length >= 2
+        ? db
+            .select({ id: user.id, name: user.name, image: user.image })
+            .from(user)
+            .where(and(ne(user.id, me.id), sql`${user.name} like ${pattern} escape '\\'`))
+            .orderBy(asc(user.name))
+            .limit(20)
+        : Promise.resolve([]),
+    ])
+    const byId = new Map(known.map((p) => [p.id, p]))
+    const needle = data.q.toLowerCase()
+    const suggestions = ranked
+      .flatMap((id) => {
+        const person = byId.get(id)
+        return person ? [{ ...person, shared: true }] : []
+      })
+      .filter((p) => !needle || p.name.toLowerCase().includes(needle))
+    const seen = new Set(suggestions.map((p) => p.id))
+    return [
+      ...suggestions,
+      ...found.filter((p) => !seen.has(p.id)).map((p) => ({ ...p, shared: false })),
+    ]
+  })
