@@ -6,10 +6,14 @@ import { currentUser, requireUser } from './auth.server'
 
 const { event, registration, user } = schema
 
-/** Confirmed registrations for the event row in scope. */
+/**
+ * Confirmed registrations for the event row in scope. Column names are written out with
+ * their tables: Drizzle drops the table prefix in queries without a join, and a bare "id"
+ * inside this subquery would then mean the registration's own id.
+ */
 const confirmedCount = sql<number>`(
-  select count(*) from ${registration}
-  where ${registration.eventId} = ${event.id} and ${registration.status} = 'confirmed'
+  select count(*) from registration
+  where registration.event_id = event.id and registration.status = 'confirmed'
 )`
 
 const listColumns = {
@@ -141,8 +145,8 @@ export const getEvent = createServerFn({ method: 'GET' })
         hostImage: user.image,
         taken: confirmedCount,
         waitlisted: sql<number>`(
-          select count(*) from ${registration}
-          where ${registration.eventId} = ${event.id} and ${registration.status} = 'waitlisted'
+          select count(*) from registration
+          where registration.event_id = event.id and registration.status = 'waitlisted'
         )`,
       })
       .from(event)
