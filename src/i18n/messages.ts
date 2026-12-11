@@ -192,6 +192,7 @@ const vi = {
   'notif.empty':
     'Chưa có thông báo. Khi có người đăng ký sự kiện của bạn, hoặc chỗ của bạn thay đổi, bạn sẽ thấy ở đây.',
   'notif.new': 'Mới:',
+  'notif.justNow': 'Vừa xong',
   'notif.unread': '{n} thông báo chưa đọc',
   'notif.welcome': 'Chào mừng bạn đến Ligma. Tìm một buổi đọc sách gần bạn.',
   'notif.newRegistration': '{name} đã đăng ký “{event}”.',
@@ -420,6 +421,7 @@ const en: Record<MessageKey, string> = {
   'notif.empty':
     'No notifications yet. When someone registers for your event, or your place changes, it shows here.',
   'notif.new': 'New:',
+  'notif.justNow': 'Just now',
   'notif.unread': '{n} unread notifications',
   'notif.welcome': 'Welcome to Ligma. Find a reading session near you.',
   'notif.newRegistration': '{name} registered for “{event}”.',

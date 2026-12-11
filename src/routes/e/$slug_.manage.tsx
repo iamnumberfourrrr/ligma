@@ -75,7 +75,7 @@ function ManageView({ event }: { event: ManagedEvent }) {
           <BackIcon />
         </Link>
         <div className="min-w-0">
-          <h1 className="font-serif text-2xl leading-tight font-bold">{t('manage.title')}</h1>
+          <h1 className="font-serif text-xl leading-tight font-bold">{t('manage.title')}</h1>
           <p className="truncate text-sm text-ink-soft">{event.title}</p>
         </div>
       </header>
