@@ -6,6 +6,7 @@ import { initialRegistrationStatus, type RegistrationStatus } from '#/lib/events
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser } from './auth.server'
 import { confirmedCount, listColumns, upcoming } from './event-queries.server'
+import { notify } from './notify.server'
 
 const { event, registration, user } = schema
 
@@ -253,6 +254,12 @@ export const registerForEvent = createServerFn({ method: 'POST' })
         target: [registration.eventId, registration.userId],
         set: { status, noShow: false },
       })
+    await notify({
+      userId: target.hostId,
+      type: 'new_registration',
+      eventId: target.id,
+      actorId: me.id,
+    })
     return { status }
   })
 
@@ -261,10 +268,24 @@ export const cancelRegistration = createServerFn({ method: 'POST' })
   .validator((input: { eventId: string }) => ({ eventId: String(input.eventId) }))
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const me = await requireUser()
-    await getDb()
+    const db = getDb()
+    const [mine] = await db
+      .select({ status: registration.status, hostId: event.hostId })
+      .from(registration)
+      .innerJoin(event, eq(event.id, registration.eventId))
+      .where(and(eq(registration.eventId, data.eventId), eq(registration.userId, me.id)))
+      .limit(1)
+    if (!mine || mine.status === 'cancelled') return { ok: true }
+    await db
       .update(registration)
       .set({ status: 'cancelled' })
       .where(and(eq(registration.eventId, data.eventId), eq(registration.userId, me.id)))
+    await notify({
+      userId: mine.hostId,
+      type: 'registration_cancelled',
+      eventId: data.eventId,
+      actorId: me.id,
+    })
     return { ok: true }
   })
 

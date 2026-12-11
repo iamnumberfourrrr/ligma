@@ -57,3 +57,20 @@ export function formatVnd(amount: number, locale: Locale): string {
     maximumFractionDigits: 0,
   }).format(amount)
 }
+
+/** "5 phút trước", "hôm qua": how long ago something happened, in the coarsest fitting unit. */
+export function formatRelative(date: Date, now: Date, locale: Locale): string {
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000)
+  const format = new Intl.RelativeTimeFormat(TAG[locale], { numeric: 'auto' })
+  const steps: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['minute', 60],
+    ['hour', 3600],
+    ['day', 86_400],
+    ['week', 604_800],
+    ['month', 2_629_800],
+    ['year', 31_557_600],
+  ]
+  let chosen: [Intl.RelativeTimeFormatUnit, number] = ['minute', 60]
+  for (const step of steps) if (Math.abs(seconds) >= step[1]) chosen = step
+  return format.format(Math.trunc(seconds / chosen[1]), chosen[0])
+}

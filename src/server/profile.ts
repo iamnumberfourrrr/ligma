@@ -6,6 +6,7 @@ import { isValidBirthDate, normalizeSocial } from '#/lib/profile'
 import { currentUser, requireUser } from './auth.server'
 import { listColumns } from './event-queries.server'
 import type { EventListItem } from './events'
+import { notify } from './notify.server'
 
 const GENDERS = ['female', 'male', 'other'] as const
 type Gender = (typeof GENDERS)[number]
@@ -27,6 +28,8 @@ export const saveSignupDetails = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const me = await requireUser()
     await getDb().update(schema.user).set(data).where(eq(schema.user.id, me.id))
+    // The first time the details are saved is the end of sign-up.
+    if (!me.profileComplete) await notify({ userId: me.id, type: 'welcome' })
     return { ok: true }
   })
 

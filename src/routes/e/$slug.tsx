@@ -227,7 +227,9 @@ function EventView({ event }: { event: EventDetail }) {
         <Attendees event={event} />
       </main>
 
-      {event.status === 'published' && !ended && <RegisterBar event={event} />}
+      {event.status === 'published' && (!ended || event.viewerIsHost) && (
+        <RegisterBar event={event} />
+      )}
     </div>
   )
 }
@@ -347,7 +349,18 @@ function RegisterBar({ event }: { event: EventDetail }) {
 
   let content: React.ReactNode
   if (event.viewerIsHost) {
-    content = <p className="py-3 text-center font-bold">{t('reg.youHost')}</p>
+    content = (
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-bold">{t('reg.youHost')}</p>
+        <Link
+          to="/e/$slug/manage"
+          params={{ slug: event.slug }}
+          className="btn btn-primary shrink-0"
+        >
+          {t('manage.open')}
+        </Link>
+      </div>
+    )
   } else if (!user) {
     content = (
       <Link

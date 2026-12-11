@@ -1,4 +1,4 @@
-import { Link, useRouter } from '@tanstack/react-router'
+import { Link, useRouteContext, useRouter } from '@tanstack/react-router'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { authClient } from '#/lib/auth-client'
@@ -17,6 +17,7 @@ const TABS = [
 /** Fixed bottom navigation shared by the five main screens (NAV-01). */
 export function BottomNav() {
   const { t } = useI18n()
+  const { unread } = useRouteContext({ from: '__root__' })
   return (
     <nav
       aria-label={t('nav.label')}
@@ -32,7 +33,14 @@ export function BottomNav() {
             >
               {({ isActive }) => (
                 <>
-                  <Icon filled={isActive} className="size-6" />
+                  <span className="relative">
+                    <Icon filled={isActive} className="size-6" />
+                    {to === '/notifications' && unread > 0 && !isActive && (
+                      <span className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-accent ring-2 ring-surface">
+                        <span className="sr-only">{t('notif.unread', { n: unread })}</span>
+                      </span>
+                    )}
+                  </span>
                   <span className="text-[0.6875rem] leading-4 font-medium group-aria-[current=page]:font-bold">
                     {t(label)}
                   </span>

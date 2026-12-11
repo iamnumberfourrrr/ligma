@@ -155,3 +155,37 @@ export const registration = sqliteTable(
     index('registration_user_idx').on(t.userId),
   ],
 )
+
+export const NOTIFICATION_TYPES = [
+  /** System: sent once when sign-up is finished. */
+  'welcome',
+  /** To the host: someone registered, asked to join or joined the waitlist. */
+  'new_registration',
+  /** To the host: a guest withdrew. */
+  'registration_cancelled',
+  /** To a guest: the host confirmed their place. */
+  'registration_confirmed',
+  /** To a guest: the host moved them to the waitlist. */
+  'registration_waitlisted',
+  /** To a guest: the host reserved a place for them (HST-01). */
+  'slot_reserved',
+] as const
+
+export const notification = sqliteTable(
+  'notification',
+  {
+    id: id(),
+    /** Who receives it. */
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: NOTIFICATION_TYPES }).notNull(),
+    /** The event it is about; null for system notifications. */
+    eventId: text('event_id').references(() => event.id, { onDelete: 'cascade' }),
+    /** The person whose action caused it; null for system notifications. */
+    actorId: text('actor_id').references(() => user.id, { onDelete: 'cascade' }),
+    readAt: integer('read_at', { mode: 'timestamp_ms' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('notification_user_idx').on(t.userId, t.createdAt)],
+)
