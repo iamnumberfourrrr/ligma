@@ -1,7 +1,9 @@
 import { Link, useRouteContext, useRouter } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { authClient } from '#/lib/auth-client'
+import { getUnreadCount } from '#/server/notifications'
 import type { SessionUser } from '#/server/session'
 import { Avatar } from './avatar'
 import { BellIcon, ChatIcon, CompassIcon, HomeIcon, PlusIcon } from './icons'
@@ -17,7 +19,22 @@ const TABS = [
 /** Fixed bottom navigation shared by the five main screens (NAV-01). */
 export function BottomNav() {
   const { t } = useI18n()
-  const { unread } = useRouteContext({ from: '__root__' })
+  const { user } = useRouteContext({ from: '__root__' })
+  const userId = user?.id
+  const [unread, setUnread] = useState(0)
+  // Fetched after render so it never blocks navigation; each screen mounts its own nav.
+  useEffect(() => {
+    if (!userId) return
+    let live = true
+    getUnreadCount()
+      .then((n) => {
+        if (live) setUnread(n)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [userId])
   return (
     <nav
       aria-label={t('nav.label')}

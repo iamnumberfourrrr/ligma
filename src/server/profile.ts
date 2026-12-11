@@ -3,7 +3,7 @@ import { and, desc, eq, lt, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 import { isMediaKey, mediaUrl } from '#/lib/media'
 import { isValidBirthDate, normalizeSocial } from '#/lib/profile'
-import { currentUser, requireUser } from './auth.server'
+import { currentUser, refreshSession, requireUser } from './auth.server'
 import { listColumns } from './event-queries.server'
 import type { EventListItem } from './events'
 import { notify } from './notify.server'
@@ -28,6 +28,7 @@ export const saveSignupDetails = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const me = await requireUser()
     await getDb().update(schema.user).set(data).where(eq(schema.user.id, me.id))
+    await refreshSession()
     // The first time the details are saved is the end of sign-up.
     if (!me.profileComplete) await notify({ userId: me.id, type: 'welcome' })
     return { ok: true }
@@ -148,5 +149,6 @@ export const updateProfile = createServerFn({ method: 'POST' })
       .update(schema.user)
       .set({ ...fields, ...image })
       .where(eq(schema.user.id, me.id))
+    await refreshSession()
     return { ok: true }
   })

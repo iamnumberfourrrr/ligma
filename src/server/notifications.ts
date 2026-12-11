@@ -1,9 +1,23 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { getDb, schema } from '#/db'
 import { currentUser, requireUser } from './auth.server'
 import type { NotificationType } from './notify.server'
+
+/** Unread notification count for the bottom-nav dot; 0 when signed out. */
+export const getUnreadCount = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<number> => {
+    const me = await currentUser()
+    if (!me) return 0
+    const { notification } = schema
+    const [row] = await getDb()
+      .select({ n: sql<number>`count(*)` })
+      .from(notification)
+      .where(and(eq(notification.userId, me.id), isNull(notification.readAt)))
+    return row?.n ?? 0
+  },
+)
 
 export type NotificationItem = {
   id: string

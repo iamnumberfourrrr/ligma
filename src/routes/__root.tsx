@@ -10,12 +10,12 @@ import {
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { I18nProvider } from '#/i18n'
 import { DEFAULT_LOCALE, type Locale } from '#/i18n/messages'
-import { getAppContext } from '#/server/session'
+import { loadAppContext } from '#/lib/app-context'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
   beforeLoad: async ({ location }) => {
-    const app = await getAppContext()
+    const app = await loadAppContext()
     // A new account finishes its sign-up details before doing anything else.
     if (app.user && !app.user.profileComplete && location.pathname !== '/onboarding') {
       throw redirect({ to: '/onboarding', search: { redirect: location.href } })

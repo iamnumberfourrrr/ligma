@@ -17,6 +17,9 @@ function createAuth() {
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(getDb(), { provider: 'sqlite', schema }),
     socialProviders: google ? { google } : {},
+    // The session comes from a signed cookie for 5 minutes instead of a D1 lookup on every request.
+    // Code that edits the user row must call refreshSession() so the cookie is not stale.
+    session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
     user: {
       additionalFields: {
         gender: { type: 'string', required: false },

@@ -24,6 +24,14 @@ export async function currentUser(): Promise<SessionUser | null> {
   }
 }
 
+/** Re-reads the session from D1 and rewrites the session cookie cache after the user row changed. */
+export async function refreshSession(): Promise<void> {
+  await getAuth().api.getSession({
+    headers: getRequest().headers,
+    query: { disableCookieCache: true },
+  })
+}
+
 /** Like currentUser, but throws for signed-out callers. */
 export async function requireUser(): Promise<SessionUser> {
   const user = await currentUser()
