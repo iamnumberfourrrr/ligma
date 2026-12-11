@@ -1,0 +1,14 @@
+# Cloudflare Workers static assets: https://developers.cloudflare.com/workers/static-assets/headers/
+# Vite content-hashes everything in /assets, so it can be cached forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Font files keep stable names, so cache long but not immutable.
+/fonts/*
+  Cache-Control: public, max-age=2592000
+
+/icon*
+  Cache-Control: public, max-age=86400
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=86400
