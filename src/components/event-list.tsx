@@ -2,19 +2,33 @@ import { Link } from '@tanstack/react-router'
 import { useI18n } from '#/i18n'
 import { capacityState, dayKey, groupByDay, slotsLeft, spineFor } from '#/lib/events'
 import { formatDay, formatTimeRange } from '#/lib/format'
+import { mediaUrl } from '#/lib/media'
 import type { EventListItem } from '#/server/events'
 import { ClockIcon, PinIcon } from './icons'
 
-/** The cloth-bound cover an event wears when it has no image. */
+/** An event's cover: its photo, or a cloth-bound volume when the host gave none. */
 export function Cover({
   slug,
   title,
+  imageKey,
   className = '',
 }: {
   slug: string
   title: string
+  imageKey?: string | null
   className?: string
 }) {
+  if (imageKey) {
+    return (
+      <img
+        src={mediaUrl(imageKey)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className={`cover-photo ${className}`}
+      />
+    )
+  }
   return (
     <span aria-hidden="true" data-cloth={spineFor(slug)} className={`cover ${className}`}>
       <span className="line-clamp-3 px-[14%] pl-[20%] text-center font-serif leading-[1.15] font-bold [overflow-wrap:anywhere]">
@@ -49,6 +63,7 @@ export function EventRow({ event, note }: { event: EventListItem; note?: string 
         <Cover
           slug={event.slug}
           title={event.title}
+          imageKey={event.coverImageKey}
           className="h-[5.25rem] w-16 shrink-0 text-[0.5625rem]"
         />
         <div className="min-w-0 flex-1">

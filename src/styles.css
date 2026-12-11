@@ -145,6 +145,14 @@
   .cover::after {
     bottom: 9%;
   }
+  /* A host's own photo sits in the same bound shape as the cloth covers. */
+  .cover-photo {
+    display: block;
+    border-radius: 2px 5px 5px 2px;
+    background: var(--sunken);
+    object-fit: cover;
+    box-shadow: 0 6px 10px -6px rgb(0 0 0 / 0.55);
+  }
   .cover[data-cloth="teal"] {
     --cloth: var(--cloth-teal);
   }
@@ -210,6 +218,11 @@
     padding: 0.75rem 0.875rem;
     font-size: 1rem;
     color: var(--ink);
+  }
+  textarea.field-input {
+    min-height: 8rem;
+    line-height: 1.5;
+    resize: vertical;
   }
   .field-input::placeholder {
     color: var(--ink-soft);

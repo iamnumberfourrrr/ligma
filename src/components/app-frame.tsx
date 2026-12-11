@@ -3,6 +3,7 @@ import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { authClient } from '#/lib/auth-client'
 import type { SessionUser } from '#/server/session'
+import { Avatar } from './avatar'
 import { BellIcon, ChatIcon, CompassIcon, HomeIcon, PlusIcon } from './icons'
 
 const TABS = [
@@ -80,16 +81,21 @@ function AccountControl({ user }: { user: SessionUser | null }) {
       </Link>
     )
   }
-  const initial = (user.name || user.email).trim().charAt(0).toUpperCase()
   return (
     <>
       <button
         type="button"
         popoverTarget="account-menu"
         aria-label={t('account.menu')}
-        className="grid size-11 place-items-center rounded-full bg-primary font-serif text-lg font-bold text-primary-ink"
+        className="rounded-full"
       >
-        {initial}
+        {user.image ? (
+          <Avatar name={user.name} image={user.image} className="size-11" />
+        ) : (
+          <span className="grid size-11 place-items-center rounded-full bg-primary font-serif text-lg font-bold text-primary-ink">
+            {(user.name || user.email).trim().charAt(0).toUpperCase()}
+          </span>
+        )}
       </button>
       <div
         id="account-menu"
@@ -98,9 +104,12 @@ function AccountControl({ user }: { user: SessionUser | null }) {
       >
         <p className="font-bold">{user.name}</p>
         <p className="truncate text-sm text-ink-soft">{user.email}</p>
+        <Link to="/u/$id" params={{ id: user.id }} className="btn btn-quiet mt-4 w-full">
+          {t('account.profile')}
+        </Link>
         <button
           type="button"
-          className="btn btn-quiet mt-4 w-full"
+          className="btn btn-quiet mt-2 w-full"
           onClick={async () => {
             await authClient.signOut()
             await router.invalidate()

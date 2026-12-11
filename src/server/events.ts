@@ -1,34 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, asc, eq, gte, ne, or, sql } from 'drizzle-orm'
+import { and, asc, eq, ne, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
+import { type EventFormInput, parseEventForm } from '#/lib/event-form'
 import { initialRegistrationStatus, type RegistrationStatus } from '#/lib/events'
+import { slugify } from '#/lib/slug'
 import { currentUser, requireUser } from './auth.server'
+import { confirmedCount, listColumns, upcoming } from './event-queries.server'
 
 const { event, registration, user } = schema
-
-/**
- * Confirmed registrations for the event row in scope. Column names are written out with
- * their tables: Drizzle drops the table prefix in queries without a join, and a bare "id"
- * inside this subquery would then mean the registration's own id.
- */
-const confirmedCount = sql<number>`(
-  select count(*) from registration
-  where registration.event_id = event.id and registration.status = 'confirmed'
-)`
-
-const listColumns = {
-  id: event.id,
-  slug: event.slug,
-  title: event.title,
-  startsAt: event.startsAt,
-  endsAt: event.endsAt,
-  timezone: event.timezone,
-  locationName: event.locationName,
-  capacity: event.capacity,
-  priceVnd: event.priceVnd,
-  hostName: user.name,
-  taken: confirmedCount,
-}
 
 export type EventListItem = {
   id: string
@@ -40,12 +19,10 @@ export type EventListItem = {
   locationName: string | null
   capacity: number | null
   priceVnd: number
+  coverImageKey: string | null
   hostName: string
   taken: number
 }
-
-/** Events still running or yet to start count as upcoming. */
-const upcoming = () => gte(sql`coalesce(${event.endsAt}, ${event.startsAt})`, Date.now())
 
 /** Escapes LIKE wildcards so a search for "100%" matches literally. */
 const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
@@ -111,6 +88,13 @@ export const listMyEvents = createServerFn({ method: 'GET' }).handler(
   },
 )
 
+export type Attendee = {
+  id: string
+  name: string
+  image: string | null
+  status: Exclude<RegistrationStatus, 'cancelled'>
+}
+
 export type EventDetail = {
   id: string
   slug: string
@@ -124,10 +108,16 @@ export type EventDetail = {
   capacity: number | null
   requiresApproval: boolean
   priceVnd: number
+  visibility: 'public' | 'unlisted'
   status: 'draft' | 'published' | 'cancelled'
+  coverImageKey: string | null
+  /** The host's bank QR, sent only to the host and to people who registered (CRE-02). */
+  bankQrKey: string | null
   host: { id: string; name: string; image: string | null; hostedCount: number }
   taken: number
   waitlisted: number
+  /** Everyone registered, confirmed first (EVP-05, EVP-09). */
+  attendees: Attendee[]
   /** The viewer's own registration, if any. */
   myStatus: RegistrationStatus | null
   viewerIsHost: boolean
@@ -159,7 +149,7 @@ export const getEvent = createServerFn({ method: 'GET' })
     const viewerIsHost = me?.id === row.event.hostId
     if (row.event.status === 'draft' && !viewerIsHost) return null
 
-    const [[hosted], mine] = await Promise.all([
+    const [[hosted], mine, attendees] = await Promise.all([
       db
         .select({ n: sql<number>`count(*)` })
         .from(event)
@@ -171,8 +161,24 @@ export const getEvent = createServerFn({ method: 'GET' })
             .where(and(eq(registration.eventId, row.event.id), eq(registration.userId, me.id)))
             .limit(1)
         : Promise.resolve([]),
+      db
+        .select({
+          id: user.id,
+          name: user.name,
+          image: user.image,
+          status: registration.status,
+        })
+        .from(registration)
+        .innerJoin(user, eq(user.id, registration.userId))
+        .where(and(eq(registration.eventId, row.event.id), ne(registration.status, 'cancelled')))
+        .orderBy(
+          sql`case ${registration.status} when 'confirmed' then 0 when 'pending' then 1 else 2 end`,
+          asc(registration.createdAt),
+        )
+        .limit(200),
     ])
     const myStatus = mine[0]?.status ?? null
+    const registered = myStatus !== null && myStatus !== 'cancelled'
 
     return {
       id: row.event.id,
@@ -187,7 +193,10 @@ export const getEvent = createServerFn({ method: 'GET' })
       capacity: row.event.capacity,
       requiresApproval: row.event.requiresApproval,
       priceVnd: row.event.priceVnd,
+      visibility: row.event.visibility,
       status: row.event.status,
+      coverImageKey: row.event.coverImageKey,
+      bankQrKey: viewerIsHost || registered ? row.event.bankQrKey : null,
       host: {
         id: row.event.hostId,
         name: row.hostName,
@@ -196,6 +205,7 @@ export const getEvent = createServerFn({ method: 'GET' })
       },
       taken: row.taken,
       waitlisted: row.waitlisted,
+      attendees: attendees.filter((a): a is Attendee => a.status !== 'cancelled'),
       myStatus: myStatus === 'cancelled' ? null : myStatus,
       viewerIsHost,
     }
@@ -256,4 +266,23 @@ export const cancelRegistration = createServerFn({ method: 'POST' })
       .set({ status: 'cancelled' })
       .where(and(eq(registration.eventId, data.eventId), eq(registration.userId, me.id)))
     return { ok: true }
+  })
+
+/** Publishes a new event hosted by the signed-in user (CRE-01, CRE-04). */
+export const createEvent = createServerFn({ method: 'POST' })
+  .validator((input: EventFormInput) => {
+    const parsed = parseEventForm(input)
+    if (!parsed.ok) throw new Error('INVALID_EVENT')
+    return parsed.value
+  })
+  .handler(async ({ data }): Promise<{ slug: string }> => {
+    const me = await requireUser()
+    if (!me.profileComplete) throw new Error('PROFILE_INCOMPLETE')
+    // The random tail keeps slugs unique without a lookup and hard to guess for unlisted events.
+    const tail = crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+    const slug = [slugify(data.title, 48), tail].filter(Boolean).join('-')
+    await getDb()
+      .insert(event)
+      .values({ ...data, hostId: me.id, slug, status: 'published' })
+    return { slug }
   })

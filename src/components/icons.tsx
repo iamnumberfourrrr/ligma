@@ -102,3 +102,21 @@ export const UserIcon = (p: IconProps) => (
     <path d="M5 19.500c.8-3.200 3.500-5 7-5s6.200 1.800 7 5" />
   </Icon>
 )
+export const ImageIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+    <circle cx="9" cy="10" r="1.5" />
+    <path d="m5 18 5-5 3.5 3.5L16 14l3.5 3.5" />
+  </Icon>
+)
+export const PencilIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z" />
+    <path d="m14.5 7.5 3 3" />
+  </Icon>
+)
+export const ChevronIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m9 5 7 7-7 7" />
+  </Icon>
+)

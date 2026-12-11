@@ -16,8 +16,12 @@ import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ESlugRouteImport } from './routes/e/$slug'
+import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
+import { Route as UIdRouteImport } from './routes/u/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiMediaSplatRouteImport } from './routes/api/media/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -54,14 +58,34 @@ const SigninRoute = SigninRouteImport.update({
   path: '/signin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUploadRoute = ApiUploadRouteImport.update({
+  id: '/api/upload',
+  path: '/api/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ESlugRoute = ESlugRouteImport.update({
   id: '/e/$slug',
   path: '/e/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsProfileRoute = SettingsProfileRouteImport.update({
+  id: '/settings/profile',
+  path: '/settings/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UIdRoute = UIdRouteImport.update({
+  id: '/u/$id',
+  path: '/u/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
+  id: '/api/media/$',
+  path: '/api/media/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -73,8 +97,12 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/signin': typeof SigninRoute
+  '/api/upload': typeof ApiUploadRoute
   '/e/$slug': typeof ESlugRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/u/$id': typeof UIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -84,8 +112,12 @@ export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/signin': typeof SigninRoute
+  '/api/upload': typeof ApiUploadRoute
   '/e/$slug': typeof ESlugRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/u/$id': typeof UIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -96,8 +128,12 @@ export interface FileRoutesById {
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/signin': typeof SigninRoute
+  '/api/upload': typeof ApiUploadRoute
   '/e/$slug': typeof ESlugRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/u/$id': typeof UIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -109,8 +145,12 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/onboarding'
     | '/signin'
+    | '/api/upload'
     | '/e/$slug'
+    | '/settings/profile'
+    | '/u/$id'
     | '/api/auth/$'
+    | '/api/media/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -120,8 +160,12 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/onboarding'
     | '/signin'
+    | '/api/upload'
     | '/e/$slug'
+    | '/settings/profile'
+    | '/u/$id'
     | '/api/auth/$'
+    | '/api/media/$'
   id:
     | '__root__'
     | '/'
@@ -131,8 +175,12 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/onboarding'
     | '/signin'
+    | '/api/upload'
     | '/e/$slug'
+    | '/settings/profile'
+    | '/u/$id'
     | '/api/auth/$'
+    | '/api/media/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -143,8 +191,12 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
   SigninRoute: typeof SigninRoute
+  ApiUploadRoute: typeof ApiUploadRoute
   ESlugRoute: typeof ESlugRoute
+  SettingsProfileRoute: typeof SettingsProfileRoute
+  UIdRoute: typeof UIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiMediaSplatRoute: typeof ApiMediaSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -198,6 +250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SigninRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/upload': {
+      id: '/api/upload'
+      path: '/api/upload'
+      fullPath: '/api/upload'
+      preLoaderRoute: typeof ApiUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/e/$slug': {
       id: '/e/$slug'
       path: '/e/$slug'
@@ -205,11 +264,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ESlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/profile': {
+      id: '/settings/profile'
+      path: '/settings/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$id': {
+      id: '/u/$id'
+      path: '/u/$id'
+      fullPath: '/u/$id'
+      preLoaderRoute: typeof UIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/media/$': {
+      id: '/api/media/$'
+      path: '/api/media/$'
+      fullPath: '/api/media/$'
+      preLoaderRoute: typeof ApiMediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -223,8 +303,12 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
   SigninRoute: SigninRoute,
+  ApiUploadRoute: ApiUploadRoute,
   ESlugRoute: ESlugRoute,
+  SettingsProfileRoute: SettingsProfileRoute,
+  UIdRoute: UIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiMediaSplatRoute: ApiMediaSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

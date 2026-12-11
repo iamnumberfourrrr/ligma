@@ -1,12 +1,28 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
+import { Avatar } from '#/components/avatar'
 import { CapacityBadge, Cover } from '#/components/event-list'
-import { BackIcon, ClockIcon, PeopleIcon, PinIcon, ShareIcon, TicketIcon } from '#/components/icons'
+import {
+  BackIcon,
+  ChevronIcon,
+  ClockIcon,
+  PeopleIcon,
+  PinIcon,
+  ShareIcon,
+  TicketIcon,
+} from '#/components/icons'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { capacityState, mapsUrl, type RegistrationStatus } from '#/lib/events'
 import { formatLongDate, formatTimeRange, formatVnd } from '#/lib/format'
-import { cancelRegistration, type EventDetail, getEvent, registerForEvent } from '#/server/events'
+import { mediaUrl } from '#/lib/media'
+import {
+  type Attendee,
+  cancelRegistration,
+  type EventDetail,
+  getEvent,
+  registerForEvent,
+} from '#/server/events'
 
 export const Route = createFileRoute('/e/$slug')({
   loader: ({ params }) => getEvent({ data: { slug: params.slug } }),
@@ -112,6 +128,7 @@ function EventView({ event }: { event: EventDetail }) {
         <Cover
           slug={event.slug}
           title={event.title}
+          imageKey={event.coverImageKey}
           className="mx-auto mt-2 aspect-[3/4] w-44 text-xl"
         />
 
@@ -123,6 +140,9 @@ function EventView({ event }: { event: EventDetail }) {
           )}
           <h1 className="font-serif text-3xl leading-[1.1] font-bold">{event.title}</h1>
           <p className="mt-2 text-ink-soft">{t('event.by', { name: event.host.name })}</p>
+          {event.visibility === 'unlisted' && (
+            <p className="mt-1 text-sm text-ink-soft">{t('event.unlistedNote')}</p>
+          )}
         </div>
 
         <dl className="mt-4 divide-y divide-line border-y border-line">
@@ -177,27 +197,121 @@ function EventView({ event }: { event: EventDetail }) {
           </section>
         )}
 
+        {event.bankQrKey && event.priceVnd > 0 && (
+          <section className="mt-6">
+            <h2 className="font-serif text-xl font-bold">{t('event.pay')}</h2>
+            <p className="mt-2 max-w-[60ch] text-ink-soft">
+              {t(event.viewerIsHost ? 'event.payHostNote' : 'event.payNote', {
+                price: formatVnd(event.priceVnd, locale),
+              })}
+            </p>
+            <img
+              src={mediaUrl(event.bankQrKey)}
+              alt={t('event.payQrAlt', { name: event.host.name })}
+              className="mt-3 w-56 max-w-full rounded-md border border-line bg-white object-contain p-2"
+            />
+          </section>
+        )}
+
         <section className="mt-6">
           <h2 className="font-serif text-xl font-bold">{t('event.host')}</h2>
-          <div className="mt-3 flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-sunken font-serif text-xl font-bold"
-            >
-              {event.host.name.trim().charAt(0).toUpperCase()}
-            </span>
-            <div>
-              <p className="font-bold">{event.host.name}</p>
-              <p className="text-sm text-ink-soft tabular-nums">
-                {t('event.hostedCount', { n: event.host.hostedCount })}
-              </p>
-            </div>
-          </div>
+          <PersonLink
+            id={event.host.id}
+            name={event.host.name}
+            image={event.host.image}
+            detail={t('event.hostedCount', { n: event.host.hostedCount })}
+            className="mt-2 -mx-2"
+          />
         </section>
+
+        <Attendees event={event} />
       </main>
 
       {event.status === 'published' && !ended && <RegisterBar event={event} />}
     </div>
+  )
+}
+
+function PersonLink({
+  id,
+  name,
+  image,
+  detail,
+  className = '',
+}: {
+  id: string
+  name: string
+  image: string | null
+  detail?: string
+  className?: string
+}) {
+  return (
+    <Link
+      to="/u/$id"
+      params={{ id }}
+      className={`flex min-h-14 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-sunken ${className}`}
+    >
+      <Avatar name={name} image={image} className="size-11 text-lg" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">{name}</span>
+        {detail && <span className="block text-sm text-ink-soft tabular-nums">{detail}</span>}
+      </span>
+      <ChevronIcon className="size-5 shrink-0 text-ink-soft" />
+    </Link>
+  )
+}
+
+/** Who is coming: confirmed people first, then those still waiting (EVP-05, EVP-09). */
+function Attendees({ event }: { event: EventDetail }) {
+  const { t } = useI18n()
+  const confirmed = event.attendees.filter((a) => a.status === 'confirmed')
+  const waiting = event.attendees.filter((a) => a.status !== 'confirmed')
+  const waitingLabel: Record<Exclude<Attendee['status'], 'confirmed'>, MessageKey> = {
+    pending: 'attendees.pending',
+    waitlisted: 'attendees.waitlisted',
+  }
+  return (
+    <section className="mt-6">
+      <h2 className="font-serif text-xl font-bold">{t('attendees.title')}</h2>
+      <p className="mt-1 text-ink-soft tabular-nums">
+        {event.capacity === null
+          ? t('attendees.confirmedCount', { n: confirmed.length })
+          : t('attendees.confirmedOf', { n: confirmed.length, total: event.capacity })}
+        {waiting.length > 0 && ` · ${t('attendees.waitingCount', { n: waiting.length })}`}
+      </p>
+      {event.attendees.length === 0 ? (
+        <p className="mt-2 text-ink-soft">{t('attendees.empty')}</p>
+      ) : (
+        <>
+          <ul className="mt-1 -mx-2">
+            {confirmed.map((person) => (
+              <li key={person.id}>
+                <PersonLink id={person.id} name={person.name} image={person.image} />
+              </li>
+            ))}
+          </ul>
+          {waiting.length > 0 && (
+            <>
+              <h3 className="mt-4 text-sm font-bold">{t('attendees.waiting')}</h3>
+              <ul className="mt-1 -mx-2">
+                {waiting.map((person) => (
+                  <li key={person.id}>
+                    <PersonLink
+                      id={person.id}
+                      name={person.name}
+                      image={person.image}
+                      detail={t(
+                        waitingLabel[person.status as Exclude<Attendee['status'], 'confirmed'>],
+                      )}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </section>
   )
 }
 
