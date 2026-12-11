@@ -23,7 +23,12 @@ async function shrink(file: File, maxSide: number): Promise<Blob> {
   )
 }
 
-const MAX_SIDE: Record<MediaKind, number> = { covers: 1600, qr: 1200, avatars: 512 }
+const MAX_SIDE: Record<MediaKind, number> = {
+  covers: 1600,
+  qr: 1200,
+  avatars: 512,
+  photos: 1600,
+}
 
 export type UploadError = 'NOT_AN_IMAGE' | 'TOO_LARGE' | 'FAILED'
 

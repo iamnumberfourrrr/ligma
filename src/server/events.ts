@@ -5,6 +5,7 @@ import { type EventFormInput, parseEventForm } from '#/lib/event-form'
 import { initialRegistrationStatus, type RegistrationStatus } from '#/lib/events'
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser } from './auth.server'
+import { managesClub } from './club-queries.server'
 import { confirmedCount, listColumns, upcoming } from './event-queries.server'
 import { notify } from './notify.server'
 
@@ -299,6 +300,7 @@ export const createEvent = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<{ slug: string }> => {
     const me = await requireUser()
     if (!me.profileComplete) throw new Error('PROFILE_INCOMPLETE')
+    if (data.clubId && !(await managesClub(me.id, data.clubId))) throw new Error('NOT_MANAGER')
     // The random tail keeps slugs unique without a lookup and hard to guess for unlisted events.
     const tail = crypto.randomUUID().replace(/-/g, '').slice(0, 8)
     const slug = [slugify(data.title, 48), tail].filter(Boolean).join('-')

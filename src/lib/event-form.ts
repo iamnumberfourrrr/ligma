@@ -18,6 +18,8 @@ export type EventFormInput = {
   visibility: string
   coverImageKey: string | null
   bankQrKey: string | null
+  /** A club the host manages, when the event runs under it. */
+  clubId: string | null
 }
 
 export type EventFormField = 'title' | 'startsAt' | 'endsAt' | 'price' | 'capacity'
@@ -44,6 +46,8 @@ export type EventDraft = {
   visibility: 'public' | 'unlisted'
   coverImageKey: string | null
   bankQrKey: string | null
+  /** A club the host manages, when the event runs under it. */
+  clubId: string | null
 }
 
 export const EVENT_TIMEZONE = 'Asia/Ho_Chi_Minh'
@@ -130,6 +134,7 @@ export function parseEventForm(
       coverImageKey: isMediaKey(input.coverImageKey, 'covers') ? input.coverImageKey : null,
       // A bank QR only means something on a paid event (CRE-02).
       bankQrKey: priceVnd > 0 && isMediaKey(input.bankQrKey, 'qr') ? input.bankQrKey : null,
+      clubId: typeof input.clubId === 'string' && input.clubId ? input.clubId.slice(0, 64) : null,
     },
   }
 }

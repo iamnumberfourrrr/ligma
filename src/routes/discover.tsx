@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
+import { DiscoverTabs } from '#/components/club-list'
 import { EventDayList } from '#/components/event-list'
 import { CloseIcon, SearchIcon } from '#/components/icons'
 import { useI18n } from '#/i18n'
@@ -36,6 +37,9 @@ function Discover() {
 
   return (
     <AppFrame title={t('discover.title')} user={user} ad>
+      <div className="pt-3">
+        <DiscoverTabs active="events" />
+      </div>
       <search className="block px-4 pt-4">
         <form
           onSubmit={(e) => {

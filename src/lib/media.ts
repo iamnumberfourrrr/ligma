@@ -1,11 +1,11 @@
 /** Rules for uploaded images, shared by the upload route, the server functions and the UI. */
 
-export const MEDIA_KINDS = ['covers', 'qr', 'avatars'] as const
+export const MEDIA_KINDS = ['covers', 'qr', 'avatars', 'photos'] as const
 export type MediaKind = (typeof MEDIA_KINDS)[number]
 
 export const MAX_UPLOAD_BYTES = 3 * 1024 * 1024
 
-const KEY = /^(covers|qr|avatars)\/[0-9a-f-]{36}$/
+const KEY = /^(covers|qr|avatars|photos)\/[0-9a-f-]{36}$/
 
 export function isMediaKind(value: unknown): value is MediaKind {
   return MEDIA_KINDS.some((kind) => kind === value)

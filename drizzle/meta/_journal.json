@@ -15,6 +15,13 @@
       "when": 1796997044126,
       "tag": "0001_good_grim_reaper",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796997479215,
+      "tag": "0002_broad_maestro",
+      "breakpoints": true
     }
   ]
 }

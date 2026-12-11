@@ -11,9 +11,15 @@ import {
   type EventFormInput,
   parseEventForm,
 } from '#/lib/event-form'
+import { listManagedClubs } from '#/server/clubs'
 import { createEvent } from '#/server/events'
 
-export const Route = createFileRoute('/create')({ component: CreatePage })
+export const Route = createFileRoute('/create')({
+  validateSearch: (search: Record<string, unknown>): { club?: string } =>
+    typeof search.club === 'string' && search.club ? { club: search.club.slice(0, 64) } : {},
+  loader: () => listManagedClubs(),
+  component: CreatePage,
+})
 
 function CreatePage() {
   const { user } = Route.useRouteContext()
@@ -59,6 +65,7 @@ const EMPTY: EventFormInput = {
   visibility: 'public',
   coverImageKey: null,
   bankQrKey: null,
+  clubId: null,
 }
 
 function Field({
@@ -95,7 +102,12 @@ function Field({
 function CreateForm() {
   const { t } = useI18n()
   const router = useRouter()
-  const [form, setForm] = useState<EventFormInput>(EMPTY)
+  const clubs = Route.useLoaderData()
+  const { club: preselected } = Route.useSearch()
+  const [form, setForm] = useState<EventFormInput>(() => ({
+    ...EMPTY,
+    clubId: clubs.find((club) => club.id === preselected)?.id ?? null,
+  }))
   const [errors, setErrors] = useState<EventFormErrors>({})
   const [uploading, setUploading] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -156,6 +168,25 @@ function CreateForm() {
         onChange={(key) => set('coverImageKey', key)}
         onBusyChange={trackUpload}
       />
+
+      {clubs.length > 0 && (
+        <Field id="event-club" label={t('create.hostAs')}>
+          <select
+            id="event-club"
+            value={form.clubId ?? ''}
+            onChange={(e) => set('clubId', e.target.value || null)}
+            aria-describedby={describe('event-club')}
+            className="field-input"
+          >
+            <option value="">{t('create.hostAsSelf')}</option>
+            {clubs.map((club) => (
+              <option key={club.id} value={club.id}>
+                {club.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
 
       <Field id="event-title" label={t('create.name')} error={errorFor('title')}>
         <input

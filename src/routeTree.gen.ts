@@ -17,11 +17,15 @@ import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
+import { Route as CSlugRouteImport } from './routes/c/$slug'
+import { Route as ClubsNewRouteImport } from './routes/clubs/new'
+import { Route as DiscoverClubsRouteImport } from './routes/discover_.clubs'
 import { Route as ESlugRouteImport } from './routes/e/$slug'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as UIdRouteImport } from './routes/u/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiMediaSplatRouteImport } from './routes/api/media/$'
+import { Route as CSlugEditRouteImport } from './routes/c/$slug_.edit'
 import { Route as ESlugManageRouteImport } from './routes/e/$slug_.manage'
 
 const IndexRoute = IndexRouteImport.update({
@@ -64,6 +68,21 @@ const ApiUploadRoute = ApiUploadRouteImport.update({
   path: '/api/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CSlugRoute = CSlugRouteImport.update({
+  id: '/c/$slug',
+  path: '/c/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClubsNewRoute = ClubsNewRouteImport.update({
+  id: '/clubs/new',
+  path: '/clubs/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoverClubsRoute = DiscoverClubsRouteImport.update({
+  id: '/discover_/clubs',
+  path: '/discover/clubs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ESlugRoute = ESlugRouteImport.update({
   id: '/e/$slug',
   path: '/e/$slug',
@@ -89,6 +108,11 @@ const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
   path: '/api/media/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CSlugEditRoute = CSlugEditRouteImport.update({
+  id: '/c/$slug_/edit',
+  path: '/c/$slug/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ESlugManageRoute = ESlugManageRouteImport.update({
   id: '/e/$slug_/manage',
   path: '/e/$slug/manage',
@@ -104,11 +128,15 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/signin': typeof SigninRoute
   '/api/upload': typeof ApiUploadRoute
+  '/c/$slug': typeof CSlugRoute
+  '/clubs/new': typeof ClubsNewRoute
+  '/discover/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/u/$id': typeof UIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
+  '/c/$slug/edit': typeof CSlugEditRoute
   '/e/$slug/manage': typeof ESlugManageRoute
 }
 export interface FileRoutesByTo {
@@ -120,11 +148,15 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/signin': typeof SigninRoute
   '/api/upload': typeof ApiUploadRoute
+  '/c/$slug': typeof CSlugRoute
+  '/clubs/new': typeof ClubsNewRoute
+  '/discover/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/u/$id': typeof UIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
+  '/c/$slug/edit': typeof CSlugEditRoute
   '/e/$slug/manage': typeof ESlugManageRoute
 }
 export interface FileRoutesById {
@@ -137,11 +169,15 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/signin': typeof SigninRoute
   '/api/upload': typeof ApiUploadRoute
+  '/c/$slug': typeof CSlugRoute
+  '/clubs/new': typeof ClubsNewRoute
+  '/discover_/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/u/$id': typeof UIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
+  '/c/$slug_/edit': typeof CSlugEditRoute
   '/e/$slug_/manage': typeof ESlugManageRoute
 }
 export interface FileRouteTypes {
@@ -155,11 +191,15 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/signin'
     | '/api/upload'
+    | '/c/$slug'
+    | '/clubs/new'
+    | '/discover/clubs'
     | '/e/$slug'
     | '/settings/profile'
     | '/u/$id'
     | '/api/auth/$'
     | '/api/media/$'
+    | '/c/$slug/edit'
     | '/e/$slug/manage'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -171,11 +211,15 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/signin'
     | '/api/upload'
+    | '/c/$slug'
+    | '/clubs/new'
+    | '/discover/clubs'
     | '/e/$slug'
     | '/settings/profile'
     | '/u/$id'
     | '/api/auth/$'
     | '/api/media/$'
+    | '/c/$slug/edit'
     | '/e/$slug/manage'
   id:
     | '__root__'
@@ -187,11 +231,15 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/signin'
     | '/api/upload'
+    | '/c/$slug'
+    | '/clubs/new'
+    | '/discover_/clubs'
     | '/e/$slug'
     | '/settings/profile'
     | '/u/$id'
     | '/api/auth/$'
     | '/api/media/$'
+    | '/c/$slug_/edit'
     | '/e/$slug_/manage'
   fileRoutesById: FileRoutesById
 }
@@ -204,11 +252,15 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   SigninRoute: typeof SigninRoute
   ApiUploadRoute: typeof ApiUploadRoute
+  CSlugRoute: typeof CSlugRoute
+  ClubsNewRoute: typeof ClubsNewRoute
+  DiscoverClubsRoute: typeof DiscoverClubsRoute
   ESlugRoute: typeof ESlugRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   UIdRoute: typeof UIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMediaSplatRoute: typeof ApiMediaSplatRoute
+  CSlugEditRoute: typeof CSlugEditRoute
   ESlugManageRoute: typeof ESlugManageRoute
 }
 
@@ -270,6 +322,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/c/$slug': {
+      id: '/c/$slug'
+      path: '/c/$slug'
+      fullPath: '/c/$slug'
+      preLoaderRoute: typeof CSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clubs/new': {
+      id: '/clubs/new'
+      path: '/clubs/new'
+      fullPath: '/clubs/new'
+      preLoaderRoute: typeof ClubsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discover_/clubs': {
+      id: '/discover_/clubs'
+      path: '/discover/clubs'
+      fullPath: '/discover/clubs'
+      preLoaderRoute: typeof DiscoverClubsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/e/$slug': {
       id: '/e/$slug'
       path: '/e/$slug'
@@ -305,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/c/$slug_/edit': {
+      id: '/c/$slug_/edit'
+      path: '/c/$slug/edit'
+      fullPath: '/c/$slug/edit'
+      preLoaderRoute: typeof CSlugEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/e/$slug_/manage': {
       id: '/e/$slug_/manage'
       path: '/e/$slug/manage'
@@ -324,11 +404,15 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   SigninRoute: SigninRoute,
   ApiUploadRoute: ApiUploadRoute,
+  CSlugRoute: CSlugRoute,
+  ClubsNewRoute: ClubsNewRoute,
+  DiscoverClubsRoute: DiscoverClubsRoute,
   ESlugRoute: ESlugRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   UIdRoute: UIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMediaSplatRoute: ApiMediaSplatRoute,
+  CSlugEditRoute: CSlugEditRoute,
   ESlugManageRoute: ESlugManageRoute,
 }
 export const routeTree = rootRouteImport

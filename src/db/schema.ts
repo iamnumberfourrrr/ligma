@@ -90,6 +90,82 @@ export const verification = sqliteTable(
 // Ligma domain
 // ---------------------------------------------------------------------------
 
+export const club = sqliteTable(
+  'club',
+  {
+    id: id(),
+    /** The user who registered the club (CLB-01). */
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    description: text('description'),
+    /** R2 keys for the round avatar and the wide cover (CLB-04). */
+    avatarKey: text('avatar_key'),
+    coverKey: text('cover_key'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('club_owner_idx').on(t.ownerId)],
+)
+
+export const clubMember = sqliteTable(
+  'club_member',
+  {
+    id: id(),
+    clubId: text('club_id')
+      .notNull()
+      .references(() => club.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Managers post, upload photos and edit the club. */
+    role: text('role', { enum: ['manager', 'member'] })
+      .notNull()
+      .default('member'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('club_member_club_user_idx').on(t.clubId, t.userId),
+    index('club_member_user_idx').on(t.userId),
+  ],
+)
+
+export const clubPost = sqliteTable(
+  'club_post',
+  {
+    id: id(),
+    clubId: text('club_id')
+      .notNull()
+      .references(() => club.id, { onDelete: 'cascade' }),
+    authorId: text('author_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('club_post_club_idx').on(t.clubId, t.createdAt)],
+)
+
+export const clubPhoto = sqliteTable(
+  'club_photo',
+  {
+    id: id(),
+    clubId: text('club_id')
+      .notNull()
+      .references(() => club.id, { onDelete: 'cascade' }),
+    uploaderId: text('uploader_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Set when the photo was published with a post (CLB-02). */
+    postId: text('post_id').references(() => clubPost.id, { onDelete: 'cascade' }),
+    imageKey: text('image_key').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('club_photo_club_idx').on(t.clubId, t.createdAt)],
+)
+
 export const event = sqliteTable(
   'event',
   {
@@ -98,6 +174,8 @@ export const event = sqliteTable(
     hostId: text('host_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    /** Set when the host runs the event under a club they manage. */
+    clubId: text('club_id').references(() => club.id, { onDelete: 'set null' }),
     slug: text('slug').notNull().unique(),
     title: text('title').notNull(),
     description: text('description'),
@@ -125,7 +203,11 @@ export const event = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index('event_starts_idx').on(t.startsAt), index('event_host_idx').on(t.hostId)],
+  (t) => [
+    index('event_starts_idx').on(t.startsAt),
+    index('event_host_idx').on(t.hostId),
+    index('event_club_idx').on(t.clubId),
+  ],
 )
 
 export const registration = sqliteTable(

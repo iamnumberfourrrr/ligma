@@ -15,6 +15,7 @@ const base: EventFormInput = {
   visibility: 'public',
   coverImageKey: null,
   bankQrKey: null,
+  clubId: null,
 }
 const qr = 'qr/123e4567-e89b-42d3-a456-426614174000'
 

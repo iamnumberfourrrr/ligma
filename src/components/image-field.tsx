@@ -13,7 +13,7 @@ const ERROR: Record<UploadError, MessageKey> = {
 
 /**
  * Picks one image, uploads it straight away and reports its storage key.
- * `shape` sets how the preview is framed: a book cover, a square QR or a round avatar.
+ * `shape` sets how the preview is framed: a book cover, a square QR, a round avatar or a wide banner.
  */
 export function ImageField({
   kind,
@@ -30,7 +30,7 @@ export function ImageField({
   value: string | null
   onChange: (key: string | null) => void
   onBusyChange?: (busy: boolean) => void
-  shape: 'cover' | 'square' | 'round'
+  shape: 'cover' | 'square' | 'round' | 'wide'
 }) {
   const { t } = useI18n()
   const id = useId()
@@ -60,7 +60,9 @@ export function ImageField({
       ? 'aspect-[3/4] w-24 rounded-[2px_5px_5px_2px]'
       : shape === 'square'
         ? 'size-24 rounded-md'
-        : 'size-24 rounded-full'
+        : shape === 'wide'
+          ? 'aspect-[5/2] w-40 rounded-md'
+          : 'size-24 rounded-full'
 
   return (
     <div>
