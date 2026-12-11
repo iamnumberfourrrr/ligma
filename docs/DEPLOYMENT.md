@@ -1,5 +1,7 @@
 # Deploying Ligma to Cloudflare
 
+> **Automated:** `scripts/deploy-wizard.sh` walks through steps 2–14 below interactively (opens each dashboard, sets secrets, deploys, smoke-tests). Run it from anywhere with `bash scripts/deploy-wizard.sh`.
+
 A step-by-step guide to putting the app live on Cloudflare Workers, from an empty Cloudflare account to a working site on your own domain. Every command is meant to be copied and run from the repository root.
 
 The app is one Cloudflare Worker that uses:
