@@ -42,17 +42,9 @@ Without `RESEND_API_KEY`, sign-in links are printed to the dev server log.
 | `bun run db:migrate:local` / `db:migrate:remote` | Apply migrations to D1                                       |
 | `bun run cf-typegen`                             | Regenerate binding types after editing `wrangler.jsonc`      |
 
-## First deploy
+## Deploying
 
-```sh
-bunx wrangler d1 create tidepool          # paste the id into wrangler.jsonc
-bunx wrangler r2 bucket create tidepool-media
-bun run db:migrate:remote
-bunx wrangler secret put BETTER_AUTH_SECRET   # and RESEND_API_KEY, etc.
-bun run deploy
-```
-
-Set `BETTER_AUTH_URL` and `EMAIL_FROM` in `wrangler.jsonc` `vars` to the production values.
+The app runs on Cloudflare Workers with D1 and R2. Follow the step-by-step guide in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Cloudflare setup, database and bucket, secrets, migrations, custom domain, Resend email, smoke test, rollback and common errors.
 
 ## Layout
 
