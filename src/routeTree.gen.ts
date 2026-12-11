@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ChatRouteImport } from './routes/chat'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as NotificationsRouteImport } from './routes/notifications'
@@ -18,6 +17,9 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as CSlugRouteImport } from './routes/c/$slug'
+import { Route as ChatIndexRouteImport } from './routes/chat/index'
+import { Route as ChatIdRouteImport } from './routes/chat/$id'
+import { Route as ChatNewRouteImport } from './routes/chat/new'
 import { Route as ClubsNewRouteImport } from './routes/clubs/new'
 import { Route as DiscoverClubsRouteImport } from './routes/discover_.clubs'
 import { Route as ESlugRouteImport } from './routes/e/$slug'
@@ -31,11 +33,6 @@ import { Route as ESlugManageRouteImport } from './routes/e/$slug_.manage'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ChatRoute = ChatRouteImport.update({
-  id: '/chat',
-  path: '/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CreateRoute = CreateRouteImport.update({
@@ -71,6 +68,21 @@ const ApiUploadRoute = ApiUploadRouteImport.update({
 const CSlugRoute = CSlugRouteImport.update({
   id: '/c/$slug',
   path: '/c/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatIndexRoute = ChatIndexRouteImport.update({
+  id: '/chat/',
+  path: '/chat/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatIdRoute = ChatIdRouteImport.update({
+  id: '/chat/$id',
+  path: '/chat/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatNewRoute = ChatNewRouteImport.update({
+  id: '/chat/new',
+  path: '/chat/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClubsNewRoute = ClubsNewRouteImport.update({
@@ -121,7 +133,6 @@ const ESlugManageRoute = ESlugManageRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/chat': typeof ChatRoute
   '/create': typeof CreateRoute
   '/discover': typeof DiscoverRoute
   '/notifications': typeof NotificationsRoute
@@ -129,11 +140,14 @@ export interface FileRoutesByFullPath {
   '/signin': typeof SigninRoute
   '/api/upload': typeof ApiUploadRoute
   '/c/$slug': typeof CSlugRoute
+  '/chat/$id': typeof ChatIdRoute
+  '/chat/new': typeof ChatNewRoute
   '/clubs/new': typeof ClubsNewRoute
   '/discover/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/u/$id': typeof UIdRoute
+  '/chat/': typeof ChatIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/c/$slug/edit': typeof CSlugEditRoute
@@ -141,7 +155,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/chat': typeof ChatRoute
   '/create': typeof CreateRoute
   '/discover': typeof DiscoverRoute
   '/notifications': typeof NotificationsRoute
@@ -149,11 +162,14 @@ export interface FileRoutesByTo {
   '/signin': typeof SigninRoute
   '/api/upload': typeof ApiUploadRoute
   '/c/$slug': typeof CSlugRoute
+  '/chat/$id': typeof ChatIdRoute
+  '/chat/new': typeof ChatNewRoute
   '/clubs/new': typeof ClubsNewRoute
   '/discover/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/u/$id': typeof UIdRoute
+  '/chat': typeof ChatIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/c/$slug/edit': typeof CSlugEditRoute
@@ -162,7 +178,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/chat': typeof ChatRoute
   '/create': typeof CreateRoute
   '/discover': typeof DiscoverRoute
   '/notifications': typeof NotificationsRoute
@@ -170,11 +185,14 @@ export interface FileRoutesById {
   '/signin': typeof SigninRoute
   '/api/upload': typeof ApiUploadRoute
   '/c/$slug': typeof CSlugRoute
+  '/chat/$id': typeof ChatIdRoute
+  '/chat/new': typeof ChatNewRoute
   '/clubs/new': typeof ClubsNewRoute
   '/discover_/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/u/$id': typeof UIdRoute
+  '/chat/': typeof ChatIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/c/$slug_/edit': typeof CSlugEditRoute
@@ -184,7 +202,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/chat'
     | '/create'
     | '/discover'
     | '/notifications'
@@ -192,11 +209,14 @@ export interface FileRouteTypes {
     | '/signin'
     | '/api/upload'
     | '/c/$slug'
+    | '/chat/$id'
+    | '/chat/new'
     | '/clubs/new'
     | '/discover/clubs'
     | '/e/$slug'
     | '/settings/profile'
     | '/u/$id'
+    | '/chat/'
     | '/api/auth/$'
     | '/api/media/$'
     | '/c/$slug/edit'
@@ -204,7 +224,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/chat'
     | '/create'
     | '/discover'
     | '/notifications'
@@ -212,11 +231,14 @@ export interface FileRouteTypes {
     | '/signin'
     | '/api/upload'
     | '/c/$slug'
+    | '/chat/$id'
+    | '/chat/new'
     | '/clubs/new'
     | '/discover/clubs'
     | '/e/$slug'
     | '/settings/profile'
     | '/u/$id'
+    | '/chat'
     | '/api/auth/$'
     | '/api/media/$'
     | '/c/$slug/edit'
@@ -224,7 +246,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/chat'
     | '/create'
     | '/discover'
     | '/notifications'
@@ -232,11 +253,14 @@ export interface FileRouteTypes {
     | '/signin'
     | '/api/upload'
     | '/c/$slug'
+    | '/chat/$id'
+    | '/chat/new'
     | '/clubs/new'
     | '/discover_/clubs'
     | '/e/$slug'
     | '/settings/profile'
     | '/u/$id'
+    | '/chat/'
     | '/api/auth/$'
     | '/api/media/$'
     | '/c/$slug_/edit'
@@ -245,7 +269,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ChatRoute: typeof ChatRoute
   CreateRoute: typeof CreateRoute
   DiscoverRoute: typeof DiscoverRoute
   NotificationsRoute: typeof NotificationsRoute
@@ -253,11 +276,14 @@ export interface RootRouteChildren {
   SigninRoute: typeof SigninRoute
   ApiUploadRoute: typeof ApiUploadRoute
   CSlugRoute: typeof CSlugRoute
+  ChatIdRoute: typeof ChatIdRoute
+  ChatNewRoute: typeof ChatNewRoute
   ClubsNewRoute: typeof ClubsNewRoute
   DiscoverClubsRoute: typeof DiscoverClubsRoute
   ESlugRoute: typeof ESlugRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   UIdRoute: typeof UIdRoute
+  ChatIndexRoute: typeof ChatIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMediaSplatRoute: typeof ApiMediaSplatRoute
   CSlugEditRoute: typeof CSlugEditRoute
@@ -271,13 +297,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/chat': {
-      id: '/chat'
-      path: '/chat'
-      fullPath: '/chat'
-      preLoaderRoute: typeof ChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/create': {
@@ -327,6 +346,27 @@ declare module '@tanstack/react-router' {
       path: '/c/$slug'
       fullPath: '/c/$slug'
       preLoaderRoute: typeof CSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat/': {
+      id: '/chat/'
+      path: '/chat'
+      fullPath: '/chat/'
+      preLoaderRoute: typeof ChatIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat/$id': {
+      id: '/chat/$id'
+      path: '/chat/$id'
+      fullPath: '/chat/$id'
+      preLoaderRoute: typeof ChatIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat/new': {
+      id: '/chat/new'
+      path: '/chat/new'
+      fullPath: '/chat/new'
+      preLoaderRoute: typeof ChatNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clubs/new': {
@@ -397,7 +437,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ChatRoute: ChatRoute,
   CreateRoute: CreateRoute,
   DiscoverRoute: DiscoverRoute,
   NotificationsRoute: NotificationsRoute,
@@ -405,11 +444,14 @@ const rootRouteChildren: RootRouteChildren = {
   SigninRoute: SigninRoute,
   ApiUploadRoute: ApiUploadRoute,
   CSlugRoute: CSlugRoute,
+  ChatIdRoute: ChatIdRoute,
+  ChatNewRoute: ChatNewRoute,
   ClubsNewRoute: ClubsNewRoute,
   DiscoverClubsRoute: DiscoverClubsRoute,
   ESlugRoute: ESlugRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   UIdRoute: UIdRoute,
+  ChatIndexRoute: ChatIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMediaSplatRoute: ApiMediaSplatRoute,
   CSlugEditRoute: CSlugEditRoute,

@@ -11,6 +11,7 @@ import {
   ShareIcon,
   TicketIcon,
 } from '#/components/icons'
+import { OpenChatButton } from '#/components/open-chat-button'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { capacityState, mapsUrl, type RegistrationStatus } from '#/lib/events'
@@ -225,6 +226,15 @@ function EventView({ event }: { event: EventDetail }) {
         </section>
 
         <Attendees event={event} />
+
+        {(event.viewerIsHost || event.myStatus) && !ended && (
+          <div className="mt-4">
+            <OpenChatButton
+              target={{ kind: 'event', slug: event.slug }}
+              label={t('chat.openEvent')}
+            />
+          </div>
+        )}
       </main>
 
       {event.status === 'published' && (!ended || event.viewerIsHost) && (

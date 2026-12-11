@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Avatar } from '#/components/avatar'
 import { EventRow } from '#/components/event-list'
 import { BackIcon, PencilIcon } from '#/components/icons'
+import { OpenChatButton } from '#/components/open-chat-button'
 import { PhotoPicker } from '#/components/photo-picker'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
@@ -136,6 +137,11 @@ function ClubView({ club }: { club: ClubDetail }) {
           <p className="mt-3 max-w-[60ch] leading-relaxed whitespace-pre-line">
             {club.description}
           </p>
+        )}
+        {club.myRole && (
+          <div className="mt-3">
+            <OpenChatButton target={{ kind: 'club', slug: club.slug }} label={t('chat.openClub')} />
+          </div>
         )}
       </header>
 

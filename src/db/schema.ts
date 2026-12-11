@@ -271,3 +271,68 @@ export const notification = sqliteTable(
   },
   (t) => [index('notification_user_idx').on(t.userId, t.createdAt)],
 )
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+
+export const conversation = sqliteTable(
+  'conversation',
+  {
+    id: id(),
+    /**
+     * direct: two people. group: people picked by whoever started it.
+     * event and club: everyone registered for the event or in the club, checked when read.
+     */
+    kind: text('kind', { enum: ['direct', 'group', 'event', 'club'] }).notNull(),
+    eventId: text('event_id').references(() => event.id, { onDelete: 'cascade' }),
+    clubId: text('club_id').references(() => club.id, { onDelete: 'cascade' }),
+    /** Both user ids of a direct chat, sorted and joined, so a pair has one conversation. */
+    directKey: text('direct_key'),
+    createdAt: createdAt(),
+    lastMessageAt: integer('last_message_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    uniqueIndex('conversation_event_idx').on(t.eventId),
+    uniqueIndex('conversation_club_idx').on(t.clubId),
+    uniqueIndex('conversation_direct_idx').on(t.directKey),
+  ],
+)
+
+export const conversationMember = sqliteTable(
+  'conversation_member',
+  {
+    id: id(),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversation.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Messages after this are unread for the member. */
+    lastReadAt: integer('last_read_at', { mode: 'timestamp_ms' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('conversation_member_idx').on(t.conversationId, t.userId),
+    index('conversation_member_user_idx').on(t.userId),
+  ],
+)
+
+export const message = sqliteTable(
+  'message',
+  {
+    id: id(),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversation.id, { onDelete: 'cascade' }),
+    senderId: text('sender_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index('message_conversation_idx').on(t.conversationId, t.createdAt)],
+)

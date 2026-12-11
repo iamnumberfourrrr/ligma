@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { Avatar } from '#/components/avatar'
 import { EventRow } from '#/components/event-list'
 import { BackIcon, PencilIcon } from '#/components/icons'
+import { OpenChatButton } from '#/components/open-chat-button'
 import { useI18n } from '#/i18n'
 import { getProfile, type Profile } from '#/server/profile'
 
@@ -32,6 +33,7 @@ function ProfilePage() {
 function ProfileView({ profile }: { profile: Profile }) {
   const { t, locale } = useI18n()
   const router = useRouter()
+  const { user } = Route.useRouteContext()
   const joined = new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
     month: 'long',
     year: 'numeric',
@@ -88,6 +90,16 @@ function ProfileView({ profile }: { profile: Profile }) {
               </Link>
             </p>
           )
+        )}
+
+        {user && !profile.isMe && (
+          <div className="mt-4">
+            <OpenChatButton
+              target={{ kind: 'people', userIds: [profile.id] }}
+              label={t('chat.message')}
+              className="btn btn-primary"
+            />
+          </div>
         )}
 
         {socials.length > 0 && (
