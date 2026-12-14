@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "vite dev --port 3000",
     "build": "vite build",
+    "build:docker": "DEPLOY_TARGET=docker vite build",
+    "start:docker": "bun docker/server.ts",
     "preview": "bun run build && vite preview",
     "deploy": "bun run build && wrangler deploy",
     "cf-typegen": "wrangler types",
@@ -26,10 +28,12 @@
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-router-devtools": "1.167.4",
     "@tanstack/react-start": "1.170.0",
+    "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "srvx": "^1.0.10",
     "tailwindcss": "^4.1.18"
   },
   "devDependencies": {

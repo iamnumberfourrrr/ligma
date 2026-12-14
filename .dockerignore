@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.impeccable
+.vscode
+.wrangler
+node_modules
+dist
+data
+design
+docs
+.env
+.env.*
+.dev.vars*
+*.md

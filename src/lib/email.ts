@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers'
+import { env } from '#/platform/runtime'
 
 type Email = { to: string; subject: string; text: string; html?: string }
 
