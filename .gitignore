@@ -12,6 +12,9 @@ dist-ssr
 __unconfig*
 todos.json
 
+# Local data of the Docker build when run without a container
+/data
+
 .dev.vars*
 !.dev.vars.example
 !.env.example

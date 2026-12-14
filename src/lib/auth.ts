@@ -1,9 +1,9 @@
-import { env } from 'cloudflare:workers'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { emailOTP } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { getDb, schema } from '#/db'
+import { env } from '#/platform/runtime'
 import { sendEmail } from './email'
 
 function createAuth() {

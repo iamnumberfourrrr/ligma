@@ -1,6 +1,6 @@
-import { env } from 'cloudflare:workers'
 import { createFileRoute } from '@tanstack/react-router'
 import { isMediaKind, MAX_UPLOAD_BYTES, sniffImageType } from '#/lib/media'
+import { media } from '#/platform/runtime'
 import { currentUser } from '#/server/auth.server'
 
 const json = (body: unknown, status = 200) =>
@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) =>
   })
 
 /**
- * Stores one image in R2 and returns its key. The body is the raw image; `kind` says
+ * Stores one image in the media store (R2 on Cloudflare) and returns its key. The body is the raw image; `kind` says
  * what it is for (cover, bank QR, avatar). Only signed-in users can upload.
  */
 export const Route = createFileRoute('/api/upload')({
@@ -34,10 +34,7 @@ export const Route = createFileRoute('/api/upload')({
         if (!contentType) return json({ error: 'NOT_AN_IMAGE' }, 415)
 
         const key = `${kind}/${crypto.randomUUID()}`
-        await env.MEDIA.put(key, bytes, {
-          httpMetadata: { contentType },
-          customMetadata: { uploadedBy: user.id },
-        })
+        await media.put(key, bytes, { contentType, uploadedBy: user.id })
         return json({ key })
       },
     },

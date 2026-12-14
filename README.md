@@ -37,6 +37,7 @@ Without `RESEND_API_KEY`, sign-in links are printed to the dev server log.
 | `bun run dev`                                    | Vite dev server running inside workerd, with local D1 and R2 |
 | `bun run build`                                  | Production build                                             |
 | `bun run deploy`                                 | Build and `wrangler deploy`                                  |
+| `bun run build:docker` / `start:docker`          | Build and run the self-hosted server (what the image runs)   |
 | `bun run typecheck` / `lint` / `format` / `test` | Checks                                                       |
 | `bun run db:generate`                            | Generate a SQL migration from `src/db/schema.ts`             |
 | `bun run db:migrate:local` / `db:migrate:remote` | Apply migrations to D1                                       |
@@ -46,6 +47,17 @@ Without `RESEND_API_KEY`, sign-in links are printed to the dev server log.
 
 The app runs on Cloudflare Workers with D1 and R2. Follow the step-by-step guide in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Cloudflare setup, database and bucket, secrets, migrations, custom domain, Resend email, smoke test, rollback and common errors.
 
+### Self-hosting with Docker
+
+The app also runs as a single Docker container, with SQLite and uploads on a volume and optional S3-compatible storage:
+
+```sh
+cp .env.example .env             # then set BETTER_AUTH_SECRET
+docker compose up -d --build     # http://localhost:3000
+```
+
+See [docs/DOCKER.md](docs/DOCKER.md) for settings, storage options, HTTPS, updates and backups.
+
 ## Layout
 
 ```
@@ -53,6 +65,8 @@ src/
   routes/          file routes; api/auth/$.ts mounts Better Auth
   db/schema.ts     auth tables + community, event, ticket_type, registration
   lib/             auth, auth client, email, helpers
+  platform/        what differs between Cloudflare and Docker: env, database, image storage
+docker/            entry point, migrations and seed loader for the Docker image
 drizzle/           generated SQL migrations (applied by wrangler)
 .claude/           Claude Code skills and plugin settings
 ```

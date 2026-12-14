@@ -18,3 +18,21 @@ jobs:
       - run: bun run typecheck
       - run: bun run test
       - run: bun run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ligma .
+      - name: Start the container and wait until it is healthy
+        run: |
+          docker run -d --name ligma -p 3000:3000 \
+            -e BETTER_AUTH_URL=http://localhost:3000 \
+            -e BETTER_AUTH_SECRET=ci-only-secret-ci-only-secret-ci-only \
+            ligma
+          for i in $(seq 1 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ligma)" = healthy ] && break
+            sleep 2
+          done
+          docker logs ligma
+          curl --fail --silent --show-error -o /dev/null http://localhost:3000/discover
