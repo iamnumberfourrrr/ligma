@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, desc, eq, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 import { isMediaKey, mediaUrl } from '#/lib/media'
 import { isValidBirthDate, normalizeSocial } from '#/lib/profile'
@@ -68,7 +68,7 @@ export const getProfile = createServerFn({ method: 'GET' })
         joinedAt: user.createdAt,
       })
       .from(user)
-      .where(eq(user.id, data.id))
+      .where(and(eq(user.id, data.id), isNull(user.deletedAt)))
       .limit(1)
     if (!person) return null
 

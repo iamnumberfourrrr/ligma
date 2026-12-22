@@ -17,7 +17,10 @@ export const Route = createRootRoute({
   beforeLoad: async ({ location }) => {
     const app = await loadAppContext()
     // A new account finishes its sign-up details before doing anything else.
-    if (app.user && !app.user.profileComplete && location.pathname !== '/onboarding') {
+    // The legal pages and account settings stay reachable: someone may want to read the
+    // terms, or delete the account, before finishing.
+    const open = ['/onboarding', '/privacy', '/terms', '/settings/account']
+    if (app.user && !app.user.profileComplete && !open.includes(location.pathname)) {
       throw redirect({ to: '/onboarding', search: { redirect: location.href } })
     }
     return app

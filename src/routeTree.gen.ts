@@ -15,7 +15,9 @@ import { Route as CreateRouteImport } from './routes/create'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as CSlugRouteImport } from './routes/c/$slug'
 import { Route as ChatIndexRouteImport } from './routes/chat/index'
@@ -24,8 +26,10 @@ import { Route as ChatNewRouteImport } from './routes/chat/new'
 import { Route as ClubsNewRouteImport } from './routes/clubs/new'
 import { Route as DiscoverClubsRouteImport } from './routes/discover_.clubs'
 import { Route as ESlugRouteImport } from './routes/e/$slug'
+import { Route as SettingsAccountRouteImport } from './routes/settings/account'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as UIdRouteImport } from './routes/u/$id'
+import { Route as ApiAccountExportRouteImport } from './routes/api/account/export'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiMediaSplatRouteImport } from './routes/api/media/$'
 import { Route as CSlugEditRouteImport } from './routes/c/$slug_.edit'
@@ -62,9 +66,19 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiUploadRoute = ApiUploadRouteImport.update({
@@ -107,6 +121,11 @@ const ESlugRoute = ESlugRouteImport.update({
   path: '/e/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsAccountRoute = SettingsAccountRouteImport.update({
+  id: '/settings/account',
+  path: '/settings/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
   id: '/settings/profile',
   path: '/settings/profile',
@@ -115,6 +134,11 @@ const SettingsProfileRoute = SettingsProfileRouteImport.update({
 const UIdRoute = UIdRouteImport.update({
   id: '/u/$id',
   path: '/u/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAccountExportRoute = ApiAccountExportRouteImport.update({
+  id: '/api/account/export',
+  path: '/api/account/export',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -150,7 +174,9 @@ export interface FileRoutesByFullPath {
   '/discover': typeof DiscoverRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
+  '/privacy': typeof PrivacyRoute
   '/signin': typeof SigninRoute
+  '/terms': typeof TermsRoute
   '/api/upload': typeof ApiUploadRoute
   '/c/$slug': typeof CSlugRoute
   '/chat/$id': typeof ChatIdRoute
@@ -158,9 +184,11 @@ export interface FileRoutesByFullPath {
   '/clubs/new': typeof ClubsNewRoute
   '/discover/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
+  '/settings/account': typeof SettingsAccountRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/u/$id': typeof UIdRoute
   '/chat/': typeof ChatIndexRoute
+  '/api/account/export': typeof ApiAccountExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/c/$slug/edit': typeof CSlugEditRoute
@@ -174,7 +202,9 @@ export interface FileRoutesByTo {
   '/discover': typeof DiscoverRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
+  '/privacy': typeof PrivacyRoute
   '/signin': typeof SigninRoute
+  '/terms': typeof TermsRoute
   '/api/upload': typeof ApiUploadRoute
   '/c/$slug': typeof CSlugRoute
   '/chat/$id': typeof ChatIdRoute
@@ -182,9 +212,11 @@ export interface FileRoutesByTo {
   '/clubs/new': typeof ClubsNewRoute
   '/discover/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
+  '/settings/account': typeof SettingsAccountRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/u/$id': typeof UIdRoute
   '/chat': typeof ChatIndexRoute
+  '/api/account/export': typeof ApiAccountExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/c/$slug/edit': typeof CSlugEditRoute
@@ -199,7 +231,9 @@ export interface FileRoutesById {
   '/discover': typeof DiscoverRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
+  '/privacy': typeof PrivacyRoute
   '/signin': typeof SigninRoute
+  '/terms': typeof TermsRoute
   '/api/upload': typeof ApiUploadRoute
   '/c/$slug': typeof CSlugRoute
   '/chat/$id': typeof ChatIdRoute
@@ -207,9 +241,11 @@ export interface FileRoutesById {
   '/clubs/new': typeof ClubsNewRoute
   '/discover_/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
+  '/settings/account': typeof SettingsAccountRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/u/$id': typeof UIdRoute
   '/chat/': typeof ChatIndexRoute
+  '/api/account/export': typeof ApiAccountExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/c/$slug_/edit': typeof CSlugEditRoute
@@ -225,7 +261,9 @@ export interface FileRouteTypes {
     | '/discover'
     | '/notifications'
     | '/onboarding'
+    | '/privacy'
     | '/signin'
+    | '/terms'
     | '/api/upload'
     | '/c/$slug'
     | '/chat/$id'
@@ -233,9 +271,11 @@ export interface FileRouteTypes {
     | '/clubs/new'
     | '/discover/clubs'
     | '/e/$slug'
+    | '/settings/account'
     | '/settings/profile'
     | '/u/$id'
     | '/chat/'
+    | '/api/account/export'
     | '/api/auth/$'
     | '/api/media/$'
     | '/c/$slug/edit'
@@ -249,7 +289,9 @@ export interface FileRouteTypes {
     | '/discover'
     | '/notifications'
     | '/onboarding'
+    | '/privacy'
     | '/signin'
+    | '/terms'
     | '/api/upload'
     | '/c/$slug'
     | '/chat/$id'
@@ -257,9 +299,11 @@ export interface FileRouteTypes {
     | '/clubs/new'
     | '/discover/clubs'
     | '/e/$slug'
+    | '/settings/account'
     | '/settings/profile'
     | '/u/$id'
     | '/chat'
+    | '/api/account/export'
     | '/api/auth/$'
     | '/api/media/$'
     | '/c/$slug/edit'
@@ -273,7 +317,9 @@ export interface FileRouteTypes {
     | '/discover'
     | '/notifications'
     | '/onboarding'
+    | '/privacy'
     | '/signin'
+    | '/terms'
     | '/api/upload'
     | '/c/$slug'
     | '/chat/$id'
@@ -281,9 +327,11 @@ export interface FileRouteTypes {
     | '/clubs/new'
     | '/discover_/clubs'
     | '/e/$slug'
+    | '/settings/account'
     | '/settings/profile'
     | '/u/$id'
     | '/chat/'
+    | '/api/account/export'
     | '/api/auth/$'
     | '/api/media/$'
     | '/c/$slug_/edit'
@@ -298,7 +346,9 @@ export interface RootRouteChildren {
   DiscoverRoute: typeof DiscoverRoute
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
+  PrivacyRoute: typeof PrivacyRoute
   SigninRoute: typeof SigninRoute
+  TermsRoute: typeof TermsRoute
   ApiUploadRoute: typeof ApiUploadRoute
   CSlugRoute: typeof CSlugRoute
   ChatIdRoute: typeof ChatIdRoute
@@ -306,9 +356,11 @@ export interface RootRouteChildren {
   ClubsNewRoute: typeof ClubsNewRoute
   DiscoverClubsRoute: typeof DiscoverClubsRoute
   ESlugRoute: typeof ESlugRoute
+  SettingsAccountRoute: typeof SettingsAccountRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   UIdRoute: typeof UIdRoute
   ChatIndexRoute: typeof ChatIndexRoute
+  ApiAccountExportRoute: typeof ApiAccountExportRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMediaSplatRoute: typeof ApiMediaSplatRoute
   CSlugEditRoute: typeof CSlugEditRoute
@@ -360,11 +412,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signin': {
       id: '/signin'
       path: '/signin'
       fullPath: '/signin'
       preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/upload': {
@@ -423,6 +489,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ESlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/account': {
+      id: '/settings/account'
+      path: '/settings/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof SettingsAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/profile': {
       id: '/settings/profile'
       path: '/settings/profile'
@@ -435,6 +508,13 @@ declare module '@tanstack/react-router' {
       path: '/u/$id'
       fullPath: '/u/$id'
       preLoaderRoute: typeof UIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/account/export': {
+      id: '/api/account/export'
+      path: '/api/account/export'
+      fullPath: '/api/account/export'
+      preLoaderRoute: typeof ApiAccountExportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -482,7 +562,9 @@ const rootRouteChildren: RootRouteChildren = {
   DiscoverRoute: DiscoverRoute,
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
+  PrivacyRoute: PrivacyRoute,
   SigninRoute: SigninRoute,
+  TermsRoute: TermsRoute,
   ApiUploadRoute: ApiUploadRoute,
   CSlugRoute: CSlugRoute,
   ChatIdRoute: ChatIdRoute,
@@ -490,9 +572,11 @@ const rootRouteChildren: RootRouteChildren = {
   ClubsNewRoute: ClubsNewRoute,
   DiscoverClubsRoute: DiscoverClubsRoute,
   ESlugRoute: ESlugRoute,
+  SettingsAccountRoute: SettingsAccountRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   UIdRoute: UIdRoute,
   ChatIndexRoute: ChatIndexRoute,
+  ApiAccountExportRoute: ApiAccountExportRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMediaSplatRoute: ApiMediaSplatRoute,
   CSlugEditRoute: CSlugEditRoute,
