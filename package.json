@@ -10,6 +10,8 @@
     "build": "vite build",
     "preview": "bun run build && vite preview",
     "deploy": "bun run build && wrangler deploy",
+    "deploy:staging": "bun scripts/cf-deploy.ts staging",
+    "deploy:production": "bun scripts/cf-deploy.ts production",
     "cf-typegen": "wrangler types",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
