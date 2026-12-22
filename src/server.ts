@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-start/server'
 import { getDb } from '#/db'
 import { sendEmail } from '#/lib/email'
+import { describeError, logError } from '#/lib/error-report'
 import { withSecurityHeaders } from '#/lib/security-headers'
 import { handleChatSocket } from '#/server/chat-socket.server'
 import { pruneExpired, queueReminders, sendPendingEmails } from '#/server/jobs.server'
@@ -23,7 +24,27 @@ const entry = createServerEntry({
     // a server function or an API route.
     const socket = await handleChatSocket(request)
     if (socket) return socket
-    const response = await handle(request, ...rest)
+    const where = {
+      method: request.method,
+      path: new URL(request.url).pathname,
+      ray: request.headers.get('cf-ray') ?? undefined,
+    }
+    let response: Response
+    try {
+      response = await handle(request, ...rest)
+    } catch (error) {
+      logError({ level: 'error', kind: 'request', ...describeError(error), ...where })
+      throw error
+    }
+    if (response.status >= 500) {
+      logError({
+        level: 'error',
+        kind: 'response',
+        message: `Responded ${response.status}`,
+        status: response.status,
+        ...where,
+      })
+    }
     return withSecurityHeaders(response, {
       https: new URL(request.url).protocol === 'https:',
       host: new URL(request.url).host,
@@ -50,7 +71,7 @@ async function scheduled(): Promise<void> {
     try {
       await job()
     } catch (error) {
-      console.error(`scheduled job failed: ${name}`, error)
+      logError({ level: 'error', kind: 'job', ...describeError(error), path: name })
     }
   }
 }

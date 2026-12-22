@@ -45,7 +45,9 @@ Without `RESEND_API_KEY`, sign-in links are printed to the dev server log.
 
 ## Deploying
 
-The app runs on Cloudflare Workers with D1 and R2. A merge to `main` deploys staging, and production is deployed from the Actions tab; each is a GitHub environment holding the credentials of the Cloudflare account it goes to. Follow the step-by-step guide in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Cloudflare setup, database and bucket, secrets, migrations, custom domain, Resend email, smoke test, rollback and common errors.
+The app runs on Cloudflare Workers with D1 and R2. A merge to `main` deploys staging, and production is deployed from the Actions tab; each is a GitHub environment holding the credentials of the Cloudflare account it goes to. Follow the step-by-step guide in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Cloudflare setup, database and bucket, secrets, migrations, custom domain, Resend email, smoke test, rollback and common errors. For the days after launch (logs, rollback, restoring the database, moderation, data requests) see [docs/RUNBOOK.md](docs/RUNBOOK.md).
+
+`bun run e2e` runs the browser tests against the built app on a local Cloudflare runtime with an empty database. It writes its own `.dev.vars`, so move yours aside first.
 
 ## Layout
 

@@ -116,7 +116,7 @@ export function EventForm({
     const key = code && ERROR_TEXT[field][code]
     return key ? t(key, { n: confirmed }) : undefined
   }
-  const describe = (id: string, hint = false) => `${hint ? `${id}-hint ` : ''}${id}-error`
+  const describedBy = (id: string, hint = false) => `${hint ? `${id}-hint ` : ''}${id}-error`
   const paid = /[1-9]/.test(form.price)
 
   async function submit() {
@@ -168,7 +168,7 @@ export function EventForm({
             id="event-club"
             value={form.clubId ?? ''}
             onChange={(e) => set('clubId', e.target.value || null)}
-            aria-describedby={describe('event-club')}
+            aria-describedby={describedBy('event-club')}
             className="field-input"
           >
             <option value="">{t('create.hostAsSelf')}</option>
@@ -189,7 +189,7 @@ export function EventForm({
           value={form.title}
           onChange={(e) => set('title', e.target.value)}
           aria-invalid={errors.title ? true : undefined}
-          aria-describedby={describe('event-title')}
+          aria-describedby={describedBy('event-title')}
           className="field-input"
         />
       </Field>
@@ -203,7 +203,7 @@ export function EventForm({
             value={form.startsAt}
             onChange={(e) => set('startsAt', e.target.value)}
             aria-invalid={errors.startsAt ? true : undefined}
-            aria-describedby={describe('event-startsAt')}
+            aria-describedby={describedBy('event-startsAt')}
             className="field-input"
           />
         </Field>
@@ -215,7 +215,7 @@ export function EventForm({
             value={form.endsAt}
             onChange={(e) => set('endsAt', e.target.value)}
             aria-invalid={errors.endsAt ? true : undefined}
-            aria-describedby={describe('event-endsAt')}
+            aria-describedby={describedBy('event-endsAt')}
             className="field-input"
           />
         </Field>
@@ -228,7 +228,7 @@ export function EventForm({
           maxLength={120}
           value={form.locationName}
           onChange={(e) => set('locationName', e.target.value)}
-          aria-describedby={describe('event-locationName', true)}
+          aria-describedby={describedBy('event-locationName', true)}
           className="field-input"
         />
       </Field>
@@ -239,7 +239,7 @@ export function EventForm({
           maxLength={200}
           value={form.locationAddress}
           onChange={(e) => set('locationAddress', e.target.value)}
-          aria-describedby={describe('event-locationAddress')}
+          aria-describedby={describedBy('event-locationAddress')}
           className="field-input"
         />
       </Field>
@@ -250,7 +250,7 @@ export function EventForm({
           maxLength={4000}
           value={form.description}
           onChange={(e) => set('description', e.target.value)}
-          aria-describedby={describe('event-description')}
+          aria-describedby={describedBy('event-description')}
           className="field-input"
         />
       </Field>
@@ -269,7 +269,7 @@ export function EventForm({
             value={form.capacity}
             onChange={(e) => set('capacity', e.target.value)}
             aria-invalid={errors.capacity ? true : undefined}
-            aria-describedby={describe('event-capacity', true)}
+            aria-describedby={describedBy('event-capacity', true)}
             className="field-input tabular-nums"
           />
         </Field>
@@ -286,7 +286,7 @@ export function EventForm({
             value={form.price}
             onChange={(e) => set('price', e.target.value)}
             aria-invalid={errors.price ? true : undefined}
-            aria-describedby={describe('event-price', true)}
+            aria-describedby={describedBy('event-price', true)}
             className="field-input tabular-nums"
           />
         </Field>

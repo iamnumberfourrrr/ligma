@@ -17,6 +17,7 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
+    "e2e": "bun e2e/prepare.ts && playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply tidepool --local",
     "db:migrate:remote": "wrangler d1 migrations apply tidepool --remote",
@@ -37,6 +38,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@cloudflare/vite-plugin": "^1.26.0",
+    "@playwright/test": "1.63.0",
     "@tailwindcss/typography": "^0.5.16",
     "@tanstack/devtools-vite": "0.8.7",
     "@types/node": "^26.6.11",
