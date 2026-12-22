@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, asc, eq, ne, or, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 import {
   type EventFormInput,
@@ -82,7 +82,7 @@ export const listMyEvents = createServerFn({ method: 'GET' }).handler(
           and(
             eq(registration.userId, me.id),
             ne(registration.status, 'cancelled'),
-            ne(event.status, 'draft'),
+            inArray(event.status, ['published', 'cancelled']),
             upcoming(),
           ),
         )
@@ -91,7 +91,9 @@ export const listMyEvents = createServerFn({ method: 'GET' }).handler(
         .select(listColumns)
         .from(event)
         .innerJoin(user, eq(user.id, event.hostId))
-        .where(and(eq(event.hostId, me.id), ne(event.status, 'cancelled'), upcoming()))
+        .where(
+          and(eq(event.hostId, me.id), inArray(event.status, ['draft', 'published']), upcoming()),
+        )
         .orderBy(asc(event.startsAt)),
     ])
     return { registered, hosting }
@@ -168,6 +170,8 @@ export const getEvent = createServerFn({ method: 'GET' })
 
     const me = await currentUser()
     const viewerIsHost = me?.id === row.event.hostId
+    // A removed event reads as missing to everyone, its host included.
+    if (row.event.status === 'removed') return null
     if (row.event.status === 'draft' && !viewerIsHost) return null
 
     const [[hosted], mine, attendees] = await Promise.all([
@@ -221,7 +225,7 @@ export const getEvent = createServerFn({ method: 'GET' })
       requiresApproval: row.event.requiresApproval,
       priceVnd: row.event.priceVnd,
       visibility: row.event.visibility,
-      status: row.event.status,
+      status: row.event.status as EventDetail['status'],
       coverImageKey: row.event.coverImageKey,
       bankQrKey: viewerIsHost || registered ? row.event.bankQrKey : null,
       host: {

@@ -47,7 +47,7 @@ async function hostedEvent(where: { id: string } | { slug: string }) {
     .from(event)
     .where('id' in where ? eq(event.id, where.id) : eq(event.slug, where.slug))
     .limit(1)
-  if (!row) throw new Error('EVENT_NOT_FOUND')
+  if (!row || row.status === 'removed') throw new Error('EVENT_NOT_FOUND')
   if (row.hostId !== me.id) throw new Error('NOT_HOST')
   const ended = (row.endsAt ?? row.startsAt).getTime() < Date.now()
   return { me, target: { ...row, ended } }

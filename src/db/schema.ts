@@ -30,6 +30,8 @@ export const user = sqliteTable('user', {
   bio: text('bio'),
   facebookUrl: text('facebook_url'),
   instagramUrl: text('instagram_url'),
+  /** Set by a moderator: the account can read but not post, register or sign in again. */
+  suspendedAt: integer('suspended_at', { mode: 'timestamp_ms' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
@@ -104,6 +106,8 @@ export const club = sqliteTable(
     /** R2 keys for the round avatar and the wide cover (CLB-04). */
     avatarKey: text('avatar_key'),
     coverKey: text('cover_key'),
+    /** Set when a moderator takes the club down; it then reads as missing. */
+    removedAt: integer('removed_at', { mode: 'timestamp_ms' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -143,6 +147,8 @@ export const clubPost = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     body: text('body').notNull(),
+    /** Set when a moderator takes the post down. */
+    removedAt: integer('removed_at', { mode: 'timestamp_ms' }),
     createdAt: createdAt(),
   },
   (t) => [index('club_post_club_idx').on(t.clubId, t.createdAt)],
@@ -197,7 +203,8 @@ export const event = sqliteTable(
     visibility: text('visibility', { enum: ['public', 'unlisted'] })
       .notNull()
       .default('public'),
-    status: text('status', { enum: ['draft', 'published', 'cancelled'] })
+    /** `removed` is a moderator's takedown: the event reads as missing to everyone. */
+    status: text('status', { enum: ['draft', 'published', 'cancelled', 'removed'] })
       .notNull()
       .default('published'),
     createdAt: createdAt(),
@@ -255,6 +262,8 @@ export const NOTIFICATION_TYPES = [
   'event_updated',
   /** To every guest: the host cancelled the event. */
   'event_cancelled',
+  /** To the host and every guest: a moderator took the event down. */
+  'event_removed',
 ] as const
 
 export const notification = sqliteTable(
@@ -352,3 +361,72 @@ export const rateLimit = sqliteTable('rate_limit', {
   windowStart: integer('window_start').notNull(),
   count: integer('count').notNull(),
 })
+
+// ---------------------------------------------------------------------------
+// Moderation: reports from people, blocks between people, and a record of what
+// moderators did.
+
+export const REPORT_TARGETS = ['user', 'event', 'club', 'club_post', 'message'] as const
+export const REPORT_REASONS = ['spam', 'harassment', 'inappropriate', 'scam', 'other'] as const
+
+export const report = sqliteTable(
+  'report',
+  {
+    id: id(),
+    reporterId: text('reporter_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    targetType: text('target_type', { enum: REPORT_TARGETS }).notNull(),
+    /** Id of the reported row. Not a foreign key: it points at one of several tables. */
+    targetId: text('target_id').notNull(),
+    reason: text('reason', { enum: REPORT_REASONS }).notNull(),
+    details: text('details'),
+    /** `actioned`: content removed or account suspended. `dismissed`: nothing wrong. */
+    status: text('status', { enum: ['open', 'actioned', 'dismissed'] })
+      .notNull()
+      .default('open'),
+    resolvedBy: text('resolved_by').references(() => user.id, { onDelete: 'set null' }),
+    resolvedAt: integer('resolved_at', { mode: 'timestamp_ms' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // One report per person per thing; reporting again updates it.
+    uniqueIndex('report_reporter_target_idx').on(t.reporterId, t.targetType, t.targetId),
+    index('report_status_idx').on(t.status, t.createdAt),
+    index('report_target_idx').on(t.targetType, t.targetId),
+  ],
+)
+
+/** `blockerId` does not want to hear from `blockedId`. Neither can start a chat with the other. */
+export const block = sqliteTable(
+  'block',
+  {
+    id: id(),
+    blockerId: text('blocker_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    blockedId: text('blocked_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('block_pair_idx').on(t.blockerId, t.blockedId),
+    index('block_blocked_idx').on(t.blockedId),
+  ],
+)
+
+/** What moderators did, kept even if the moderator's account is later deleted. */
+export const auditLog = sqliteTable(
+  'audit_log',
+  {
+    id: id(),
+    actorId: text('actor_id').references(() => user.id, { onDelete: 'set null' }),
+    action: text('action').notNull(),
+    targetType: text('target_type').notNull(),
+    targetId: text('target_id').notNull(),
+    detail: text('detail'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('audit_log_created_idx').on(t.createdAt)],
+)

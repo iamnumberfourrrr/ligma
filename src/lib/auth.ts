@@ -4,6 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError } from 'better-auth/api'
 import { captcha, emailOTP } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
+import { eq } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 import { consume } from '#/server/rate-limit.server'
 import { sendEmail } from './email'
@@ -52,6 +53,26 @@ function createAuth() {
         bio: { type: 'string', required: false },
         facebookUrl: { type: 'string', required: false },
         instagramUrl: { type: 'string', required: false },
+        // Set by moderators only; never accepted from the client.
+        suspendedAt: { type: 'date', required: false, input: false },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          // A suspended account cannot start a new session. Its old ones are deleted
+          // when it is suspended.
+          before: async (session) => {
+            const [row] = await getDb()
+              .select({ suspendedAt: schema.user.suspendedAt })
+              .from(schema.user)
+              .where(eq(schema.user.id, session.userId))
+              .limit(1)
+            if (row?.suspendedAt) {
+              throw new APIError('FORBIDDEN', { message: 'This account is suspended.' })
+            }
+          },
+        },
       },
     },
     plugins: [

@@ -77,10 +77,11 @@ function SignIn() {
     setNotice(null)
     const result = await authClient.signIn
       .emailOtp({ email, otp: code.trim() })
-      .catch(() => ({ error: true }))
+      .catch(() => ({ error: { status: 0 } }))
     if (result.error) {
       setBusy(false)
-      setError('signin.errorCode')
+      // 403 here is the server refusing to start a session for a suspended account.
+      setError(result.error.status === 403 ? 'signin.errorSuspended' : 'signin.errorCode')
       return
     }
     // The root route sends a new account on to finish its profile first.

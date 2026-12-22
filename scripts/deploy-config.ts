@@ -125,6 +125,7 @@ export const SECRET_NAMES = [
   'GOOGLE_CLIENT_SECRET',
   'TURNSTILE_SITE_KEY',
   'TURNSTILE_SECRET_KEY',
+  'ADMIN_EMAILS',
 ] as const
 
 /**

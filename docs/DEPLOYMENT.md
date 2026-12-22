@@ -392,6 +392,7 @@ One-time setup per target:
    | Secret   | `GOOGLE_CLIENT_SECRET`  | Optional, for Google sign-in                                                          |
 | Variable | `TURNSTILE_SITE_KEY` | Optional bot check on sign-in: the site key of a Cloudflare Turnstile widget for this domain |
 | Secret | `TURNSTILE_SECRET_KEY` | Optional, the widget's secret key. The check is on only when both are set |
+| Secret | `ADMIN_EMAILS` | Emails of the people who review reports at `/admin`, comma-separated. Without it nobody can |
 | Secret | `BETTER_AUTH_SECRET` | Optional. Left out, one is generated on the first deploy and kept. |
 | Variable | `D1_LOCATION` | Optional. Where a new database is placed; default `apac`. |
 

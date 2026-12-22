@@ -13,7 +13,7 @@
  *   APP_URL        public address, e.g. https://ligma.vn; a custom domain is attached for it
  *   EMAIL_FROM     sender for emails, e.g. "Ligma <hello@ligma.vn>"
  *   BETTER_AUTH_SECRET, RESEND_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
- *   TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY  optional secrets
+ *   TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY, ADMIN_EMAILS  optional secrets
  *   D1_LOCATION    where a new database is placed (default apac)
  */
 import { spawnSync } from 'node:child_process'

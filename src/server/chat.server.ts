@@ -1,19 +1,21 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, isNull, ne } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 
-const { conversation, conversationMember, event, registration, clubMember } = schema
+const { conversation, conversationMember, event, registration, club, clubMember } = schema
 
 export type ConversationRow = typeof conversation.$inferSelect
 
 /** True when the user is the event's host or holds a registration that is not cancelled. */
 export async function inEvent(userId: string, eventId: string): Promise<boolean> {
   const db = getDb()
-  const [host] = await db
-    .select({ id: event.id })
+  const [target] = await db
+    .select({ hostId: event.hostId, status: event.status })
     .from(event)
-    .where(and(eq(event.id, eventId), eq(event.hostId, userId)))
+    .where(eq(event.id, eventId))
     .limit(1)
-  if (host) return true
+  // A moderator's takedown closes the event's chat with it.
+  if (!target || target.status === 'removed') return false
+  if (target.hostId === userId) return true
   const [guest] = await db
     .select({ id: registration.id })
     .from(registration)
@@ -32,7 +34,10 @@ export async function inClub(userId: string, clubId: string): Promise<boolean> {
   const [row] = await getDb()
     .select({ id: clubMember.id })
     .from(clubMember)
-    .where(and(eq(clubMember.clubId, clubId), eq(clubMember.userId, userId)))
+    .innerJoin(club, eq(club.id, clubMember.clubId))
+    .where(
+      and(eq(clubMember.clubId, clubId), eq(clubMember.userId, userId), isNull(club.removedAt)),
+    )
     .limit(1)
   return Boolean(row)
 }

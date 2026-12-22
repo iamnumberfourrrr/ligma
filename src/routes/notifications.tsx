@@ -24,6 +24,7 @@ const TEXT: Record<NotificationItem['type'], MessageKey> = {
   slot_reserved: 'notif.slotReserved',
   event_updated: 'notif.eventUpdated',
   event_cancelled: 'notif.eventCancelled',
+  event_removed: 'notif.eventRemoved',
 }
 
 /** Notifications a host receives open the guest list; the rest open the event. */
@@ -104,7 +105,7 @@ function NotificationRow({ item }: { item: NotificationItem }) {
   const className = 'flex gap-3 rounded-lg px-4 py-3 transition-colors hover:bg-sunken'
   return (
     <li>
-      {item.event ? (
+      {item.event && item.type !== 'event_removed' ? (
         FOR_HOST.has(item.type) ? (
           <Link to="/e/$slug/manage" params={{ slug: item.event.slug }} className={className}>
             {body}
