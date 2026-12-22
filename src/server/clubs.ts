@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, asc, desc, eq, ne, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 import { isMediaKey } from '#/lib/media'
 import { slugify } from '#/lib/slug'
@@ -38,13 +38,18 @@ export const listClubs = createServerFn({ method: 'GET' }).handler(
     const db = getDb()
     const me = await currentUser()
     const [all, mine] = await Promise.all([
-      db.select(clubListColumns).from(club).orderBy(desc(memberCount), asc(club.name)).limit(100),
+      db
+        .select(clubListColumns)
+        .from(club)
+        .where(isNull(club.removedAt))
+        .orderBy(desc(memberCount), asc(club.name))
+        .limit(100),
       me
         ? db
             .select(clubListColumns)
             .from(clubMember)
             .innerJoin(club, eq(club.id, clubMember.clubId))
-            .where(eq(clubMember.userId, me.id))
+            .where(and(eq(clubMember.userId, me.id), isNull(club.removedAt)))
             .orderBy(asc(club.name))
         : Promise.resolve([]),
     ])
@@ -61,7 +66,9 @@ export const listManagedClubs = createServerFn({ method: 'GET' }).handler(
       .select({ id: club.id, name: club.name })
       .from(clubMember)
       .innerJoin(club, eq(club.id, clubMember.clubId))
-      .where(and(eq(clubMember.userId, me.id), eq(clubMember.role, 'manager')))
+      .where(
+        and(eq(clubMember.userId, me.id), eq(clubMember.role, 'manager'), isNull(club.removedAt)),
+      )
       .orderBy(asc(club.name))
   },
 )
@@ -115,7 +122,8 @@ async function requireManager(clubId: string) {
   const [row] = await getDb()
     .select({ role: clubMember.role })
     .from(clubMember)
-    .where(and(eq(clubMember.clubId, clubId), eq(clubMember.userId, me.id)))
+    .innerJoin(club, eq(club.id, clubMember.clubId))
+    .where(and(eq(clubMember.clubId, clubId), eq(clubMember.userId, me.id), isNull(club.removedAt)))
     .limit(1)
   if (row?.role !== 'manager') throw new Error('NOT_MANAGER')
   return me
@@ -164,7 +172,7 @@ export const getClub = createServerFn({ method: 'GET' })
   .handler(async ({ data }): Promise<ClubDetail | null> => {
     const db = getDb()
     const [row] = await db.select().from(club).where(eq(club.slug, data.slug)).limit(1)
-    if (!row) return null
+    if (!row || row.removedAt) return null
     const me = await currentUser()
 
     const [posts, photos, members, events] = await Promise.all([
@@ -177,7 +185,7 @@ export const getClub = createServerFn({ method: 'GET' })
         })
         .from(clubPost)
         .innerJoin(user, eq(user.id, clubPost.authorId))
-        .where(eq(clubPost.clubId, row.id))
+        .where(and(eq(clubPost.clubId, row.id), isNull(clubPost.removedAt)))
         .orderBy(desc(clubPost.createdAt), desc(clubPost.id))
         .limit(50),
       db

@@ -5,6 +5,7 @@ import { EventRow } from '#/components/event-list'
 import { BackIcon, PencilIcon } from '#/components/icons'
 import { OpenChatButton } from '#/components/open-chat-button'
 import { PhotoPicker } from '#/components/photo-picker'
+import { ReportButton } from '#/components/report-button'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { spineFor } from '#/lib/events'
@@ -142,6 +143,9 @@ function ClubView({ club }: { club: ClubDetail }) {
           <div className="mt-3">
             <OpenChatButton target={{ kind: 'club', slug: club.slug }} label={t('chat.openClub')} />
           </div>
+        )}
+        {user && !isManager && (
+          <ReportButton targetType="club" targetId={club.id} label={t('report.club')} />
         )}
       </header>
 

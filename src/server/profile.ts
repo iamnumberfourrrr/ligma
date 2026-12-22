@@ -6,6 +6,7 @@ import { isValidBirthDate, normalizeSocial } from '#/lib/profile'
 import { currentUser, refreshSession, requireUser } from './auth.server'
 import { listColumns } from './event-queries.server'
 import type { EventListItem } from './events'
+import { hasBlocked } from './moderation.server'
 import { notify } from './notify.server'
 
 const GENDERS = ['female', 'male', 'other'] as const
@@ -46,6 +47,8 @@ export type Profile = {
   /** Past events this person held a confirmed place at, newest first. */
   attended: EventListItem[]
   isMe: boolean
+  /** The viewer has blocked this person. */
+  blockedByMe: boolean
 }
 
 /** Public profile: avatar, bio, social links, events attended, date joined (USR-02). */
@@ -93,7 +96,14 @@ export const getProfile = createServerFn({ method: 'GET' })
         .orderBy(desc(event.startsAt))
         .limit(30),
     ])
-    return { ...person, hostedCount: hosted?.n ?? 0, attended, isMe: me?.id === person.id }
+    const blockedByMe = me && me.id !== person.id ? await hasBlocked(db, me.id, person.id) : false
+    return {
+      ...person,
+      hostedCount: hosted?.n ?? 0,
+      attended,
+      isMe: me?.id === person.id,
+      blockedByMe,
+    }
   })
 
 /** The signed-in user's own editable profile fields. */

@@ -39,6 +39,7 @@ jobs:
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
       TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+      ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
       WRANGLER_SEND_METRICS: "false"
     steps:
       - name: Check the environment is set up

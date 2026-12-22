@@ -12,6 +12,7 @@ import {
   TicketIcon,
 } from '#/components/icons'
 import { OpenChatButton } from '#/components/open-chat-button'
+import { ReportButton } from '#/components/report-button'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { capacityState, mapsUrl, type RegistrationStatus } from '#/lib/events'
@@ -78,6 +79,7 @@ function Fact({
 
 function EventView({ event }: { event: EventDetail }) {
   const { t, locale } = useI18n()
+  const { user } = Route.useRouteContext()
   const router = useRouter()
   const [copied, setCopied] = useState(false)
   const map = mapsUrl(event.locationName, event.locationAddress)
@@ -226,6 +228,14 @@ function EventView({ event }: { event: EventDetail }) {
         </section>
 
         <Attendees event={event} />
+        {user && !event.viewerIsHost && (
+          <ReportButton
+            targetType="event"
+            targetId={event.id}
+            label={t('report.event')}
+            className="mt-6"
+          />
+        )}
 
         {(event.viewerIsHost || event.myStatus) && !ended && (
           <div className="mt-4">

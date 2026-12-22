@@ -1,9 +1,12 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
 import { Avatar } from '#/components/avatar'
 import { EventRow } from '#/components/event-list'
 import { BackIcon, PencilIcon } from '#/components/icons'
 import { OpenChatButton } from '#/components/open-chat-button'
+import { ReportButton } from '#/components/report-button'
 import { useI18n } from '#/i18n'
+import { setUserBlocked } from '#/server/moderation'
 import { getProfile, type Profile } from '#/server/profile'
 
 export const Route = createFileRoute('/u/$id')({
@@ -93,13 +96,21 @@ function ProfileView({ profile }: { profile: Profile }) {
         )}
 
         {user && !profile.isMe && (
-          <div className="mt-4">
-            <OpenChatButton
-              target={{ kind: 'people', userIds: [profile.id] }}
-              label={t('chat.message')}
-              className="btn btn-primary"
-            />
-          </div>
+          <>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {!profile.blockedByMe && (
+                <OpenChatButton
+                  target={{ kind: 'people', userIds: [profile.id] }}
+                  label={t('chat.message')}
+                  className="btn btn-primary"
+                />
+              )}
+              <BlockButton userId={profile.id} blocked={profile.blockedByMe} />
+            </div>
+            {profile.blockedByMe && (
+              <p className="mt-2 max-w-[45ch] text-sm text-ink-soft">{t('block.note')}</p>
+            )}
+          </>
         )}
 
         {socials.length > 0 && (
@@ -154,6 +165,37 @@ function ProfileView({ profile }: { profile: Profile }) {
           </ul>
         )}
       </section>
+      {user && !profile.isMe && (
+        <div className="mt-6 px-4">
+          <ReportButton targetType="user" targetId={profile.id} label={t('report.user')} />
+        </div>
+      )}
     </div>
+  )
+}
+
+/** Blocks or unblocks this person. Blocking is undone with the same button, so it needs no confirmation. */
+function BlockButton({ userId, blocked }: { userId: string; blocked: boolean }) {
+  const { t } = useI18n()
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      aria-pressed={blocked}
+      className="btn btn-quiet"
+      onClick={async () => {
+        setBusy(true)
+        try {
+          await setUserBlocked({ data: { userId, blocked: !blocked } })
+          await router.invalidate()
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      {busy ? t('reg.working') : blocked ? t('block.undo') : t('block.do')}
+    </button>
   )
 }

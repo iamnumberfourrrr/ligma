@@ -16,5 +16,8 @@ GOOGLE_CLIENT_SECRET=
 TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
 
+# Optional: emails of the accounts that may review reports at /admin, comma-separated.
+ADMIN_EMAILS=
+
 # Optional locally: without it, sign-in codes are printed to the dev server log.
 RESEND_API_KEY=

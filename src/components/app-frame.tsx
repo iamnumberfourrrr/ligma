@@ -132,6 +132,11 @@ function AccountControl({ user }: { user: SessionUser | null }) {
         <Link to="/u/$id" params={{ id: user.id }} className="btn btn-quiet mt-4 w-full">
           {t('account.profile')}
         </Link>
+        {user.isAdmin && (
+          <Link to="/admin" className="btn btn-quiet mt-2 w-full">
+            {t('admin.title')}
+          </Link>
+        )}
         <button
           type="button"
           className="btn btn-quiet mt-2 w-full"

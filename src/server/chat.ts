@@ -6,6 +6,7 @@ import { currentUser, requireUser } from './auth.server'
 import { conversationFor, inClub, inEvent, sharedConversation } from './chat.server'
 import { upcoming } from './event-queries.server'
 import { enforceLimit } from './limits.server'
+import { blockedAmong, blockedWith } from './moderation.server'
 
 const { conversation, conversationMember, message, user, event, registration, club, clubMember } =
   schema
@@ -105,7 +106,7 @@ export const listChats = createServerFn({ method: 'GET' }).handler(
         .innerJoin(club, eq(club.id, clubMember.clubId))
         .leftJoin(conversation, eq(conversation.clubId, club.id))
         .leftJoin(conversationMember, mine)
-        .where(eq(clubMember.userId, me.id))
+        .where(and(eq(clubMember.userId, me.id), sql`${club.removedAt} is null`))
         .orderBy(asc(club.name))
         .limit(50),
     ])
@@ -208,6 +209,8 @@ export const openChat = createServerFn({ method: 'POST' })
     await enforceLimit(me, 'openChat')
     const people = await db.select({ id: user.id }).from(user).where(inArray(user.id, ids))
     if (people.length !== ids.length) throw new Error('UNKNOWN_PEOPLE')
+    // A block in either direction: these two do not start chats with each other.
+    if ((await blockedAmong(db, me.id, ids)).size > 0) throw new Error('BLOCKED')
 
     const [only] = ids
     if (ids.length === 1 && only) {
@@ -379,6 +382,12 @@ export const sendMessage = createServerFn({ method: 'POST' })
     const me = await requireUser()
     const row = await conversationFor(me.id, data.id)
     if (!row) throw new Error('NO_ACCESS')
+    if (row.kind === 'direct' && row.directKey) {
+      const other = row.directKey.split(':').find((id) => id !== me.id)
+      if (other && (await blockedAmong(getDb(), me.id, [other])).size > 0) {
+        throw new Error('BLOCKED')
+      }
+    }
     await enforceLimit(me, 'message')
     await enforceLimit(me, 'messageDaily')
     const db = getDb()
@@ -473,7 +482,11 @@ export const suggestPeople = createServerFn({ method: 'GET' })
       )
       .limit(200)
     const fromEvents = new Set(ranked)
-    const ids = [...ranked, ...clubmates.map((c) => c.userId).filter((id) => !fromEvents.has(id))]
+    const blocked = await blockedWith(db, me.id)
+    const ids = [
+      ...ranked,
+      ...clubmates.map((c) => c.userId).filter((id) => !fromEvents.has(id)),
+    ].filter((id) => !blocked.has(id))
     if (ids.length === 0) return []
 
     // D1 allows 100 bound values per statement.

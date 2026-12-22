@@ -1,6 +1,8 @@
+import { env } from 'cloudflare:workers'
 import { getRequest } from '@tanstack/react-start/server'
 import { getAuth } from '#/lib/auth'
 import { NEW_ACCOUNT_MS } from '#/lib/limits'
+import { isAdminEmail } from '#/lib/moderation'
 
 export type SessionUser = {
   id: string
@@ -11,6 +13,10 @@ export type SessionUser = {
   profileComplete: boolean
   /** Signed up less than a day ago: tighter abuse limits apply. */
   isNew: boolean
+  /** May review reports and take content down (listed in ADMIN_EMAILS). */
+  isAdmin: boolean
+  /** A moderator suspended this account: it can read but not act. */
+  suspended: boolean
 }
 
 /** The signed-in user for this request, or null. */
@@ -25,6 +31,8 @@ export async function currentUser(): Promise<SessionUser | null> {
     image: user.image ?? null,
     profileComplete: Boolean(user.name && user.gender && user.dateOfBirth),
     isNew: Date.now() - new Date(user.createdAt).getTime() < NEW_ACCOUNT_MS,
+    isAdmin: isAdminEmail(user.email, env.ADMIN_EMAILS),
+    suspended: Boolean(user.suspendedAt),
   }
 }
 
@@ -40,5 +48,15 @@ export async function refreshSession(): Promise<void> {
 export async function requireUser(): Promise<SessionUser> {
   const user = await currentUser()
   if (!user) throw new Error('UNAUTHENTICATED')
+  // Every action goes through here, so this is where a suspension bites. The session
+  // cookie is trusted for five minutes, so it can lag a new suspension by that long.
+  if (user.suspended) throw new Error('SUSPENDED')
+  return user
+}
+
+/** Like requireUser, for moderators only. */
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireUser()
+  if (!user.isAdmin) throw new Error('FORBIDDEN')
   return user
 }
