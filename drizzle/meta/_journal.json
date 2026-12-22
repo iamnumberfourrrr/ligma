@@ -50,6 +50,13 @@
       "when": 1797923282560,
       "tag": "0006_fast_mockingbird",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797923614869,
+      "tag": "0007_silent_korvac",
+      "breakpoints": true
     }
   ]
 }

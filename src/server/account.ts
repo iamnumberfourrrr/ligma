@@ -1,7 +1,9 @@
 import { env } from 'cloudflare:workers'
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
+import { eq } from 'drizzle-orm'
 import { getDb } from '#/db'
+import { user } from '#/db/schema'
 import { getAuth } from '#/lib/auth'
 import { contactEmail } from '#/lib/legal'
 import { isMediaKey } from '#/lib/media'
@@ -34,5 +36,27 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
     await Promise.allSettled(
       result.mediaKeys.filter((key) => isMediaKey(key)).map((key) => env.MEDIA.delete(key)),
     )
+    return { ok: true }
+  })
+
+/** What the Account settings screen shows. */
+export const getAccountSettings = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<{ emailNotifications: boolean }> => {
+    const me = await requireUser()
+    const [row] = await getDb()
+      .select({ emailNotifications: user.emailNotifications })
+      .from(user)
+      .where(eq(user.id, me.id))
+      .limit(1)
+    return { emailNotifications: row?.emailNotifications ?? true }
+  },
+)
+
+/** Turns emails about events on or off. Sign-in codes are always sent. */
+export const setEmailNotifications = createServerFn({ method: 'POST' })
+  .validator((input: { enabled: boolean }) => ({ enabled: input.enabled === true }))
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    const me = await requireUser()
+    await getDb().update(user).set({ emailNotifications: data.enabled }).where(eq(user.id, me.id))
     return { ok: true }
   })

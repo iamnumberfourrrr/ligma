@@ -25,6 +25,7 @@ const TEXT: Record<NotificationItem['type'], MessageKey> = {
   event_updated: 'notif.eventUpdated',
   event_cancelled: 'notif.eventCancelled',
   event_removed: 'notif.eventRemoved',
+  event_reminder: 'notif.eventReminder',
 }
 
 /** Notifications a host receives open the guest list; the rest open the event. */

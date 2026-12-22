@@ -9,6 +9,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
   "observability": { "enabled": true },
+  // Reminders, notification emails and cleanup (see `scheduled` in src/server.ts).
+  "triggers": { "crons": ["*/5 * * * *"] },
   "upload_source_maps": true,
   "placement": { "mode": "smart" },
 

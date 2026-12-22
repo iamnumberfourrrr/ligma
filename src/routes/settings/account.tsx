@@ -2,18 +2,22 @@ import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-rout
 import { useState } from 'react'
 import { BackIcon } from '#/components/icons'
 import { useI18n } from '#/i18n'
-import { deleteMyAccount } from '#/server/account'
+import { deleteMyAccount, getAccountSettings, setEmailNotifications } from '#/server/account'
 
 export const Route = createFileRoute('/settings/account')({
   beforeLoad: ({ context }) => {
     if (!context.user) throw redirect({ to: '/signin', search: { redirect: '/settings/account' } })
     return { user: context.user }
   },
+  loader: () => getAccountSettings(),
   component: AccountSettings,
 })
 
 function AccountSettings() {
   const { user } = Route.useRouteContext()
+  const settings = Route.useLoaderData()
+  const [emails, setEmails] = useState(settings.emailNotifications)
+  const [emailsFailed, setEmailsFailed] = useState(false)
   const { t } = useI18n()
   const router = useRouter()
   const [confirming, setConfirming] = useState(false)
@@ -51,6 +55,37 @@ function AccountSettings() {
         <p className="mt-2 text-ink-soft [overflow-wrap:anywhere]">{user.email}</p>
 
         <section className="mt-8">
+          <h2 className="font-serif text-xl font-bold">{t('account.emailsTitle')}</h2>
+          <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={emails}
+              onChange={async (e) => {
+                const enabled = e.target.checked
+                setEmails(enabled)
+                setEmailsFailed(false)
+                try {
+                  await setEmailNotifications({ data: { enabled } })
+                } catch {
+                  setEmails(!enabled)
+                  setEmailsFailed(true)
+                }
+              }}
+              className="mt-1 size-5 shrink-0"
+            />
+            <span>
+              <span className="block font-bold">{t('account.emailsLabel')}</span>
+              <span className="block max-w-[50ch] text-sm text-ink-soft">
+                {t('account.emailsHint')}
+              </span>
+            </span>
+          </label>
+          <p role="alert" className="min-h-5 text-sm text-danger">
+            {emailsFailed ? t('account.emailsFailed') : ''}
+          </p>
+        </section>
+
+        <section className="mt-6">
           <h2 className="font-serif text-xl font-bold">{t('account.exportTitle')}</h2>
           <p className="mt-2 max-w-[55ch] text-ink-soft">{t('account.exportBody')}</p>
           <a href="/api/account/export" download className="btn btn-quiet mt-3">

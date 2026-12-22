@@ -37,6 +37,8 @@ export const user = sqliteTable('user', {
    * personal, so events they hosted and chats they were in keep a consistent history.
    */
   deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
+  /** Emails about events the person is part of. Sign-in codes are always sent. */
+  emailNotifications: integer('email_notifications', { mode: 'boolean' }).notNull().default(true),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
@@ -269,6 +271,8 @@ export const NOTIFICATION_TYPES = [
   'event_cancelled',
   /** To the host and every guest: a moderator took the event down. */
   'event_removed',
+  /** To a confirmed guest, a day before the event starts. */
+  'event_reminder',
 ] as const
 
 export const notification = sqliteTable(
@@ -285,9 +289,20 @@ export const notification = sqliteTable(
     /** The person whose action caused it; null for system notifications. */
     actorId: text('actor_id').references(() => user.id, { onDelete: 'cascade' }),
     readAt: integer('read_at', { mode: 'timestamp_ms' }),
+    /**
+     * When the email for this notification was sent, or decided against. Null means it
+     * is still waiting for the scheduled job (src/server/jobs.server.ts), which makes
+     * this table the email outbox: a notification is written with the change that
+     * caused it, and the email follows even if the first send fails.
+     */
+    emailedAt: integer('emailed_at', { mode: 'timestamp_ms' }),
+    emailAttempts: integer('email_attempts').notNull().default(0),
     createdAt: createdAt(),
   },
-  (t) => [index('notification_user_idx').on(t.userId, t.createdAt)],
+  (t) => [
+    index('notification_user_idx').on(t.userId, t.createdAt),
+    index('notification_email_idx').on(t.emailedAt, t.createdAt),
+  ],
 )
 
 // ---------------------------------------------------------------------------
