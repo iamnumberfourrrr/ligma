@@ -5,6 +5,7 @@ import type { RegistrationStatus } from '#/lib/events'
 import { requireUser } from './auth.server'
 import { confirmedCount } from './event-queries.server'
 import { notify } from './notify.server'
+import { confirmWaitingGuest, reserveSeat } from './registration.server'
 
 const { event, registration, user } = schema
 
@@ -23,6 +24,7 @@ export type ManagedEvent = {
   capacity: number | null
   taken: number
   ended: boolean
+  cancelled: boolean
   guests: ManagedGuest[]
 }
 
@@ -35,6 +37,7 @@ async function hostedEvent(where: { id: string } | { slug: string }) {
       slug: event.slug,
       title: event.title,
       hostId: event.hostId,
+      status: event.status,
       capacity: event.capacity,
       startsAt: event.startsAt,
       endsAt: event.endsAt,
@@ -48,9 +51,6 @@ async function hostedEvent(where: { id: string } | { slug: string }) {
   const ended = (row.endsAt ?? row.startsAt).getTime() < Date.now()
   return { me, target: { ...row, ended } }
 }
-
-const isFull = (target: { capacity: number | null; taken: number }) =>
-  target.capacity !== null && target.taken >= target.capacity
 
 /** The host's view of an event: every guest with their status. Null for non-hosts. */
 export const getManagedEvent = createServerFn({ method: 'GET' })
@@ -81,6 +81,7 @@ export const getManagedEvent = createServerFn({ method: 'GET' })
       capacity: target.capacity,
       taken: target.taken,
       ended: target.ended,
+      cancelled: target.status === 'cancelled',
       guests: rows.filter((row): row is ManagedGuest => row.status !== 'cancelled'),
     }
   })
@@ -102,6 +103,7 @@ export const setGuestStatus = createServerFn({ method: 'POST' })
   })
   .handler(async ({ data }): Promise<{ ok: true } | { ok: false; reason: 'full' }> => {
     const { me, target } = await hostedEvent({ id: data.eventId })
+    if (target.status === 'cancelled') throw new Error('EVENT_CANCELLED')
     const db = getDb()
     const [current] = await db
       .select({ status: registration.status })
@@ -110,12 +112,23 @@ export const setGuestStatus = createServerFn({ method: 'POST' })
       .limit(1)
     if (!current || current.status === 'cancelled') throw new Error('GUEST_NOT_FOUND')
     if (current.status === data.status) return { ok: true }
-    if (data.status === 'confirmed' && isFull(target)) return { ok: false, reason: 'full' }
-
-    await db
-      .update(registration)
-      .set({ status: data.status, noShow: false })
-      .where(and(eq(registration.eventId, target.id), eq(registration.userId, data.userId)))
+    if (data.status === 'confirmed') {
+      // The seat check and the update are one statement, so confirming two guests at
+      // once cannot overfill the event.
+      const confirmed = await confirmWaitingGuest(db, { eventId: target.id, userId: data.userId })
+      if (!confirmed) return { ok: false, reason: 'full' }
+    } else {
+      await db
+        .update(registration)
+        .set({ status: 'waitlisted', noShow: false })
+        .where(
+          and(
+            eq(registration.eventId, target.id),
+            eq(registration.userId, data.userId),
+            ne(registration.status, 'cancelled'),
+          ),
+        )
+    }
     await notify({
       userId: data.userId,
       type: data.status === 'confirmed' ? 'registration_confirmed' : 'registration_waitlisted',
@@ -142,6 +155,7 @@ export const reserveSlot = createServerFn({ method: 'POST' })
     > => {
       const { me, target } = await hostedEvent({ id: data.eventId })
       if (target.ended) throw new Error('EVENT_ENDED')
+      if (target.status === 'cancelled') throw new Error('EVENT_CANCELLED')
       const db = getDb()
       const [guest] = await db
         .select({ id: user.id, name: user.name })
@@ -157,15 +171,8 @@ export const reserveSlot = createServerFn({ method: 'POST' })
         .where(and(eq(registration.eventId, target.id), eq(registration.userId, guest.id)))
         .limit(1)
       if (current?.status === 'confirmed') return { ok: false, reason: 'already' }
-      if (isFull(target)) return { ok: false, reason: 'full' }
-
-      await db
-        .insert(registration)
-        .values({ eventId: target.id, userId: guest.id, status: 'confirmed' })
-        .onConflictDoUpdate({
-          target: [registration.eventId, registration.userId],
-          set: { status: 'confirmed', noShow: false },
-        })
+      const reserved = await reserveSeat(db, { eventId: target.id, userId: guest.id })
+      if (!reserved) return { ok: false, reason: 'full' }
       await notify({ userId: guest.id, type: 'slot_reserved', eventId: target.id, actorId: me.id })
       return { ok: true, name: guest.name }
     },

@@ -28,6 +28,7 @@ import { Route as UIdRouteImport } from './routes/u/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiMediaSplatRouteImport } from './routes/api/media/$'
 import { Route as CSlugEditRouteImport } from './routes/c/$slug_.edit'
+import { Route as ESlugEditRouteImport } from './routes/e/$slug_.edit'
 import { Route as ESlugManageRouteImport } from './routes/e/$slug_.manage'
 
 const IndexRoute = IndexRouteImport.update({
@@ -125,6 +126,11 @@ const CSlugEditRoute = CSlugEditRouteImport.update({
   path: '/c/$slug/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ESlugEditRoute = ESlugEditRouteImport.update({
+  id: '/e/$slug_/edit',
+  path: '/e/$slug/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ESlugManageRoute = ESlugManageRouteImport.update({
   id: '/e/$slug_/manage',
   path: '/e/$slug/manage',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/c/$slug/edit': typeof CSlugEditRoute
+  '/e/$slug/edit': typeof ESlugEditRoute
   '/e/$slug/manage': typeof ESlugManageRoute
 }
 export interface FileRoutesByTo {
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/c/$slug/edit': typeof CSlugEditRoute
+  '/e/$slug/edit': typeof ESlugEditRoute
   '/e/$slug/manage': typeof ESlugManageRoute
 }
 export interface FileRoutesById {
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/c/$slug_/edit': typeof CSlugEditRoute
+  '/e/$slug_/edit': typeof ESlugEditRoute
   '/e/$slug_/manage': typeof ESlugManageRoute
 }
 export interface FileRouteTypes {
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/media/$'
     | '/c/$slug/edit'
+    | '/e/$slug/edit'
     | '/e/$slug/manage'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/media/$'
     | '/c/$slug/edit'
+    | '/e/$slug/edit'
     | '/e/$slug/manage'
   id:
     | '__root__'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/media/$'
     | '/c/$slug_/edit'
+    | '/e/$slug_/edit'
     | '/e/$slug_/manage'
   fileRoutesById: FileRoutesById
 }
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMediaSplatRoute: typeof ApiMediaSplatRoute
   CSlugEditRoute: typeof CSlugEditRoute
+  ESlugEditRoute: typeof ESlugEditRoute
   ESlugManageRoute: typeof ESlugManageRoute
 }
 
@@ -425,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CSlugEditRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/e/$slug_/edit': {
+      id: '/e/$slug_/edit'
+      path: '/e/$slug/edit'
+      fullPath: '/e/$slug/edit'
+      preLoaderRoute: typeof ESlugEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/e/$slug_/manage': {
       id: '/e/$slug_/manage'
       path: '/e/$slug/manage'
@@ -455,6 +475,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMediaSplatRoute: ApiMediaSplatRoute,
   CSlugEditRoute: CSlugEditRoute,
+  ESlugEditRoute: ESlugEditRoute,
   ESlugManageRoute: ESlugManageRoute,
 }
 export const routeTree = rootRouteImport

@@ -251,6 +251,10 @@ export const NOTIFICATION_TYPES = [
   'registration_waitlisted',
   /** To a guest: the host reserved a place for them (HST-01). */
   'slot_reserved',
+  /** To every guest: the host changed the time or the place. */
+  'event_updated',
+  /** To every guest: the host cancelled the event. */
+  'event_cancelled',
 ] as const
 
 export const notification = sqliteTable(

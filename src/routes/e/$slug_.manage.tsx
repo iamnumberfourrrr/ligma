@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '#/components/avatar'
 import { BackIcon } from '#/components/icons'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
+import { cancelEvent } from '#/server/events'
 import {
   getManagedEvent,
   type ManagedEvent,
@@ -46,6 +47,8 @@ function ManageView({ event }: { event: ManagedEvent }) {
   const pending = event.guests.filter((g) => g.status === 'pending')
   const confirmed = event.guests.filter((g) => g.status === 'confirmed')
   const waitlisted = event.guests.filter((g) => g.status === 'waitlisted')
+  /** Guests can still be moved around: the event has not ended and is not cancelled. */
+  const open = !event.ended && !event.cancelled
 
   async function act(guestId: string, action: () => Promise<{ ok: boolean; reason?: string }>) {
     setBusyId(guestId)
@@ -85,13 +88,17 @@ function ManageView({ event }: { event: ManagedEvent }) {
           {event.capacity === null
             ? t('attendees.confirmedCount', { n: event.taken })
             : t('attendees.confirmedOf', { n: event.taken, total: event.capacity })}
-          {event.ended && <span className="text-ink-soft"> · {t('event.ended')}</span>}
+          {event.cancelled ? (
+            <span className="text-ink-soft"> · {t('event.cancelled')}</span>
+          ) : (
+            event.ended && <span className="text-ink-soft"> · {t('event.ended')}</span>
+          )}
         </p>
         <p role="alert" className="mt-1 text-sm font-medium text-danger">
           {notice ? t(notice) : ''}
         </p>
 
-        {!event.ended && <ReserveForm event={event} />}
+        {open && <ReserveForm event={event} />}
 
         {event.guests.length === 0 && <p className="mt-6 text-ink-soft">{t('manage.empty')}</p>}
 
@@ -99,14 +106,16 @@ function ManageView({ event }: { event: ManagedEvent }) {
           <GuestSection title={t('manage.requests', { n: pending.length })}>
             {pending.map((guest) => (
               <GuestRow key={guest.id} guest={guest}>
-                <button
-                  type="button"
-                  disabled={busyId !== null}
-                  className="btn btn-primary min-h-11 px-3 py-2 text-sm"
-                  onClick={() => setStatus(guest, 'confirmed')}
-                >
-                  {busyId === guest.id ? t('reg.working') : t('manage.approve')}
-                </button>
+                {open && (
+                  <button
+                    type="button"
+                    disabled={busyId !== null}
+                    className="btn btn-primary min-h-11 px-3 py-2 text-sm"
+                    onClick={() => setStatus(guest, 'confirmed')}
+                  >
+                    {busyId === guest.id ? t('reg.working') : t('manage.approve')}
+                  </button>
+                )}
               </GuestRow>
             ))}
           </GuestSection>
@@ -119,7 +128,7 @@ function ManageView({ event }: { event: ManagedEvent }) {
           >
             {confirmed.map((guest) => (
               <GuestRow key={guest.id} guest={guest}>
-                {event.ended ? (
+                {event.cancelled ? null : event.ended ? (
                   <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
                     <input
                       type="checkbox"
@@ -159,7 +168,7 @@ function ManageView({ event }: { event: ManagedEvent }) {
           <GuestSection title={t('manage.waitlist', { n: waitlisted.length })}>
             {waitlisted.map((guest) => (
               <GuestRow key={guest.id} guest={guest}>
-                {!event.ended && (
+                {open && (
                   <button
                     type="button"
                     disabled={busyId !== null}
@@ -173,8 +182,78 @@ function ManageView({ event }: { event: ManagedEvent }) {
             ))}
           </GuestSection>
         )}
+
+        {open && <EventActions event={event} />}
       </main>
     </div>
+  )
+}
+
+/** Edit and cancel, below the guest list so they are never hit by accident. */
+function EventActions({ event }: { event: ManagedEvent }) {
+  const { t } = useI18n()
+  const router = useRouter()
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const keep = useRef<HTMLButtonElement>(null)
+
+  // The safe choice takes focus when the question appears.
+  useEffect(() => {
+    if (confirming) keep.current?.focus()
+  }, [confirming])
+
+  async function cancel() {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await cancelEvent({ data: { eventId: event.id } })
+      await router.invalidate()
+      await router.navigate({ to: '/e/$slug', params: { slug: event.slug } })
+    } catch {
+      setFailed(true)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="mt-10 border-t border-line pt-6">
+      <h2 className="font-serif text-xl font-bold">{t('manage.event')}</h2>
+      {confirming ? (
+        <div className="mt-3 rounded-lg border border-line bg-surface p-4">
+          <p className="font-bold text-pretty">
+            {t('manage.cancelConfirm', { event: event.title })}
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">{t('manage.cancelConsequence')}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              ref={keep}
+              type="button"
+              disabled={busy}
+              className="btn btn-quiet"
+              onClick={() => setConfirming(false)}
+            >
+              {t('manage.cancelNo')}
+            </button>
+            <button type="button" disabled={busy} className="btn btn-danger" onClick={cancel}>
+              {busy ? t('manage.cancelling') : t('manage.cancelYes')}
+            </button>
+          </div>
+          <p role="alert" className="mt-1.5 text-sm font-medium text-danger">
+            {failed ? t('manage.cancelFailed') : ''}
+          </p>
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link to="/e/$slug/edit" params={{ slug: event.slug }} className="btn btn-quiet">
+            {t('manage.edit')}
+          </Link>
+          <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)}>
+            {t('manage.cancel')}
+          </button>
+        </div>
+      )}
+    </section>
   )
 }
 

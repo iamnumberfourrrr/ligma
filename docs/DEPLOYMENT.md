@@ -1,6 +1,8 @@
 # Deploying Ligma to Cloudflare
 
-> **Automated:** `scripts/deploy-wizard.sh` walks through steps 2–14 below interactively (opens each dashboard, sets secrets, deploys, smoke-tests). Run it from anywhere with `bash scripts/deploy-wizard.sh`.
+> **Shortest path:** [Deploying from GitHub](#deploying-from-github) sets up a new Cloudflare account and deploys with one button, with no commands to run. The numbered steps below are the manual path and explain what that automation does.
+>
+> **Interactive:** `scripts/deploy-wizard.sh` walks through steps 2–14 below interactively (opens each dashboard, sets secrets, deploys, smoke-tests). Run it from anywhere with `bash scripts/deploy-wizard.sh`.
 
 A step-by-step guide to putting the app live on Cloudflare Workers, from an empty Cloudflare account to a working site on your own domain. Every command is meant to be copied and run from the repository root.
 
@@ -361,42 +363,47 @@ bun run deploy
 
 **Run migrations before deploying** new code, so the new code never meets an old database. Write migrations so the _previous_ version of the code still works with the new schema (add columns and tables; do not rename or drop them in the same release). That keeps rollback (step 15) safe.
 
-### Deploying from GitHub Actions
+### Deploying from GitHub
 
-Optional, once manual deploys work. Deploying on every push to `main`:
+This is the recommended way to deploy, and the only one that needs no laptop. `.github/workflows/deploy.yml` runs `scripts/cf-deploy.ts`, which builds the app, creates the database and image bucket if they do not exist yet, applies migrations, sends secrets and deploys. It works for a brand-new Cloudflare account as well as for every later release, so steps 2 to 9 above are not needed on this path.
 
-1. Cloudflare dashboard > **My Profile** > **API Tokens** > **Create Token** > template **Edit Cloudflare Workers**. Add the permission **Account > D1 > Edit** so it can run migrations. Copy the token.
-2. Find your account ID in `bunx wrangler whoami`.
-3. GitHub repo > **Settings** > **Secrets and variables** > **Actions** > add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-4. Add `.github/workflows/deploy.yml`:
+There are two targets, each a GitHub **environment** with its own Cloudflare credentials. They can be different Cloudflare accounts, for example the developer's for staging and the client's for production.
 
-   ```yaml
-   name: Deploy
+| Target       | Worker             | Database           | Bucket                   | Deployed                                                  |
+| ------------ | ------------------ | ------------------ | ------------------------ | --------------------------------------------------------- |
+| `staging`    | `tidepool-staging` | `tidepool-staging` | `tidepool-staging-media` | On every merge to `main`                                  |
+| `production` | `tidepool`         | `tidepool`         | `tidepool-media`         | By hand: **Actions > Deploy > Run workflow > production** |
 
-   on:
-     push:
-       branches: [main]
+One-time setup per target:
 
-   concurrency: deploy-production
+1. **Create an account API token** in the Cloudflare account that will host it: profile icon > **Settings** > **Access management** > **Account API tokens** > **Create token**. Under **Permission policies** choose **Edit Cloudflare Workers**, then add **Account > D1 > Edit**. Scope it to that one account. Copy the token; it is shown once. An account token belongs to the account, not to a person, so deploys keep working when people come and go.
+2. **Switch R2 on** once: open **R2 Object Storage** in the dashboard and accept the prompt. The deploy cannot create a bucket before that.
+3. **Create the GitHub environment:** repo > **Settings** > **Environments** > **New environment**, named exactly `staging` or `production`. For `production`, add **Required reviewers** so a deploy waits for approval.
+4. **Add its values** on the environment page:
 
-   jobs:
-     deploy:
-       runs-on: ubuntu-latest
-       env:
-         CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-         CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-       steps:
-         - uses: actions/checkout@v4
-         - uses: oven-sh/setup-bun@v2
-           with:
-             bun-version: 1.4.4
-         - run: bun install --frozen-lockfile
-         - run: bun run lint && bun run typecheck && bun run test
-         - run: bunx wrangler d1 migrations apply tidepool --remote
-         - run: bun run deploy
-   ```
+   | Kind     | Name                    | Value                                                                                 |
+   | -------- | ----------------------- | ------------------------------------------------------------------------------------- |
+   | Secret   | `CLOUDFLARE_API_TOKEN`  | The token from step 1                                                                 |
+   | Variable | `CLOUDFLARE_ACCOUNT_ID` | The account ID (dashboard > account home > **Account ID**, or `bunx wrangler whoami`) |
+   | Variable | `APP_URL`               | The public address, e.g. `https://ligma.vn`. See below for a first deploy.            |
+   | Variable | `EMAIL_FROM`            | e.g. `Ligma <hello@ligma.vn>`, on a domain verified in Resend (step 10)               |
+   | Secret   | `RESEND_API_KEY`        | From Resend. Without it nobody receives a sign-in code.                               |
+   | Variable | `GOOGLE_CLIENT_ID`      | Optional, for Google sign-in (step 11)                                                |
+   | Secret   | `GOOGLE_CLIENT_SECRET`  | Optional, for Google sign-in                                                          |
+   | Secret   | `BETTER_AUTH_SECRET`    | Optional. Left out, one is generated on the first deploy and kept.                    |
+   | Variable | `D1_LOCATION`           | Optional. Where a new database is placed; default `apac`.                             |
 
-In CI, wrangler does not ask before applying migrations. Secrets stay in Cloudflare; the workflow never needs them.
+5. **Run it:** **Actions > Deploy > Run workflow**, pick the target.
+
+`APP_URL` decides the address. A domain that is on the same Cloudflare account is attached to the Worker automatically. To try the app before the domain is ready, set `APP_URL` to the `https://tidepool.<subdomain>.workers.dev` address (the first deploy prints it), then change it to the real domain later and deploy again.
+
+The same script runs from a laptop with the same variables exported, or after `bunx wrangler login`:
+
+```sh
+APP_URL=https://ligma.vn EMAIL_FROM='Ligma <hello@ligma.vn>' bun run deploy:production
+```
+
+Nothing in the repository names a Cloudflare account or a database ID; the script looks the database up by name in whichever account the token belongs to. Moving to another account means creating a token there and changing the values in step 4. The data itself does not move: export the old database with `bunx wrangler d1 export` and copy the bucket if you need to carry it over.
 
 ## 15. Rollback
 

@@ -29,6 +29,47 @@
   "vars": {
     "BETTER_AUTH_URL": "http://localhost:3000",
     "EMAIL_FROM": "Ligma <hello@example.com>"
+  },
+
+  // Deployed environments. `bun run deploy:staging` and `bun run deploy:production`
+  // (scripts/cf-deploy.ts) build with CLOUDFLARE_ENV set, look the D1 database up by
+  // name in whichever Cloudflare account the API token belongs to, and fill in
+  // database_id, BETTER_AUTH_URL, EMAIL_FROM and the custom domain at deploy time.
+  // Nothing here names an account, so the same commit deploys to any account.
+  // Bindings and vars are not inherited from the top level, so each environment repeats them.
+  "env": {
+    "staging": {
+      "name": "tidepool-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tidepool-staging",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "drizzle"
+        }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "tidepool-staging-media" }],
+      "vars": {
+        "BETTER_AUTH_URL": "http://localhost:3000",
+        "EMAIL_FROM": "Ligma <hello@example.com>"
+      }
+    },
+    "production": {
+      "name": "tidepool",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tidepool",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "drizzle"
+        }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "tidepool-media" }],
+      "vars": {
+        "BETTER_AUTH_URL": "http://localhost:3000",
+        "EMAIL_FROM": "Ligma <hello@example.com>"
+      }
+    }
   }
 
   // Reminders and waitlist promotion will use Cloudflare Queues and Cron Triggers.

@@ -37,6 +37,7 @@ Without `RESEND_API_KEY`, sign-in links are printed to the dev server log.
 | `bun run dev`                                    | Vite dev server running inside workerd, with local D1 and R2 |
 | `bun run build`                                  | Production build                                             |
 | `bun run deploy`                                 | Build and `wrangler deploy`                                  |
+| `bun run deploy:staging` / `deploy:production`   | Create what is missing, migrate and deploy one environment   |
 | `bun run typecheck` / `lint` / `format` / `test` | Checks                                                       |
 | `bun run db:generate`                            | Generate a SQL migration from `src/db/schema.ts`             |
 | `bun run db:migrate:local` / `db:migrate:remote` | Apply migrations to D1                                       |
@@ -44,7 +45,7 @@ Without `RESEND_API_KEY`, sign-in links are printed to the dev server log.
 
 ## Deploying
 
-The app runs on Cloudflare Workers with D1 and R2. Follow the step-by-step guide in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Cloudflare setup, database and bucket, secrets, migrations, custom domain, Resend email, smoke test, rollback and common errors.
+The app runs on Cloudflare Workers with D1 and R2. A merge to `main` deploys staging, and production is deployed from the Actions tab; each is a GitHub environment holding the credentials of the Cloudflare account it goes to. Follow the step-by-step guide in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Cloudflare setup, database and bucket, secrets, migrations, custom domain, Resend email, smoke test, rollback and common errors.
 
 ## Layout
 

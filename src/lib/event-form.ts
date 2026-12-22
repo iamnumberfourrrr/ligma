@@ -24,6 +24,7 @@ export type EventFormInput = {
 
 export type EventFormField = 'title' | 'startsAt' | 'endsAt' | 'price' | 'capacity'
 export type EventFormError =
+  | 'belowConfirmed'
   | 'required'
   | 'tooLong'
   | 'invalidTime'
@@ -75,11 +76,60 @@ function wholeNumber(value: string): number | null {
   return Number(digits)
 }
 
-/** Validates the form the same way in the browser and on the server. */
+/** A date as a `datetime-local` value ("2026-12-20T18:00") in the given time zone. */
+export function toLocalInput(date: Date, timeZone: string = EVENT_TIMEZONE): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date)
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`
+}
+
+/** The form values of a saved event, for the edit screen. */
+export function eventToFormInput(event: EventDraft): EventFormInput {
+  return {
+    title: event.title,
+    startsAt: toLocalInput(event.startsAt, event.timezone),
+    endsAt: event.endsAt ? toLocalInput(event.endsAt, event.timezone) : '',
+    locationName: event.locationName ?? '',
+    locationAddress: event.locationAddress ?? '',
+    description: event.description ?? '',
+    requiresApproval: event.requiresApproval,
+    price: event.priceVnd > 0 ? String(event.priceVnd) : '',
+    capacity: event.capacity === null ? '' : String(event.capacity),
+    visibility: event.visibility,
+    coverImageKey: event.coverImageKey,
+    bankQrKey: event.bankQrKey,
+    clubId: event.clubId,
+  }
+}
+
+/** True when guests need telling: the time or the place is different. */
+export function scheduleChanged(before: EventDraft, after: EventDraft): boolean {
+  return (
+    before.startsAt.getTime() !== after.startsAt.getTime() ||
+    (before.endsAt?.getTime() ?? null) !== (after.endsAt?.getTime() ?? null) ||
+    before.locationName !== after.locationName ||
+    before.locationAddress !== after.locationAddress
+  )
+}
+
+/**
+ * Validates the form the same way in the browser and on the server. When editing, pass
+ * the saved start as `keepStart`: an event that has already begun can be saved without
+ * moving its start, but a new start still has to be in the future.
+ */
 export function parseEventForm(
   input: EventFormInput,
   now: Date = new Date(),
   timeZone: string = EVENT_TIMEZONE,
+  options: { keepStart?: Date } = {},
 ): { ok: true; value: EventDraft } | { ok: false; errors: EventFormErrors } {
   const errors: EventFormErrors = {}
 
@@ -92,7 +142,12 @@ export function parseEventForm(
   const startsAt = localTime(input.startsAt, timeZone)
   if (!input.startsAt) errors.startsAt = 'required'
   else if (!startsAt) errors.startsAt = 'invalidTime'
-  else if (startsAt.getTime() < now.getTime()) errors.startsAt = 'inPast'
+  else if (
+    startsAt.getTime() < now.getTime() &&
+    startsAt.getTime() !== options.keepStart?.getTime()
+  ) {
+    errors.startsAt = 'inPast'
+  }
 
   let endsAt: Date | null = null
   if (input.endsAt) {
