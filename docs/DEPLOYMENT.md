@@ -390,8 +390,10 @@ One-time setup per target:
    | Secret   | `RESEND_API_KEY`        | From Resend. Without it nobody receives a sign-in code.                               |
    | Variable | `GOOGLE_CLIENT_ID`      | Optional, for Google sign-in (step 11)                                                |
    | Secret   | `GOOGLE_CLIENT_SECRET`  | Optional, for Google sign-in                                                          |
-   | Secret   | `BETTER_AUTH_SECRET`    | Optional. Left out, one is generated on the first deploy and kept.                    |
-   | Variable | `D1_LOCATION`           | Optional. Where a new database is placed; default `apac`.                             |
+| Variable | `TURNSTILE_SITE_KEY` | Optional bot check on sign-in: the site key of a Cloudflare Turnstile widget for this domain |
+| Secret | `TURNSTILE_SECRET_KEY` | Optional, the widget's secret key. The check is on only when both are set |
+| Secret | `BETTER_AUTH_SECRET` | Optional. Left out, one is generated on the first deploy and kept. |
+| Variable | `D1_LOCATION` | Optional. Where a new database is placed; default `apac`. |
 
 5. **Run it:** **Actions > Deploy > Run workflow**, pick the target.
 

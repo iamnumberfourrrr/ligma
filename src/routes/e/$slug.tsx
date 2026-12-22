@@ -278,6 +278,9 @@ function Attendees({ event }: { event: EventDetail }) {
   const { t } = useI18n()
   const confirmed = event.attendees.filter((a) => a.status === 'confirmed')
   const waiting = event.attendees.filter((a) => a.status !== 'confirmed')
+  // The counts come from the event, not the list: signed-out visitors get no list.
+  const waitingCount = event.pending + event.waitlisted
+  const nobody = event.taken + waitingCount === 0
   const waitingLabel: Record<Exclude<Attendee['status'], 'confirmed'>, MessageKey> = {
     pending: 'attendees.pending',
     waitlisted: 'attendees.waitlisted',
@@ -287,12 +290,23 @@ function Attendees({ event }: { event: EventDetail }) {
       <h2 className="font-serif text-xl font-bold">{t('attendees.title')}</h2>
       <p className="mt-1 text-ink-soft tabular-nums">
         {event.capacity === null
-          ? t('attendees.confirmedCount', { n: confirmed.length })
-          : t('attendees.confirmedOf', { n: confirmed.length, total: event.capacity })}
-        {waiting.length > 0 && ` · ${t('attendees.waitingCount', { n: waiting.length })}`}
+          ? t('attendees.confirmedCount', { n: event.taken })
+          : t('attendees.confirmedOf', { n: event.taken, total: event.capacity })}
+        {waitingCount > 0 && ` · ${t('attendees.waitingCount', { n: waitingCount })}`}
       </p>
-      {event.attendees.length === 0 ? (
+      {nobody ? (
         <p className="mt-2 text-ink-soft">{t('attendees.empty')}</p>
+      ) : event.attendeesHidden ? (
+        <p className="mt-2 max-w-[45ch] text-ink-soft">
+          <Link
+            to="/signin"
+            search={{ redirect: `/e/${event.slug}` }}
+            className="font-bold text-accent underline"
+          >
+            {t('attendees.signIn')}
+          </Link>{' '}
+          {t('attendees.signInWhy')}
+        </p>
       ) : (
         <>
           <ul className="mt-1 -mx-2">

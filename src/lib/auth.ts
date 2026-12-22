@@ -1,16 +1,25 @@
 import { env } from 'cloudflare:workers'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { emailOTP } from 'better-auth/plugins'
+import { APIError } from 'better-auth/api'
+import { captcha, emailOTP } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { getDb, schema } from '#/db'
+import { consume } from '#/server/rate-limit.server'
 import { sendEmail } from './email'
+import { OTP_PER_EMAIL } from './limits'
+
+/** The request that emails a sign-in code: the one a bot would call to spam inboxes. */
+const SEND_CODE_PATH = '/email-otp/send-verification-otp'
 
 function createAuth() {
   const google =
     env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
       ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
       : undefined
+
+  const turnstile =
+    env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SECRET_KEY : undefined
 
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
@@ -20,6 +29,22 @@ function createAuth() {
     // The session comes from a signed cookie for 5 minutes instead of a D1 lookup on every request.
     // Code that edits the user row must call refreshSession() so the cookie is not stale.
     session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
+    // Counted in D1: Workers run many short-lived isolates, so Better Auth's default
+    // in-memory counter would limit nothing. Sign-in code requests get the plugin's
+    // stricter rule (3 a minute per address).
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 100,
+      customStorage: {
+        consume: async (key, rule) => {
+          const result = await consume(getDb(), `auth:${key}`, rule)
+          return { allowed: result.allowed, retryAfter: result.allowed ? null : result.retryAfter }
+        },
+      },
+    },
+    // Cloudflare sets this header itself and drops any value the client sent.
+    advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
     user: {
       additionalFields: {
         gender: { type: 'string', required: false },
@@ -36,6 +61,14 @@ function createAuth() {
         otpLength: 6,
         expiresIn: 600,
         sendVerificationOTP: async ({ email, otp }) => {
+          // Per address as well as per IP, so many machines cannot flood one inbox.
+          const address = email.trim().toLowerCase()
+          const sent = await consume(getDb(), `otp:${address}`, OTP_PER_EMAIL)
+          if (!sent.allowed) {
+            throw new APIError('TOO_MANY_REQUESTS', {
+              message: 'Too many sign-in codes requested.',
+            })
+          }
           await sendEmail({
             to: email,
             subject: `${otp} là mã đăng nhập Ligma / is your Ligma sign-in code`,
@@ -43,6 +76,17 @@ function createAuth() {
           })
         },
       }),
+      // Optional Cloudflare Turnstile check before a sign-in code is emailed. Off until
+      // both keys are set; the sign-in screen shows the widget when it is on.
+      ...(turnstile
+        ? [
+            captcha({
+              provider: 'cloudflare-turnstile',
+              secretKey: turnstile,
+              endpoints: [SEND_CODE_PATH],
+            }),
+          ]
+        : []),
       // Must stay last: forwards Set-Cookie headers through TanStack Start.
       tanstackStartCookies(),
     ],

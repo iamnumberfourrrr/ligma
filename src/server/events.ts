@@ -13,6 +13,7 @@ import { currentUser, requireUser } from './auth.server'
 import { managesClub } from './club-queries.server'
 import { cancelEventRow, notifyGuests, updateEventRow } from './event-changes.server'
 import { confirmedCount, listColumns, upcoming } from './event-queries.server'
+import { enforceLimit } from './limits.server'
 import { notify } from './notify.server'
 import { insertRegistration } from './registration.server'
 
@@ -125,8 +126,15 @@ export type EventDetail = {
   host: { id: string; name: string; image: string | null; hostedCount: number }
   taken: number
   waitlisted: number
-  /** Everyone registered, confirmed first (EVP-05, EVP-09). */
+  /** Guests still waiting for the host's approval. */
+  pending: number
+  /**
+   * Everyone registered, confirmed first (EVP-05, EVP-09). Empty for signed-out
+   * visitors: an event page is public, and a guest's name and photo should not be
+   * readable by anyone (or any crawler) with the link. They still get the counts.
+   */
   attendees: Attendee[]
+  attendeesHidden: boolean
   /** The viewer's own registration, if any. */
   myStatus: RegistrationStatus | null
   viewerIsHost: boolean
@@ -146,6 +154,10 @@ export const getEvent = createServerFn({ method: 'GET' })
         waitlisted: sql<number>`(
           select count(*) from registration
           where registration.event_id = event.id and registration.status = 'waitlisted'
+        )`,
+        pending: sql<number>`(
+          select count(*) from registration
+          where registration.event_id = event.id and registration.status = 'pending'
         )`,
       })
       .from(event)
@@ -170,21 +182,27 @@ export const getEvent = createServerFn({ method: 'GET' })
             .where(and(eq(registration.eventId, row.event.id), eq(registration.userId, me.id)))
             .limit(1)
         : Promise.resolve([]),
-      db
-        .select({
-          id: user.id,
-          name: user.name,
-          image: user.image,
-          status: registration.status,
-        })
-        .from(registration)
-        .innerJoin(user, eq(user.id, registration.userId))
-        .where(and(eq(registration.eventId, row.event.id), ne(registration.status, 'cancelled')))
-        .orderBy(
-          sql`case ${registration.status} when 'confirmed' then 0 when 'pending' then 1 else 2 end`,
-          asc(registration.createdAt),
-        )
-        .limit(200),
+      me
+        ? db
+            .select({
+              id: user.id,
+              name: user.name,
+              image: user.image,
+              status: registration.status,
+            })
+            .from(registration)
+            .innerJoin(user, eq(user.id, registration.userId))
+            .where(
+              and(eq(registration.eventId, row.event.id), ne(registration.status, 'cancelled')),
+            )
+            .orderBy(
+              sql`case ${registration.status} when 'confirmed' then 0 when 'pending' then 1 else 2 end`,
+              asc(registration.createdAt),
+            )
+            .limit(200)
+        : Promise.resolve<
+            { id: string; name: string; image: string | null; status: RegistrationStatus }[]
+          >([]),
     ])
     const myStatus = mine[0]?.status ?? null
     const registered = myStatus !== null && myStatus !== 'cancelled'
@@ -214,6 +232,8 @@ export const getEvent = createServerFn({ method: 'GET' })
       },
       taken: row.taken,
       waitlisted: row.waitlisted,
+      pending: row.pending,
+      attendeesHidden: !me,
       attendees: attendees.filter((a): a is Attendee => a.status !== 'cancelled'),
       myStatus: myStatus === 'cancelled' ? null : myStatus,
       viewerIsHost,
@@ -240,6 +260,7 @@ export const registerForEvent = createServerFn({ method: 'POST' })
     if (!target || target.status !== 'published') throw new Error('EVENT_NOT_OPEN')
     if ((target.endsAt ?? target.startsAt).getTime() < Date.now()) throw new Error('EVENT_ENDED')
     if (target.hostId === me.id) throw new Error('HOST_CANNOT_REGISTER')
+    await enforceLimit(me, 'register')
 
     // Counting the seats and writing the row happen in one statement, so the last seat
     // cannot be given to two people who register at the same moment.
@@ -301,6 +322,7 @@ export const createEvent = createServerFn({ method: 'POST' })
     const me = await requireUser()
     if (!me.profileComplete) throw new Error('PROFILE_INCOMPLETE')
     if (data.clubId && !(await managesClub(me.id, data.clubId))) throw new Error('NOT_MANAGER')
+    await enforceLimit(me, 'createEvent')
     // The random tail keeps slugs unique without a lookup and hard to guess for unlisted events.
     const tail = crypto.randomUUID().replace(/-/g, '').slice(0, 8)
     const slug = [slugify(data.title, 48), tail].filter(Boolean).join('-')

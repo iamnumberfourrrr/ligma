@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers'
 import { createServerFn } from '@tanstack/react-start'
 import { getCookie } from '@tanstack/react-start/server'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '#/i18n/messages'
@@ -17,4 +18,12 @@ export const getAppContext = createServerFn({ method: 'GET' }).handler(
     const user = await currentUser()
     return { locale: isLocale(cookie) ? cookie : DEFAULT_LOCALE, user }
   },
+)
+
+/** What the sign-in screen needs: the public Turnstile key when the bot check is on. */
+export const getSignInOptions = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<{ turnstileSiteKey: string | null }> => ({
+    turnstileSiteKey:
+      env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : null,
+  }),
 )

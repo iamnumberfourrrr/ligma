@@ -5,6 +5,7 @@ import { directKey, MAX_GROUP_SIZE, MAX_MESSAGE_LENGTH, rankByRecentSharedEvent 
 import { currentUser, requireUser } from './auth.server'
 import { conversationFor, inClub, inEvent, sharedConversation } from './chat.server'
 import { upcoming } from './event-queries.server'
+import { enforceLimit } from './limits.server'
 
 const { conversation, conversationMember, message, user, event, registration, club, clubMember } =
   schema
@@ -204,6 +205,7 @@ export const openChat = createServerFn({ method: 'POST' })
 
     const ids = data.userIds.filter((id) => id !== me.id)
     if (ids.length === 0) throw new Error('NO_PEOPLE')
+    await enforceLimit(me, 'openChat')
     const people = await db.select({ id: user.id }).from(user).where(inArray(user.id, ids))
     if (people.length !== ids.length) throw new Error('UNKNOWN_PEOPLE')
 
@@ -377,6 +379,8 @@ export const sendMessage = createServerFn({ method: 'POST' })
     const me = await requireUser()
     const row = await conversationFor(me.id, data.id)
     if (!row) throw new Error('NO_ACCESS')
+    await enforceLimit(me, 'message')
+    await enforceLimit(me, 'messageDaily')
     const db = getDb()
     const now = new Date()
     const [sent] = await db
@@ -398,7 +402,9 @@ export type ChatPerson = { id: string; name: string; image: string | null; share
 
 /**
  * People to start a chat with: those who shared an event with the user, most recent
- * event first (CHAT-04), then anyone whose name matches the search.
+ * event first (CHAT-04), then members of the user's clubs. The search only narrows this
+ * list. It never looks through every account, so a stranger cannot page through the
+ * names and photos of everyone who signed up.
  */
 export const suggestPeople = createServerFn({ method: 'GET' })
   .validator((input: { q?: string } | undefined) => ({
@@ -406,6 +412,7 @@ export const suggestPeople = createServerFn({ method: 'GET' })
   }))
   .handler(async ({ data }): Promise<ChatPerson[]> => {
     const me = await requireUser()
+    await enforceLimit(me, 'searchPeople')
     const db = getDb()
 
     // Events the user hosts or is registered for.
@@ -453,34 +460,40 @@ export const suggestPeople = createServerFn({ method: 'GET' })
     ]
     const ranked = rankByRecentSharedEvent(shared).slice(0, 40)
 
-    const pattern = `%${data.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-    const [known, found] = await Promise.all([
-      ranked.length === 0
-        ? Promise.resolve([])
-        : db
+    const clubmates = await db
+      .selectDistinct({ userId: clubMember.userId })
+      .from(clubMember)
+      .where(
+        and(
+          ne(clubMember.userId, me.id),
+          sql`${clubMember.clubId} in (
+            select club_id from club_member where user_id = ${me.id}
+          )`,
+        ),
+      )
+      .limit(200)
+    const fromEvents = new Set(ranked)
+    const ids = [...ranked, ...clubmates.map((c) => c.userId).filter((id) => !fromEvents.has(id))]
+    if (ids.length === 0) return []
+
+    // D1 allows 100 bound values per statement.
+    const rows = (
+      await Promise.all(
+        Array.from({ length: Math.ceil(ids.length / 90) }, (_, i) =>
+          db
             .select({ id: user.id, name: user.name, image: user.image })
             .from(user)
-            .where(inArray(user.id, ranked)),
-      data.q.length >= 2
-        ? db
-            .select({ id: user.id, name: user.name, image: user.image })
-            .from(user)
-            .where(and(ne(user.id, me.id), sql`${user.name} like ${pattern} escape '\\'`))
-            .orderBy(asc(user.name))
-            .limit(20)
-        : Promise.resolve([]),
-    ])
-    const byId = new Map(known.map((p) => [p.id, p]))
+            .where(inArray(user.id, ids.slice(i * 90, (i + 1) * 90))),
+        ),
+      )
+    ).flat()
+    const byId = new Map(rows.map((p) => [p.id, p]))
     const needle = data.q.toLowerCase()
-    const suggestions = ranked
+    return ids
       .flatMap((id) => {
         const person = byId.get(id)
-        return person ? [{ ...person, shared: true }] : []
+        return person ? [{ ...person, shared: fromEvents.has(id) }] : []
       })
       .filter((p) => !needle || p.name.toLowerCase().includes(needle))
-    const seen = new Set(suggestions.map((p) => p.id))
-    return [
-      ...suggestions,
-      ...found.filter((p) => !seen.has(p.id)).map((p) => ({ ...p, shared: false })),
-    ]
+      .slice(0, 60)
   })

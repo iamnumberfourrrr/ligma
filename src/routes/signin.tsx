@@ -1,10 +1,12 @@
 import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { BackIcon } from '#/components/icons'
+import { Turnstile, type TurnstileHandle } from '#/components/turnstile'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { authClient } from '#/lib/auth-client'
 import { safeRedirect } from '#/lib/profile'
+import { getSignInOptions } from '#/server/session'
 
 export const Route = createFileRoute('/signin')({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
@@ -14,13 +16,17 @@ export const Route = createFileRoute('/signin')({
   beforeLoad: ({ context, search }) => {
     if (context.user) throw redirect({ href: safeRedirect(search.redirect) })
   },
+  loader: () => getSignInOptions(),
   component: SignIn,
 })
 
 function SignIn() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const router = useRouter()
   const { redirect: target } = Route.useSearch()
+  const { turnstileSiteKey } = Route.useLoaderData()
+  const check = useRef<TurnstileHandle>(null)
+  const [checked, setChecked] = useState(false)
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [step, setStep] = useState<'email' | 'code'>('email')
@@ -35,14 +41,29 @@ function SignIn() {
       setError('signin.errorEmail')
       return
     }
+    // The bot check, when on, gives a token that works once.
+    const token = turnstileSiteKey ? check.current?.take() : null
+    if (turnstileSiteKey && !token) {
+      setError('signin.errorCheck')
+      return
+    }
     setBusy(true)
     setError(null)
     const result = await authClient.emailOtp
-      .sendVerificationOtp({ email: address, type: 'sign-in' })
-      .catch(() => ({ error: true }))
+      .sendVerificationOtp(
+        { email: address, type: 'sign-in' },
+        token ? { headers: { 'x-captcha-response': token } } : undefined,
+      )
+      .catch(() => ({ error: { status: 0 } }))
     setBusy(false)
     if (result.error) {
-      setError('signin.errorSend')
+      setError(
+        result.error.status === 429
+          ? 'signin.errorTooMany'
+          : result.error.status === 403 && turnstileSiteKey
+            ? 'signin.errorCheck'
+            : 'signin.errorSend',
+      )
       return
     }
     setEmail(address)
@@ -109,7 +130,11 @@ function SignIn() {
             <p id="signin-error" role="alert" className="mt-1.5 min-h-5 text-sm text-danger">
               {error ? t(error) : ''}
             </p>
-            <button type="submit" disabled={busy} className="btn btn-primary mt-2 w-full">
+            <button
+              type="submit"
+              disabled={busy || (turnstileSiteKey !== null && !checked)}
+              className="btn btn-primary mt-2 w-full"
+            >
               {busy ? t('signin.sending') : t('signin.send')}
             </button>
           </form>
@@ -155,7 +180,7 @@ function SignIn() {
             <div className="mt-3 flex flex-wrap items-center gap-x-5">
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || (turnstileSiteKey !== null && !checked)}
                 onClick={() => void sendCode(true)}
                 className="min-h-11 font-bold text-accent underline"
               >
@@ -178,6 +203,9 @@ function SignIn() {
               {notice ? t(notice) : ''}
             </p>
           </form>
+        )}
+        {turnstileSiteKey && (
+          <Turnstile ref={check} siteKey={turnstileSiteKey} locale={locale} onReady={setChecked} />
         )}
       </main>
     </div>

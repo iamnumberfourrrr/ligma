@@ -340,3 +340,15 @@ export const message = sqliteTable(
   },
   (t) => [index('message_conversation_idx').on(t.conversationId, t.createdAt)],
 )
+
+/**
+ * Fixed-window counters for abuse limits: sign-in requests by IP and by email, and
+ * per-person caps on messages, uploads and new events. Written by one upsert per check
+ * (src/server/rate-limit.server.ts); old rows are safe to delete at any time.
+ */
+export const rateLimit = sqliteTable('rate_limit', {
+  key: text('key').primaryKey(),
+  /** Start of the current window, in milliseconds. */
+  windowStart: integer('window_start').notNull(),
+  count: integer('count').notNull(),
+})
