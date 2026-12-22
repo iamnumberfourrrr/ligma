@@ -1,11 +1,17 @@
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, eq, ne, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
-import { type EventFormInput, parseEventForm } from '#/lib/event-form'
+import {
+  type EventFormInput,
+  eventToFormInput,
+  parseEventForm,
+  scheduleChanged,
+} from '#/lib/event-form'
 import type { RegistrationStatus } from '#/lib/events'
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser } from './auth.server'
 import { managesClub } from './club-queries.server'
+import { cancelEventRow, notifyGuests, updateEventRow } from './event-changes.server'
 import { confirmedCount, listColumns, upcoming } from './event-queries.server'
 import { notify } from './notify.server'
 import { insertRegistration } from './registration.server'
@@ -302,4 +308,97 @@ export const createEvent = createServerFn({ method: 'POST' })
       .insert(event)
       .values({ ...data, hostId: me.id, slug, status: 'published' })
     return { slug }
+  })
+
+export type EditableEvent = {
+  id: string
+  slug: string
+  form: EventFormInput
+  /** The saved start: it may stay in the past while the event is under way. */
+  startsAt: Date
+  /** Guests already confirmed: the capacity cannot go below this. */
+  confirmed: number
+}
+
+/** Loads a published event for its host to edit. Null for anyone else. */
+export const getEventForEdit = createServerFn({ method: 'GET' })
+  .validator((input: { slug: string }) => ({ slug: String(input.slug).slice(0, 120) }))
+  .handler(async ({ data }): Promise<EditableEvent | null> => {
+    const me = await currentUser()
+    if (!me) return null
+    const [row] = await getDb()
+      .select({ event, confirmed: confirmedCount })
+      .from(event)
+      .innerJoin(user, eq(user.id, event.hostId))
+      .where(eq(event.slug, data.slug))
+      .limit(1)
+    if (!row || row.event.hostId !== me.id || row.event.status !== 'published') return null
+    if ((row.event.endsAt ?? row.event.startsAt).getTime() < Date.now()) return null
+    return {
+      id: row.event.id,
+      slug: row.event.slug,
+      form: eventToFormInput(row.event),
+      startsAt: row.event.startsAt,
+      confirmed: row.confirmed,
+    }
+  })
+
+/**
+ * Saves the host's edits to a published event that has not ended. Guests are told when
+ * the time or the place changes.
+ */
+export const updateEvent = createServerFn({ method: 'POST' })
+  .validator((input: { eventId: string; form: EventFormInput }) => ({
+    eventId: String(input.eventId),
+    form: input.form,
+  }))
+  .handler(
+    async ({
+      data,
+    }): Promise<{ ok: true; slug: string } | { ok: false; reason: 'belowConfirmed' }> => {
+      const me = await requireUser()
+      const db = getDb()
+      const [before] = await db.select().from(event).where(eq(event.id, data.eventId)).limit(1)
+      if (!before || before.hostId !== me.id || before.status !== 'published') {
+        throw new Error('NOT_EDITABLE')
+      }
+      if ((before.endsAt ?? before.startsAt).getTime() < Date.now()) throw new Error('EVENT_ENDED')
+
+      const parsed = parseEventForm(data.form, new Date(), before.timezone, {
+        keepStart: before.startsAt,
+      })
+      if (!parsed.ok) throw new Error('INVALID_EVENT')
+      const draft = parsed.value
+      if (draft.clubId && draft.clubId !== before.clubId) {
+        if (!(await managesClub(me.id, draft.clubId))) throw new Error('NOT_MANAGER')
+      }
+
+      const result = await updateEventRow(db, { eventId: before.id, hostId: me.id, draft })
+      if (result === 'belowConfirmed') return { ok: false, reason: 'belowConfirmed' }
+      if (result !== 'ok') throw new Error('NOT_EDITABLE')
+      if (scheduleChanged(before, draft)) {
+        await notifyGuests(db, { eventId: before.id, type: 'event_updated', actorId: me.id })
+      }
+      return { ok: true, slug: before.slug }
+    },
+  )
+
+/** Cancels a published event that has not ended and tells every guest. It cannot be undone. */
+export const cancelEvent = createServerFn({ method: 'POST' })
+  .validator((input: { eventId: string }) => ({ eventId: String(input.eventId) }))
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    const me = await requireUser()
+    const db = getDb()
+    const [target] = await db
+      .select({ startsAt: event.startsAt, endsAt: event.endsAt })
+      .from(event)
+      .where(and(eq(event.id, data.eventId), eq(event.hostId, me.id)))
+      .limit(1)
+    if (!target) throw new Error('NOT_EDITABLE')
+    if ((target.endsAt ?? target.startsAt).getTime() < Date.now()) throw new Error('EVENT_ENDED')
+    // Only the request that actually cancels the event notifies, so a double tap tells guests once.
+    if (await cancelEventRow(db, { eventId: data.eventId, hostId: me.id })) {
+      await notifyGuests(db, { eventId: data.eventId, type: 'event_cancelled', actorId: me.id })
+    }
+    return { ok: true }
   })

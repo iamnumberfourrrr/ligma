@@ -24,6 +24,7 @@ export type ManagedEvent = {
   capacity: number | null
   taken: number
   ended: boolean
+  cancelled: boolean
   guests: ManagedGuest[]
 }
 
@@ -36,6 +37,7 @@ async function hostedEvent(where: { id: string } | { slug: string }) {
       slug: event.slug,
       title: event.title,
       hostId: event.hostId,
+      status: event.status,
       capacity: event.capacity,
       startsAt: event.startsAt,
       endsAt: event.endsAt,
@@ -79,6 +81,7 @@ export const getManagedEvent = createServerFn({ method: 'GET' })
       capacity: target.capacity,
       taken: target.taken,
       ended: target.ended,
+      cancelled: target.status === 'cancelled',
       guests: rows.filter((row): row is ManagedGuest => row.status !== 'cancelled'),
     }
   })
@@ -100,6 +103,7 @@ export const setGuestStatus = createServerFn({ method: 'POST' })
   })
   .handler(async ({ data }): Promise<{ ok: true } | { ok: false; reason: 'full' }> => {
     const { me, target } = await hostedEvent({ id: data.eventId })
+    if (target.status === 'cancelled') throw new Error('EVENT_CANCELLED')
     const db = getDb()
     const [current] = await db
       .select({ status: registration.status })
@@ -151,6 +155,7 @@ export const reserveSlot = createServerFn({ method: 'POST' })
     > => {
       const { me, target } = await hostedEvent({ id: data.eventId })
       if (target.ended) throw new Error('EVENT_ENDED')
+      if (target.status === 'cancelled') throw new Error('EVENT_CANCELLED')
       const db = getDb()
       const [guest] = await db
         .select({ id: user.id, name: user.name })

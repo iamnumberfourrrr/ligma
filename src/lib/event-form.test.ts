@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { type EventFormInput, parseEventForm } from './event-form'
+import {
+  type EventFormInput,
+  eventToFormInput,
+  parseEventForm,
+  scheduleChanged,
+  toLocalInput,
+} from './event-form'
 
 const now = new Date('2026-12-11T05:00:00Z')
 const base: EventFormInput = {
@@ -71,5 +77,49 @@ describe('parseEventForm', () => {
         capacity: 'invalidNumber',
       },
     })
+  })
+})
+
+describe('editing an event', () => {
+  const saved = parseEventForm({ ...base, price: '50.000', capacity: '12' }, now)
+  if (!saved.ok) throw new Error('fixture must parse')
+
+  it('turns a saved event back into the same form values', () => {
+    const form = eventToFormInput(saved.value)
+    expect(form).toMatchObject({
+      startsAt: '2026-12-20T18:00',
+      endsAt: '2026-12-20T20:00',
+      price: '50000',
+      capacity: '12',
+    })
+    const again = parseEventForm(form, now)
+    expect(again.ok && again.value).toEqual(saved.value)
+  })
+
+  it('formats a date in the event time zone, not the server one', () => {
+    expect(toLocalInput(new Date('2026-12-20T17:30:00Z'))).toBe('2026-12-21T00:30')
+  })
+
+  it('lets a started event keep its start, but not move to another past time', () => {
+    const later = new Date(saved.value.startsAt.getTime() + 3_600_000)
+    const form = eventToFormInput(saved.value)
+    expect(parseEventForm(form, later).ok).toBe(false)
+    expect(parseEventForm(form, later, undefined, { keepStart: saved.value.startsAt }).ok).toBe(
+      true,
+    )
+    const moved = parseEventForm({ ...form, startsAt: '2026-12-20T18:30' }, later, undefined, {
+      keepStart: saved.value.startsAt,
+    })
+    expect(moved.ok).toBe(false)
+  })
+
+  it('counts a new time or place as a change guests must hear about, and nothing else', () => {
+    const event = saved.value
+    expect(scheduleChanged(event, { ...event, title: 'New', capacity: 5 })).toBe(false)
+    expect(scheduleChanged(event, { ...event, locationName: 'Elsewhere' })).toBe(true)
+    expect(scheduleChanged(event, { ...event, endsAt: null })).toBe(true)
+    expect(
+      scheduleChanged(event, { ...event, startsAt: new Date(event.startsAt.getTime() + 1) }),
+    ).toBe(true)
   })
 })

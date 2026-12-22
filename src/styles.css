@@ -208,6 +208,16 @@
   .btn-quiet:hover {
     border-color: var(--ink-soft);
   }
+  /* For an action that cannot be undone. Outlined, so it never outweighs the primary button. */
+  .btn-danger {
+    border: 1.5px solid color-mix(in oklab, var(--danger) 55%, var(--line));
+    background: var(--surface);
+    color: var(--danger);
+  }
+  .btn-danger:hover {
+    border-color: var(--danger);
+    background: color-mix(in oklab, var(--danger) 8%, var(--surface));
+  }
 
   .field-input {
     width: 100%;

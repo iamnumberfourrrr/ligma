@@ -1,0 +1,116 @@
+import { eq } from 'drizzle-orm'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { Db } from '#/db'
+import { event, notification, registration, user } from '#/db/schema'
+import type { EventDraft } from '#/lib/event-form'
+import { createTestDb } from '#/test/d1'
+import { cancelEventRow, notifyGuests, updateEventRow } from './event-changes.server'
+import { insertRegistration } from './registration.server'
+
+let db: Db
+let close: () => Promise<void>
+
+beforeAll(async () => {
+  ;({ db, close } = await createTestDb())
+})
+afterAll(() => close())
+
+let counter = 0
+async function person(): Promise<string> {
+  const id = `user-${++counter}`
+  await db.insert(user).values({ id, name: id, email: `${id}@test.invalid` })
+  return id
+}
+
+const draft = (changes: Partial<EventDraft> = {}): EventDraft => ({
+  title: 'Reading night',
+  startsAt: new Date('2030-01-10T11:00:00Z'),
+  endsAt: null,
+  timezone: 'Asia/Ho_Chi_Minh',
+  locationName: 'Library',
+  locationAddress: null,
+  description: null,
+  requiresApproval: false,
+  priceVnd: 0,
+  capacity: 3,
+  visibility: 'public',
+  coverImageKey: null,
+  bankQrKey: null,
+  clubId: null,
+  ...changes,
+})
+
+async function hostedEvent(guests: number) {
+  const hostId = await person()
+  const eventId = `event-${++counter}`
+  await db.insert(event).values({ ...draft(), id: eventId, hostId, slug: eventId })
+  const guestIds: string[] = []
+  for (let i = 0; i < guests; i++) {
+    const userId = await person()
+    await insertRegistration(db, { eventId, userId })
+    guestIds.push(userId)
+  }
+  return { hostId, eventId, guestIds }
+}
+
+describe('updateEventRow', () => {
+  it('saves the edits of the host', async () => {
+    const { hostId, eventId } = await hostedEvent(0)
+    const result = await updateEventRow(db, {
+      eventId,
+      hostId,
+      draft: draft({ title: 'New title', capacity: null, locationName: 'Cafe' }),
+    })
+    expect(result).toBe('ok')
+    const [row] = await db.select().from(event).where(eq(event.id, eventId))
+    expect(row).toMatchObject({ title: 'New title', capacity: null, locationName: 'Cafe' })
+  })
+
+  it('refuses a capacity below the guests already confirmed', async () => {
+    const { hostId, eventId } = await hostedEvent(3)
+    expect(await updateEventRow(db, { eventId, hostId, draft: draft({ capacity: 2 }) })).toBe(
+      'belowConfirmed',
+    )
+    expect(await updateEventRow(db, { eventId, hostId, draft: draft({ capacity: 3 }) })).toBe('ok')
+    const [row] = await db.select().from(event).where(eq(event.id, eventId))
+    expect(row?.capacity).toBe(3)
+  })
+
+  it('refuses anyone but the host, and a cancelled event', async () => {
+    const { hostId, eventId } = await hostedEvent(0)
+    const stranger = await person()
+    expect(await updateEventRow(db, { eventId, hostId: stranger, draft: draft() })).toBe(
+      'notEditable',
+    )
+    await cancelEventRow(db, { eventId, hostId })
+    expect(await updateEventRow(db, { eventId, hostId, draft: draft() })).toBe('notEditable')
+    expect(await updateEventRow(db, { eventId: 'missing', hostId, draft: draft() })).toBe(
+      'notEditable',
+    )
+  })
+})
+
+describe('cancelEventRow', () => {
+  it('cancels once, for the host only, and stops new registrations', async () => {
+    const { hostId, eventId } = await hostedEvent(1)
+    const stranger = await person()
+    expect(await cancelEventRow(db, { eventId, hostId: stranger })).toBe(false)
+    expect(await cancelEventRow(db, { eventId, hostId })).toBe(true)
+    expect(await cancelEventRow(db, { eventId, hostId })).toBe(false)
+    expect(await insertRegistration(db, { eventId, userId: stranger })).toBeNull()
+  })
+})
+
+describe('notifyGuests', () => {
+  it('tells every guest who still holds a registration, and nobody else', async () => {
+    const { hostId, eventId, guestIds } = await hostedEvent(20)
+    const [left] = guestIds as [string]
+    await db.update(registration).set({ status: 'cancelled' }).where(eq(registration.userId, left))
+    const told = await notifyGuests(db, { eventId, type: 'event_cancelled', actorId: hostId })
+    expect(told).toBe(19)
+    const rows = await db.select().from(notification).where(eq(notification.eventId, eventId))
+    expect(rows).toHaveLength(19)
+    expect(rows.every((row) => row.type === 'event_cancelled' && row.actorId === hostId)).toBe(true)
+    expect(rows.some((row) => row.userId === left || row.userId === hostId)).toBe(false)
+  })
+})
