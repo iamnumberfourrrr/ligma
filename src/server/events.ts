@@ -2,12 +2,13 @@ import { createServerFn } from '@tanstack/react-start'
 import { and, asc, eq, ne, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 import { type EventFormInput, parseEventForm } from '#/lib/event-form'
-import { initialRegistrationStatus, type RegistrationStatus } from '#/lib/events'
+import type { RegistrationStatus } from '#/lib/events'
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser } from './auth.server'
 import { managesClub } from './club-queries.server'
 import { confirmedCount, listColumns, upcoming } from './event-queries.server'
 import { notify } from './notify.server'
+import { insertRegistration } from './registration.server'
 
 const { event, registration, user } = schema
 
@@ -224,11 +225,8 @@ export const registerForEvent = createServerFn({ method: 'POST' })
         id: event.id,
         hostId: event.hostId,
         status: event.status,
-        capacity: event.capacity,
-        requiresApproval: event.requiresApproval,
         startsAt: event.startsAt,
         endsAt: event.endsAt,
-        taken: confirmedCount,
       })
       .from(event)
       .where(eq(event.id, data.eventId))
@@ -237,24 +235,20 @@ export const registerForEvent = createServerFn({ method: 'POST' })
     if ((target.endsAt ?? target.startsAt).getTime() < Date.now()) throw new Error('EVENT_ENDED')
     if (target.hostId === me.id) throw new Error('HOST_CANNOT_REGISTER')
 
-    const [existing] = await db
-      .select({ status: registration.status })
-      .from(registration)
-      .where(and(eq(registration.eventId, target.id), eq(registration.userId, me.id)))
-      .limit(1)
-    if (existing && existing.status !== 'cancelled') return { status: existing.status }
-
-    const status = initialRegistrationStatus(target, {
-      taken: target.taken,
-      total: target.capacity,
-    })
-    await db
-      .insert(registration)
-      .values({ eventId: target.id, userId: me.id, status })
-      .onConflictDoUpdate({
-        target: [registration.eventId, registration.userId],
-        set: { status, noShow: false },
-      })
+    // Counting the seats and writing the row happen in one statement, so the last seat
+    // cannot be given to two people who register at the same moment.
+    const status = await insertRegistration(db, { eventId: target.id, userId: me.id })
+    if (!status) {
+      // Nothing was written: either this person is already registered, or the event
+      // stopped being open since it was read above.
+      const [existing] = await db
+        .select({ status: registration.status })
+        .from(registration)
+        .where(and(eq(registration.eventId, target.id), eq(registration.userId, me.id)))
+        .limit(1)
+      if (existing && existing.status !== 'cancelled') return { status: existing.status }
+      throw new Error('EVENT_NOT_OPEN')
+    }
     await notify({
       userId: target.hostId,
       type: 'new_registration',

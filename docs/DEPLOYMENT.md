@@ -369,9 +369,9 @@ This is the recommended way to deploy, and the only one that needs no laptop. `.
 
 There are two targets, each a GitHub **environment** with its own Cloudflare credentials. They can be different Cloudflare accounts, for example the developer's for staging and the client's for production.
 
-| Target       | Worker             | Database           | Bucket                   | Deployed                                             |
-| ------------ | ------------------ | ------------------ | ------------------------ | ---------------------------------------------------- |
-| `staging`    | `tidepool-staging` | `tidepool-staging` | `tidepool-staging-media` | On every merge to `main`                             |
+| Target       | Worker             | Database           | Bucket                   | Deployed                                                  |
+| ------------ | ------------------ | ------------------ | ------------------------ | --------------------------------------------------------- |
+| `staging`    | `tidepool-staging` | `tidepool-staging` | `tidepool-staging-media` | On every merge to `main`                                  |
 | `production` | `tidepool`         | `tidepool`         | `tidepool-media`         | By hand: **Actions > Deploy > Run workflow > production** |
 
 One-time setup per target:
@@ -381,17 +381,17 @@ One-time setup per target:
 3. **Create the GitHub environment:** repo > **Settings** > **Environments** > **New environment**, named exactly `staging` or `production`. For `production`, add **Required reviewers** so a deploy waits for approval.
 4. **Add its values** on the environment page:
 
-   | Kind     | Name                    | Value                                                                              |
-   | -------- | ----------------------- | ---------------------------------------------------------------------------------- |
-   | Secret   | `CLOUDFLARE_API_TOKEN`  | The token from step 1                                                              |
+   | Kind     | Name                    | Value                                                                                 |
+   | -------- | ----------------------- | ------------------------------------------------------------------------------------- |
+   | Secret   | `CLOUDFLARE_API_TOKEN`  | The token from step 1                                                                 |
    | Variable | `CLOUDFLARE_ACCOUNT_ID` | The account ID (dashboard > account home > **Account ID**, or `bunx wrangler whoami`) |
-   | Variable | `APP_URL`               | The public address, e.g. `https://ligma.vn`. See below for a first deploy.         |
-   | Variable | `EMAIL_FROM`            | e.g. `Ligma <hello@ligma.vn>`, on a domain verified in Resend (step 10)            |
-   | Secret   | `RESEND_API_KEY`        | From Resend. Without it nobody receives a sign-in code.                            |
-   | Variable | `GOOGLE_CLIENT_ID`      | Optional, for Google sign-in (step 11)                                             |
-   | Secret   | `GOOGLE_CLIENT_SECRET`  | Optional, for Google sign-in                                                       |
-   | Secret   | `BETTER_AUTH_SECRET`    | Optional. Left out, one is generated on the first deploy and kept.                 |
-   | Variable | `D1_LOCATION`           | Optional. Where a new database is placed; default `apac`.                          |
+   | Variable | `APP_URL`               | The public address, e.g. `https://ligma.vn`. See below for a first deploy.            |
+   | Variable | `EMAIL_FROM`            | e.g. `Ligma <hello@ligma.vn>`, on a domain verified in Resend (step 10)               |
+   | Secret   | `RESEND_API_KEY`        | From Resend. Without it nobody receives a sign-in code.                               |
+   | Variable | `GOOGLE_CLIENT_ID`      | Optional, for Google sign-in (step 11)                                                |
+   | Secret   | `GOOGLE_CLIENT_SECRET`  | Optional, for Google sign-in                                                          |
+   | Secret   | `BETTER_AUTH_SECRET`    | Optional. Left out, one is generated on the first deploy and kept.                    |
+   | Variable | `D1_LOCATION`           | Optional. Where a new database is placed; default `apac`.                             |
 
 5. **Run it:** **Actions > Deploy > Run workflow**, pick the target.
 
