@@ -146,6 +146,7 @@ export async function exportAccount(db: Db, userId: string, now: Date = new Date
       bio: user.bio,
       facebookUrl: user.facebookUrl,
       instagramUrl: user.instagramUrl,
+      emailNotifications: user.emailNotifications,
       createdAt: user.createdAt,
     })
     .from(user)

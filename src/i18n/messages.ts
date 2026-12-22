@@ -96,6 +96,11 @@ const vi = {
     'Tài khoản này đã bị khoá vì vi phạm quy định. Liên hệ với chúng tôi nếu bạn cho rằng đây là nhầm lẫn.',
   'signin.resent': 'Đã gửi mã mới.',
   'account.settings': 'Cài đặt tài khoản',
+  'account.emailsTitle': 'Email',
+  'account.emailsLabel': 'Gửi email về sự kiện của tôi',
+  'account.emailsHint':
+    'Xác nhận chỗ, thay đổi, huỷ và lời nhắc trước một ngày. Mã đăng nhập luôn được gửi.',
+  'account.emailsFailed': 'Chưa lưu được. Thử lại sau giây lát.',
   'account.exportTitle': 'Tải dữ liệu của bạn',
   'account.exportBody':
     'Một tệp chứa hồ sơ, sự kiện, đăng ký, câu lạc bộ, bài đăng và tin nhắn bạn đã gửi.',
@@ -236,6 +241,7 @@ const vi = {
   'notif.eventUpdated': '{name} đã đổi thời gian hoặc địa điểm của “{event}”.',
   'notif.eventCancelled': '{name} đã huỷ “{event}”.',
   'notif.eventRemoved': 'Sự kiện “{event}” đã bị gỡ vì vi phạm quy định của Ligma.',
+  'notif.eventReminder': '“{event}” sẽ diễn ra trong vòng một ngày tới.',
   'report.event': 'Báo cáo sự kiện này',
   'report.club': 'Báo cáo câu lạc bộ này',
   'report.user': 'Báo cáo người này',
@@ -524,6 +530,11 @@ const en: Record<MessageKey, string> = {
     'This account has been suspended for breaking the rules. Contact us if you think this is a mistake.',
   'signin.resent': 'New code sent.',
   'account.settings': 'Account settings',
+  'account.emailsTitle': 'Email',
+  'account.emailsLabel': 'Email me about my events',
+  'account.emailsHint':
+    'Confirmed places, changes, cancellations and a reminder the day before. Sign-in codes are always sent.',
+  'account.emailsFailed': 'Could not save that. Try again in a moment.',
   'account.exportTitle': 'Download your data',
   'account.exportBody':
     'One file with your profile, events, registrations, clubs, posts and the messages you sent.',
@@ -664,6 +675,7 @@ const en: Record<MessageKey, string> = {
   'notif.eventUpdated': '{name} changed the time or place of “{event}”.',
   'notif.eventCancelled': '{name} cancelled “{event}”.',
   'notif.eventRemoved': '“{event}” was taken down for breaking Ligma’s rules.',
+  'notif.eventReminder': '“{event}” starts within a day.',
   'report.event': 'Report this event',
   'report.club': 'Report this club',
   'report.user': 'Report this person',

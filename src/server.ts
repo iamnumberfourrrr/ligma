@@ -1,9 +1,13 @@
+import { env } from 'cloudflare:workers'
 import {
   createServerEntry,
   createStartHandler,
   defaultStreamHandler,
 } from '@tanstack/react-start/server'
+import { getDb } from '#/db'
+import { sendEmail } from '#/lib/email'
 import { withSecurityHeaders } from '#/lib/security-headers'
+import { pruneExpired, queueReminders, sendPendingEmails } from '#/server/jobs.server'
 
 const handle = createStartHandler(defaultStreamHandler)
 
@@ -12,7 +16,7 @@ const handle = createStartHandler(defaultStreamHandler)
  * this is where the security headers are added. Files in public/ are served by
  * Cloudflare before the Worker runs; public/_headers covers those.
  */
-export default createServerEntry({
+const entry = createServerEntry({
   fetch: async (request, ...rest) => {
     const response = await handle(request, ...rest)
     return withSecurityHeaders(response, {
@@ -23,3 +27,31 @@ export default createServerEntry({
     })
   },
 })
+
+/**
+ * Runs on the cron schedule in wrangler.jsonc. Each job stands alone: one failing does
+ * not stop the others, and the next run picks up whatever was left.
+ */
+async function scheduled(): Promise<void> {
+  const db = getDb()
+  const jobs: Record<string, () => Promise<unknown>> = {
+    reminders: () => queueReminders(db),
+    emails: () =>
+      sendPendingEmails(db, { send: sendEmail, appUrl: env.BETTER_AUTH_URL.replace(/\/$/, '') }),
+    prune: () => pruneExpired(db),
+  }
+  for (const [name, job] of Object.entries(jobs)) {
+    try {
+      await job()
+    } catch (error) {
+      console.error(`scheduled job failed: ${name}`, error)
+    }
+  }
+}
+
+export default {
+  fetch: entry.fetch,
+  scheduled: (_controller: ScheduledController, _env: unknown, ctx: ExecutionContext) => {
+    ctx.waitUntil(scheduled())
+  },
+}
