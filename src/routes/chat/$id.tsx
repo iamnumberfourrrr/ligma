@@ -2,15 +2,19 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '#/components/avatar'
 import { BackIcon } from '#/components/icons'
+import { ReportButton } from '#/components/report-button'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { MAX_MESSAGE_LENGTH } from '#/lib/chat'
+import { useChatSocket } from '#/lib/chat-socket'
 import { formatTime } from '#/lib/format'
 import {
   type ChatMessage,
   type ChatThread,
+  deleteMessage,
   getChat,
   getNewMessages,
+  getOlderMessages,
   sendMessage,
 } from '#/server/chat'
 
@@ -20,8 +24,6 @@ export const Route = createFileRoute('/chat/$id')({
   staleTime: 0,
   component: ChatThreadPage,
 })
-
-const POLL_MS = 4000
 
 const KIND_LABEL: Record<ChatThread['kind'], MessageKey> = {
   direct: 'chat.kindDirect',
@@ -60,26 +62,60 @@ function ThreadView({ thread }: { thread: ChatThread }) {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [hasMore, setHasMore] = useState(thread.hasMore)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  /** The message whose actions (delete, report) are showing. */
+  const [selected, setSelected] = useState<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
   const latest = useRef(0)
   latest.current = messages.at(-1)?.at ?? 0
 
-  // Polling keeps the demo simple; a WebSocket can replace it without changing the screen.
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.hidden) return
+  // New messages and deletions arrive over a WebSocket. Each time it opens (first
+  // connect, or after the network dropped) one fetch picks up what was missed.
+  const connection = useChatSocket(thread.id, {
+    onEvent: (event) => {
+      if (event.type === 'message') setMessages((current) => merge(current, [event.message]))
+      else setMessages((current) => current.filter((m) => m.id !== event.id))
+    },
+    onOpen: () => {
       getNewMessages({ data: { id: thread.id, after: latest.current } })
         .then((fresh) => setMessages((current) => merge(current, fresh)))
         .catch(() => {})
-    }, POLL_MS)
-    return () => clearInterval(timer)
-  }, [thread.id])
+    },
+  })
 
-  const count = messages.length
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when the number of messages changes.
+  async function loadOlder() {
+    const first = messages[0]
+    if (!first || loadingOlder) return
+    setLoadingOlder(true)
+    try {
+      const older = await getOlderMessages({
+        data: { id: thread.id, before: { at: first.at, id: first.id } },
+      })
+      setMessages((current) => merge(current, older.messages))
+      setHasMore(older.hasMore)
+    } catch {
+      // Leave the button in place to try again.
+    } finally {
+      setLoadingOlder(false)
+    }
+  }
+
+  async function remove(id: string) {
+    setSelected(null)
+    try {
+      await deleteMessage({ data: { messageId: id } })
+      setMessages((current) => current.filter((m) => m.id !== id))
+    } catch {
+      setFailed(true)
+    }
+  }
+
+  const newest = messages.at(-1)?.id
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when a new last message arrives, not when older ones load.
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
-  }, [count])
+  }, [newest])
 
   async function send() {
     const body = draft.trim()
@@ -141,58 +177,93 @@ function ThreadView({ thread }: { thread: ChatThread }) {
             {t('chat.threadEmpty')}
           </p>
         ) : (
-          <ol aria-label={t('chat.messagesLabel')} aria-live="polite" className="flex flex-col">
-            {messages.map((message, index) => {
-              const mine = message.sender.id === thread.meId
-              const previous = messages[index - 1]
-              const startsRun =
-                !previous ||
-                previous.sender.id !== message.sender.id ||
-                message.at - previous.at > 5 * 60_000
-              const showName = startsRun && !mine && thread.kind !== 'direct'
-              return (
-                <li
-                  key={message.id}
-                  className={`flex max-w-[85%] gap-2 ${mine ? 'self-end' : 'self-start'} ${startsRun ? 'mt-3' : 'mt-1'}`}
-                >
-                  {!mine && thread.kind !== 'direct' && (
-                    <span className="w-8 shrink-0">
-                      {startsRun && (
-                        <Avatar
-                          name={message.sender.name}
-                          image={message.sender.image}
-                          className="size-8 text-sm"
-                        />
+          <>
+            {hasMore && (
+              <button
+                type="button"
+                disabled={loadingOlder}
+                onClick={loadOlder}
+                className="btn btn-quiet mb-2 self-center"
+              >
+                {loadingOlder ? t('reg.working') : t('chat.loadOlder')}
+              </button>
+            )}
+            <ol aria-label={t('chat.messagesLabel')} aria-live="polite" className="flex flex-col">
+              {messages.map((message, index) => {
+                const mine = message.sender.id === thread.meId
+                const previous = messages[index - 1]
+                const startsRun =
+                  !previous ||
+                  previous.sender.id !== message.sender.id ||
+                  message.at - previous.at > 5 * 60_000
+                const showName = startsRun && !mine && thread.kind !== 'direct'
+                return (
+                  <li
+                    key={message.id}
+                    className={`flex max-w-[85%] gap-2 ${mine ? 'self-end' : 'self-start'} ${startsRun ? 'mt-3' : 'mt-1'}`}
+                  >
+                    {!mine && thread.kind !== 'direct' && (
+                      <span className="w-8 shrink-0">
+                        {startsRun && (
+                          <Avatar
+                            name={message.sender.name}
+                            image={message.sender.image}
+                            className="size-8 text-sm"
+                          />
+                        )}
+                      </span>
+                    )}
+                    <div className={`min-w-0 ${mine ? 'text-right' : ''}`}>
+                      {showName && (
+                        <p className="mb-0.5 text-xs font-bold text-ink-soft">
+                          {message.sender.name}
+                        </p>
                       )}
-                    </span>
-                  )}
-                  <div className={`min-w-0 ${mine ? 'text-right' : ''}`}>
-                    {showName && (
-                      <p className="mb-0.5 text-xs font-bold text-ink-soft">
-                        {message.sender.name}
-                      </p>
-                    )}
-                    <p
-                      className={`inline-block rounded-2xl px-3.5 py-2 text-left leading-snug whitespace-pre-line [overflow-wrap:anywhere] ${
-                        mine ? 'bg-primary text-primary-ink' : 'border border-line bg-surface'
-                      }`}
-                    >
-                      {mine && <span className="sr-only">{t('chat.you')}: </span>}
-                      {message.body}
-                    </p>
-                    {startsRun && (
-                      <time
-                        dateTime={new Date(message.at).toISOString()}
-                        className="mt-0.5 block text-xs text-ink-soft tabular-nums"
+                      <button
+                        type="button"
+                        aria-expanded={selected === message.id}
+                        onClick={() => setSelected(selected === message.id ? null : message.id)}
+                        className={`inline-block rounded-2xl px-3.5 py-2 text-left leading-snug whitespace-pre-line [overflow-wrap:anywhere] ${
+                          mine ? 'bg-primary text-primary-ink' : 'border border-line bg-surface'
+                        }`}
                       >
-                        {formatTime(new Date(message.at), 'Asia/Ho_Chi_Minh', locale)}
-                      </time>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+                        {mine && <span className="sr-only">{t('chat.you')}: </span>}
+                        {message.body}
+                      </button>
+                      {selected === message.id && (
+                        <div className={`flex gap-4 ${mine ? 'justify-end' : ''}`}>
+                          {(mine || thread.canModerate) && (
+                            <button
+                              type="button"
+                              onClick={() => remove(message.id)}
+                              className="min-h-11 text-sm font-bold text-danger underline"
+                            >
+                              {t('chat.delete')}
+                            </button>
+                          )}
+                          {!mine && (
+                            <ReportButton
+                              targetType="message"
+                              targetId={message.id}
+                              label={t('report.message')}
+                            />
+                          )}
+                        </div>
+                      )}
+                      {startsRun && (
+                        <time
+                          dateTime={new Date(message.at).toISOString()}
+                          className="mt-0.5 block text-xs text-ink-soft tabular-nums"
+                        >
+                          {formatTime(new Date(message.at), 'Asia/Ho_Chi_Minh', locale)}
+                        </time>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          </>
         )}
         <div ref={end} />
       </main>
@@ -231,6 +302,9 @@ function ThreadView({ thread }: { thread: ChatThread }) {
         </div>
         <p id="message-error" role="alert" className="text-sm font-medium text-danger">
           {failed ? t('chat.errorSend') : ''}
+        </p>
+        <p role="status" className="text-sm text-ink-soft">
+          {connection === 'offline' ? t('chat.reconnecting') : ''}
         </p>
       </form>
     </div>

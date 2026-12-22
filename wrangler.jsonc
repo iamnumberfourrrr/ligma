@@ -11,6 +11,11 @@
   "observability": { "enabled": true },
   // Reminders, notification emails and cleanup (see `scheduled` in src/server.ts).
   "triggers": { "crons": ["*/5 * * * *"] },
+  // One ChatRoom per conversation holds its open WebSockets (src/server/chat-room.ts).
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }],
   "upload_source_maps": true,
   "placement": { "mode": "smart" },
 
@@ -51,6 +56,9 @@
         }
       ],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "tidepool-staging-media" }],
+      "durable_objects": {
+        "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }]
+      },
       "vars": {
         "BETTER_AUTH_URL": "http://localhost:3000",
         "EMAIL_FROM": "Ligma <hello@example.com>"
@@ -67,6 +75,9 @@
         }
       ],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "tidepool-media" }],
+      "durable_objects": {
+        "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }]
+      },
       "vars": {
         "BETTER_AUTH_URL": "http://localhost:3000",
         "EMAIL_FROM": "Ligma <hello@example.com>"
