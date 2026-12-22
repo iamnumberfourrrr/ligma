@@ -6,6 +6,7 @@ import { slugify } from '#/lib/slug'
 import { currentUser, requireUser } from './auth.server'
 import { listColumns } from './event-queries.server'
 import type { EventListItem } from './events'
+import { enforceLimit } from './limits.server'
 
 const { club, clubMember, clubPost, clubPhoto, event, user } = schema
 
@@ -95,6 +96,7 @@ export const createClub = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<{ slug: string }> => {
     const me = await requireUser()
     if (!me.profileComplete) throw new Error('PROFILE_INCOMPLETE')
+    await enforceLimit(me, 'createClub')
     const db = getDb()
     const tail = crypto.randomUUID().replace(/-/g, '').slice(0, 6)
     const slug = [slugify(data.name, 48), tail].filter(Boolean).join('-')
@@ -274,6 +276,7 @@ export const createClubPost = createServerFn({ method: 'POST' })
   })
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const me = await requireManager(data.clubId)
+    await enforceLimit(me, 'clubPost')
     const db = getDb()
     const [post] = await db
       .insert(clubPost)

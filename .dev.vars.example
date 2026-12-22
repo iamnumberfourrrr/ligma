@@ -11,5 +11,10 @@ BETTER_AUTH_SECRET=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 
+# Optional: Cloudflare Turnstile bot check before a sign-in code is emailed.
+# Set both or neither. The site key is public; the secret key is not.
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
+
 # Optional locally: without it, sign-in codes are printed to the dev server log.
 RESEND_API_KEY=

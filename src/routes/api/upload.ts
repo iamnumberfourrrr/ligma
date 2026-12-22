@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers'
 import { createFileRoute } from '@tanstack/react-router'
 import { isMediaKind, MAX_UPLOAD_BYTES, sniffImageType } from '#/lib/media'
 import { currentUser } from '#/server/auth.server'
+import { withinLimit } from '#/server/limits.server'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -32,6 +33,7 @@ export const Route = createFileRoute('/api/upload')({
 
         const contentType = sniffImageType(bytes)
         if (!contentType) return json({ error: 'NOT_AN_IMAGE' }, 415)
+        if (!(await withinLimit(user, 'upload'))) return json({ error: 'RATE_LIMITED' }, 429)
 
         const key = `${kind}/${crypto.randomUUID()}`
         await env.MEDIA.put(key, bytes, {

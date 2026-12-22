@@ -4,6 +4,7 @@ import { getDb, schema } from '#/db'
 import type { RegistrationStatus } from '#/lib/events'
 import { requireUser } from './auth.server'
 import { confirmedCount } from './event-queries.server'
+import { enforceLimit } from './limits.server'
 import { notify } from './notify.server'
 import { confirmWaitingGuest, reserveSeat } from './registration.server'
 
@@ -156,6 +157,8 @@ export const reserveSlot = createServerFn({ method: 'POST' })
       const { me, target } = await hostedEvent({ id: data.eventId })
       if (target.ended) throw new Error('EVENT_ENDED')
       if (target.status === 'cancelled') throw new Error('EVENT_CANCELLED')
+      // Each try tells the host whether an email has an account, so it is capped.
+      await enforceLimit(me, 'reserveSlot')
       const db = getDb()
       const [guest] = await db
         .select({ id: user.id, name: user.name })

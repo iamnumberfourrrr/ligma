@@ -1,5 +1,6 @@
 import { getRequest } from '@tanstack/react-start/server'
 import { getAuth } from '#/lib/auth'
+import { NEW_ACCOUNT_MS } from '#/lib/limits'
 
 export type SessionUser = {
   id: string
@@ -8,6 +9,8 @@ export type SessionUser = {
   image: string | null
   /** False until the sign-up details (AUTH-02) are filled in. */
   profileComplete: boolean
+  /** Signed up less than a day ago: tighter abuse limits apply. */
+  isNew: boolean
 }
 
 /** The signed-in user for this request, or null. */
@@ -21,6 +24,7 @@ export async function currentUser(): Promise<SessionUser | null> {
     email: user.email,
     image: user.image ?? null,
     profileComplete: Boolean(user.name && user.gender && user.dateOfBirth),
+    isNew: Date.now() - new Date(user.createdAt).getTime() < NEW_ACCOUNT_MS,
   }
 }
 

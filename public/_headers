@@ -1,5 +1,11 @@
 # Cloudflare Workers static assets: https://developers.cloudflare.com/workers/static-assets/headers/
 # Vite content-hashes everything in /assets, so it can be cached forever.
+# Files here are served without running the Worker, so they get these directly.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
