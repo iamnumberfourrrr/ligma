@@ -8,9 +8,11 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
+import { useEffect } from 'react'
 import { I18nProvider } from '#/i18n'
 import { DEFAULT_LOCALE, type Locale } from '#/i18n/messages'
 import { loadAppContext } from '#/lib/app-context'
+import { installClientErrorReporting } from '#/lib/client-errors'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -51,6 +53,7 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const { locale } = Route.useRouteContext()
+  useEffect(installClientErrorReporting, [])
   return (
     <I18nProvider locale={locale}>
       <Outlet />
