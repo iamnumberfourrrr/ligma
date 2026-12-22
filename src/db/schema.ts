@@ -32,6 +32,11 @@ export const user = sqliteTable('user', {
   instagramUrl: text('instagram_url'),
   /** Set by a moderator: the account can read but not post, register or sign in again. */
   suspendedAt: integer('suspended_at', { mode: 'timestamp_ms' }),
+  /**
+   * Set when the person deleted their account. The row stays, stripped of everything
+   * personal, so events they hosted and chats they were in keep a consistent history.
+   */
+  deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })

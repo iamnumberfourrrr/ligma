@@ -95,6 +95,31 @@ const vi = {
   'signin.errorSuspended':
     'Tài khoản này đã bị khoá vì vi phạm quy định. Liên hệ với chúng tôi nếu bạn cho rằng đây là nhầm lẫn.',
   'signin.resent': 'Đã gửi mã mới.',
+  'account.settings': 'Cài đặt tài khoản',
+  'account.exportTitle': 'Tải dữ liệu của bạn',
+  'account.exportBody':
+    'Một tệp chứa hồ sơ, sự kiện, đăng ký, câu lạc bộ, bài đăng và tin nhắn bạn đã gửi.',
+  'account.exportButton': 'Tải tệp dữ liệu',
+  'account.deleteTitle': 'Xoá tài khoản',
+  'account.deleteBody':
+    'Việc xoá có hiệu lực ngay và không thể hoàn tác. Hồ sơ, email, tin nhắn và bài đăng của bạn sẽ bị xoá.',
+  'account.deleteEvents':
+    'Sự kiện sắp tới do bạn tổ chức sẽ bị huỷ và khách được báo. Chỗ của bạn ở các sự kiện sắp tới được trả lại.',
+  'account.deleteClubs':
+    'Câu lạc bộ bạn sở hữu được chuyển cho một thành viên khác, hoặc bị xoá nếu không còn ai.',
+  'account.deleteMessages':
+    'Sự kiện bạn đã tổ chức trong quá khứ vẫn còn, nhưng không còn gắn với tên bạn.',
+  'account.deleteButton': 'Xoá tài khoản…',
+  'account.deleteConfirmLabel': 'Nhập email của bạn để xác nhận',
+  'account.deleteYes': 'Xoá vĩnh viễn',
+  'account.deleteNo': 'Giữ tài khoản',
+  'account.deleting': 'Đang xoá…',
+  'account.deleteFailed': 'Chưa xoá được tài khoản. Thử lại sau giây lát.',
+  'legal.privacy': 'Chính sách quyền riêng tư',
+  'legal.terms': 'Điều khoản sử dụng',
+  'legal.updated': 'Cập nhật ngày {date}',
+  'signin.agree': 'Khi tiếp tục, bạn đồng ý với',
+  'signin.and': 'và',
 
   'onboard.title': 'Hoàn tất hồ sơ',
   'onboard.lead': 'Người tổ chức sẽ thấy tên bạn trong danh sách tham gia.',
@@ -498,6 +523,30 @@ const en: Record<MessageKey, string> = {
   'signin.errorSuspended':
     'This account has been suspended for breaking the rules. Contact us if you think this is a mistake.',
   'signin.resent': 'New code sent.',
+  'account.settings': 'Account settings',
+  'account.exportTitle': 'Download your data',
+  'account.exportBody':
+    'One file with your profile, events, registrations, clubs, posts and the messages you sent.',
+  'account.exportButton': 'Download data file',
+  'account.deleteTitle': 'Delete account',
+  'account.deleteBody':
+    'Deleting takes effect at once and cannot be undone. Your profile, email, messages and posts are removed.',
+  'account.deleteEvents':
+    'Upcoming events you host are cancelled and the guests are told. Your places at upcoming events are given up.',
+  'account.deleteClubs':
+    'Clubs you own pass to another member, or are deleted if nobody else is in them.',
+  'account.deleteMessages': 'Past events you hosted remain, no longer tied to your name.',
+  'account.deleteButton': 'Delete account…',
+  'account.deleteConfirmLabel': 'Type your email to confirm',
+  'account.deleteYes': 'Delete for good',
+  'account.deleteNo': 'Keep account',
+  'account.deleting': 'Deleting…',
+  'account.deleteFailed': 'Could not delete the account. Try again in a moment.',
+  'legal.privacy': 'Privacy notice',
+  'legal.terms': 'Terms of use',
+  'legal.updated': 'Updated {date}',
+  'signin.agree': 'By continuing you agree to the',
+  'signin.and': 'and the',
 
   'onboard.title': 'Finish your profile',
   'onboard.lead': 'Hosts see your name on the guest list.',

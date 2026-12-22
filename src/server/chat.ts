@@ -496,7 +496,12 @@ export const suggestPeople = createServerFn({ method: 'GET' })
           db
             .select({ id: user.id, name: user.name, image: user.image })
             .from(user)
-            .where(inArray(user.id, ids.slice(i * 90, (i + 1) * 90))),
+            .where(
+              and(
+                inArray(user.id, ids.slice(i * 90, (i + 1) * 90)),
+                sql`${user.deletedAt} is null`,
+              ),
+            ),
         ),
       )
     ).flat()

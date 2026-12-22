@@ -138,6 +138,17 @@ function SignIn() {
             >
               {busy ? t('signin.sending') : t('signin.send')}
             </button>
+            <p className="mt-3 max-w-[45ch] text-sm text-ink-soft">
+              {t('signin.agree')}{' '}
+              <Link to="/terms" className="underline">
+                {t('legal.terms')}
+              </Link>{' '}
+              {t('signin.and')}{' '}
+              <Link to="/privacy" className="underline">
+                {t('legal.privacy')}
+              </Link>
+              .
+            </p>
           </form>
         ) : (
           <form
