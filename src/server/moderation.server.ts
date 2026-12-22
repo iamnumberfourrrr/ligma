@@ -249,8 +249,8 @@ export async function dismissReports(
 }
 
 /**
- * Takes an event, club or club post down. It then reads as missing to everyone. An
- * event's host and guests are told. False when there is nothing to remove (already
+ * Takes an event, club or club post down, or deletes a message. It then reads as
+ * missing to everyone. An event's host and guests are told. False when there is nothing to remove (already
  * removed, missing, or a kind that cannot be removed here).
  */
 export async function removeContent(
@@ -298,6 +298,12 @@ export async function removeContent(
       .set({ removedAt: now })
       .where(and(eq(clubPost.id, target.id), sql`${clubPost.removedAt} is null`))
       .returning({ id: clubPost.id })
+    removed = rows.length > 0
+  } else if (target.type === 'message') {
+    const rows = await db
+      .delete(message)
+      .where(eq(message.id, target.id))
+      .returning({ id: message.id })
     removed = rows.length > 0
   }
   if (!removed) return false

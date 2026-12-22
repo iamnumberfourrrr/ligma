@@ -1,15 +1,19 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, asc, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, lt, ne, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 import { directKey, MAX_GROUP_SIZE, MAX_MESSAGE_LENGTH, rankByRecentSharedEvent } from '#/lib/chat'
 import { currentUser, requireUser } from './auth.server'
 import { conversationFor, inClub, inEvent, sharedConversation } from './chat.server'
+import { publish } from './chat-socket.server'
 import { upcoming } from './event-queries.server'
 import { enforceLimit } from './limits.server'
 import { blockedAmong, blockedWith } from './moderation.server'
 
 const { conversation, conversationMember, message, user, event, registration, club, clubMember } =
   schema
+
+/** Messages per page in an open chat. */
+const PAGE = 50
 
 const lastBody = sql<string | null>`(
   select body from message
@@ -254,7 +258,12 @@ export type ChatThread = {
   /** Where the header links to: the event, the club or the other person. */
   link: { to: 'event' | 'club' | 'user'; value: string } | null
   meId: string
+  /** The viewer is a moderator and may delete anyone's message. */
+  canModerate: boolean
+  /** The newest page of messages, oldest first. */
   messages: ChatMessage[]
+  /** Older messages exist; the screen offers to load them. */
+  hasMore: boolean
 }
 
 const messageColumns = {
@@ -337,7 +346,7 @@ export const getChat = createServerFn({ method: 'GET' })
       .innerJoin(user, eq(user.id, message.senderId))
       .where(eq(message.conversationId, row.id))
       .orderBy(desc(message.createdAt), desc(message.id))
-      .limit(100)
+      .limit(PAGE + 1)
     await markRead(row.id, me.id)
     return {
       id: row.id,
@@ -345,11 +354,47 @@ export const getChat = createServerFn({ method: 'GET' })
       title,
       link,
       meId: me.id,
-      messages: latest.reverse().map(toMessage),
+      canModerate: me.isAdmin,
+      messages: latest.slice(0, PAGE).reverse().map(toMessage),
+      hasMore: latest.length > PAGE,
     }
   })
 
-/** Messages newer than `after`; the open chat polls this. */
+/** The page of messages just before `before` (a message's time and id), oldest first. */
+export const getOlderMessages = createServerFn({ method: 'GET' })
+  .validator((input: { id: string; before: { at: number; id: string } }) => ({
+    id: String(input.id).slice(0, 64),
+    at: Number.isFinite(Number(input.before?.at)) ? Number(input.before.at) : 0,
+    messageId: String(input.before?.id ?? '').slice(0, 64),
+  }))
+  .handler(async ({ data }): Promise<{ messages: ChatMessage[]; hasMore: boolean }> => {
+    const me = await requireUser()
+    const row = await conversationFor(me.id, data.id)
+    if (!row) throw new Error('NO_ACCESS')
+    const at = new Date(data.at)
+    const rows = await getDb()
+      .select(messageColumns)
+      .from(message)
+      .innerJoin(user, eq(user.id, message.senderId))
+      .where(
+        and(
+          eq(message.conversationId, row.id),
+          // Time first, id to break ties: the same order the list is shown in.
+          or(
+            lt(message.createdAt, at),
+            and(eq(message.createdAt, at), lt(message.id, data.messageId)),
+          ),
+        ),
+      )
+      .orderBy(desc(message.createdAt), desc(message.id))
+      .limit(PAGE + 1)
+    return { messages: rows.slice(0, PAGE).reverse().map(toMessage), hasMore: rows.length > PAGE }
+  })
+
+/**
+ * Messages newer than `after`. The chat screen calls this once each time its live
+ * connection opens, to pick up anything sent while it was away.
+ */
 export const getNewMessages = createServerFn({ method: 'GET' })
   .validator((input: { id: string; after: number }) => ({
     id: String(input.id).slice(0, 64),
@@ -399,12 +444,37 @@ export const sendMessage = createServerFn({ method: 'POST' })
     if (!sent) throw new Error('SEND_FAILED')
     await db.update(conversation).set({ lastMessageAt: now }).where(eq(conversation.id, row.id))
     await markRead(row.id, me.id)
-    return {
+    const sentMessage: ChatMessage = {
       id: sent.id,
       body: data.body,
       at: now.getTime(),
       sender: { id: me.id, name: me.name, image: me.image },
     }
+    await publish(row.id, { type: 'message', message: sentMessage })
+    return sentMessage
+  })
+
+/** Deletes a message for everyone. Its sender may, and so may a moderator. */
+export const deleteMessage = createServerFn({ method: 'POST' })
+  .validator((input: { messageId: string }) => ({
+    messageId: String(input.messageId).slice(0, 64),
+  }))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    const me = await requireUser()
+    const db = getDb()
+    const [target] = await db
+      .select({ conversationId: message.conversationId, senderId: message.senderId })
+      .from(message)
+      .where(eq(message.id, data.messageId))
+      .limit(1)
+    if (!target) return { ok: false }
+    if (target.senderId !== me.id && !me.isAdmin) throw new Error('FORBIDDEN')
+    if (!me.isAdmin && !(await conversationFor(me.id, target.conversationId))) {
+      throw new Error('NO_ACCESS')
+    }
+    await db.delete(message).where(eq(message.id, data.messageId))
+    await publish(target.conversationId, { type: 'deleted', id: data.messageId })
+    return { ok: true }
   })
 
 export type ChatPerson = { id: string; name: string; image: string | null; shared: boolean }

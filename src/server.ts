@@ -7,6 +7,7 @@ import {
 import { getDb } from '#/db'
 import { sendEmail } from '#/lib/email'
 import { withSecurityHeaders } from '#/lib/security-headers'
+import { handleChatSocket } from '#/server/chat-socket.server'
 import { pruneExpired, queueReminders, sendPendingEmails } from '#/server/jobs.server'
 
 const handle = createStartHandler(defaultStreamHandler)
@@ -18,9 +19,14 @@ const handle = createStartHandler(defaultStreamHandler)
  */
 const entry = createServerEntry({
   fetch: async (request, ...rest) => {
+    // A chat's live connection goes straight to its room; everything else is a page,
+    // a server function or an API route.
+    const socket = await handleChatSocket(request)
+    if (socket) return socket
     const response = await handle(request, ...rest)
     return withSecurityHeaders(response, {
       https: new URL(request.url).protocol === 'https:',
+      host: new URL(request.url).host,
       // The dev server injects its own scripts and a live-reload socket; the policy is
       // for built code.
       csp: !import.meta.env.DEV,
@@ -48,6 +54,9 @@ async function scheduled(): Promise<void> {
     }
   }
 }
+
+// Durable Object classes must be exported from the Worker's entry.
+export { ChatRoom } from '#/server/chat-room'
 
 export default {
   fetch: entry.fetch,

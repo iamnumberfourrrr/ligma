@@ -1,5 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
+import { eq } from 'drizzle-orm'
 import { getDb } from '#/db'
+import { message } from '#/db/schema'
 import {
   isReportReason,
   isReportTarget,
@@ -8,6 +10,7 @@ import {
   type ReportTarget,
 } from '#/lib/moderation'
 import { requireAdmin, requireUser } from './auth.server'
+import { publish } from './chat-socket.server'
 import {
   type AuditEntry,
   dismissReports,
@@ -131,7 +134,18 @@ export const moderate = createServerFn({ method: 'POST' })
       return { ok: true }
     }
     if (data.action === 'remove') {
-      return { ok: await removeContent(db, { actorId: me.id, target }) }
+      // A deleted message must also vanish from chats that are open right now.
+      const [chat] =
+        target.type === 'message'
+          ? await db
+              .select({ id: message.conversationId })
+              .from(message)
+              .where(eq(message.id, target.id))
+              .limit(1)
+          : []
+      const ok = await removeContent(db, { actorId: me.id, target })
+      if (ok && chat) await publish(chat.id, { type: 'deleted', id: target.id })
+      return { ok }
     }
     if (!data.userId) throw new Error('INVALID_TARGET')
     if (data.action === 'unsuspend') {

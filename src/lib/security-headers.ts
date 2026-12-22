@@ -11,28 +11,32 @@ const TURNSTILE = 'https://challenges.cloudflare.com'
  * the server-rendered page carries its data in one; moving to per-request nonces would
  * close that gap. Everything else is same-origin, images also from Google profile photos.
  */
-export const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.googleusercontent.com",
-  "font-src 'self'",
-  "connect-src 'self'",
-  `frame-src ${TURNSTILE}`,
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "object-src 'none'",
-].join('; ')
+export const contentSecurityPolicy = (host: string) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://*.googleusercontent.com",
+    "font-src 'self'",
+    // Chat's WebSocket. Named outright because older Safari does not count wss: as 'self'.
+    `connect-src 'self' wss://${host}`,
+    `frame-src ${TURNSTILE}`,
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join('; ')
 
-export function securityHeaders(options: { https: boolean; csp: boolean }): Record<string, string> {
+export type HeaderOptions = { https: boolean; csp: boolean; host: string }
+
+export function securityHeaders(options: HeaderOptions): Record<string, string> {
   return {
     'x-content-type-options': 'nosniff',
     'x-frame-options': 'DENY',
     'referrer-policy': 'strict-origin-when-cross-origin',
     'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
     'cross-origin-opener-policy': 'same-origin',
-    ...(options.csp ? { 'content-security-policy': CONTENT_SECURITY_POLICY } : {}),
+    ...(options.csp ? { 'content-security-policy': contentSecurityPolicy(options.host) } : {}),
     // Only over HTTPS: on plain-HTTP localhost it would be ignored anyway.
     ...(options.https
       ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' }
@@ -41,10 +45,7 @@ export function securityHeaders(options: { https: boolean; csp: boolean }): Reco
 }
 
 /** Adds the headers to a response, keeping any the route already set. */
-export function withSecurityHeaders(
-  response: Response,
-  options: { https: boolean; csp: boolean },
-): Response {
+export function withSecurityHeaders(response: Response, options: HeaderOptions): Response {
   // A WebSocket upgrade must be passed through untouched.
   if (response.status === 101) return response
   const headers = new Headers(response.headers)

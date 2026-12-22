@@ -10,6 +10,7 @@ import {
 import type { RegistrationStatus } from '#/lib/events'
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser } from './auth.server'
+import { disconnectFromShared } from './chat-socket.server'
 import { managesClub } from './club-queries.server'
 import { cancelEventRow, notifyGuests, updateEventRow } from './event-changes.server'
 import { confirmedCount, listColumns, upcoming } from './event-queries.server'
@@ -306,6 +307,7 @@ export const cancelRegistration = createServerFn({ method: 'POST' })
       .update(registration)
       .set({ status: 'cancelled' })
       .where(and(eq(registration.eventId, data.eventId), eq(registration.userId, me.id)))
+    await disconnectFromShared({ eventId: data.eventId }, me.id)
     await notify({
       userId: mine.hostId,
       type: 'registration_cancelled',

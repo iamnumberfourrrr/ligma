@@ -183,7 +183,7 @@ function ReportCard({
   const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
   const { target, info } = group
-  const removable = target.type === 'event' || target.type === 'club' || target.type === 'club_post'
+  const removable = target.type !== 'user'
 
   async function run(action: ModerationAction) {
     setBusy(true)

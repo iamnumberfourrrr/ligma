@@ -88,3 +88,19 @@ export async function sharedConversation(
   if (!created) throw new Error('CHAT_CREATE_FAILED')
   return created.id
 }
+
+/** The chat of an event or club, if one was ever opened. */
+export async function existingSharedConversation(
+  target: { eventId: string } | { clubId: string },
+): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ id: conversation.id })
+    .from(conversation)
+    .where(
+      'eventId' in target
+        ? eq(conversation.eventId, target.eventId)
+        : eq(conversation.clubId, target.clubId),
+    )
+    .limit(1)
+  return row?.id ?? null
+}

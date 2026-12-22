@@ -4,6 +4,7 @@ import { getDb, schema } from '#/db'
 import { isMediaKey } from '#/lib/media'
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser } from './auth.server'
+import { disconnectFromShared } from './chat-socket.server'
 import { listColumns } from './event-queries.server'
 import type { EventListItem } from './events'
 import { enforceLimit } from './limits.server'
@@ -267,6 +268,7 @@ export const leaveClub = createServerFn({ method: 'POST' })
           ne(clubMember.role, 'manager'),
         ),
       )
+    await disconnectFromShared({ clubId: data.clubId }, me.id)
     return { ok: true }
   })
 
