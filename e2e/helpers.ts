@@ -11,16 +11,10 @@ function latestCode(email: string): string | undefined {
 
 export type Person = { context: BrowserContext; page: Page; errors: string[] }
 
-/**
- * Opens a page with a form and waits until React runs it. Before that, typed text is
- * lost and the button submits the form as a plain page load, which a slow machine hits.
- */
-export async function openForm(page: Page, path: string): Promise<void> {
+/** Opens a page and waits until its script runs, because clicks before that are lost. */
+export async function visit(page: Page, path: string): Promise<void> {
   await page.goto(path)
-  await page.waitForFunction(() => {
-    const form = document.querySelector('form')
-    return form !== null && Object.keys(form).some((key) => key.startsWith('__reactProps'))
-  })
+  await page.locator('html[data-ready]').waitFor()
 }
 
 /** Signs in with an emailed code. A new address also fills in the sign-up details. */
@@ -36,7 +30,7 @@ export async function signIn(browser: Browser, email: string, name: string): Pro
     }
   })
 
-  await openForm(page, '/signin')
+  await visit(page, '/signin')
   await page.locator('#email').fill(email)
   await page.getByRole('button', { name: 'Gửi mã' }).click()
   await expect(page.locator('#code')).toBeVisible()

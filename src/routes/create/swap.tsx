@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
 import { NewBookButton, useBooksWithAdded } from '#/components/new-book'
-import { BookCover, Icon, Seg, Tag, useToast } from '#/components/ui'
+import { BookCover, Form, Icon, Seg, Tag, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { CITIES, type City, SWAP_KIND_LOOK } from '#/lib/catalog'
 import { shortDate } from '#/lib/format'
@@ -91,7 +91,7 @@ function NewSwap() {
           </p>
         </div>
       </div>
-      <form
+      <Form
         onSubmit={(e) => {
           e.preventDefault()
           void submit()
@@ -176,7 +176,7 @@ function NewSwap() {
           <Icon name="arrows-exchange" />
           {t('create.swap.submit')}
         </button>
-      </form>
+      </Form>
     </AppFrame>
   )
 }

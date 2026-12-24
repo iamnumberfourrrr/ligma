@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { BASE_URL, GUEST_EMAIL, HOST_EMAIL } from './config'
-import { eveningIn, openForm, type Person, signIn } from './helpers'
+import { eveningIn, type Person, signIn, visit } from './helpers'
 
 /**
  * One evening's story, in order: a host signs up and publishes an event, a guest
@@ -31,16 +31,26 @@ test('a signed-out visitor gets the pages and the security headers', async ({ pa
   })
   expect(report.status()).toBe(204)
 
-  await page.goto('/privacy')
+  await visit(page, '/privacy')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chính sách quyền riêng tư')
-  await page.goto('/admin')
+  await visit(page, '/admin')
   await expect(page.getByText('Trang này chỉ dành cho người kiểm duyệt.')).toBeVisible()
+})
+
+test('a form cannot be used before the page script has loaded', async ({ browser }) => {
+  // What the server sends, before hydration: typing here would be lost.
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto('/signin')
+  await expect(page.locator('#email')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Gửi mã' })).toBeDisabled()
+  await context.close()
 })
 
 test('a host signs up and publishes an event', async ({ browser }) => {
   host = await signIn(browser, HOST_EMAIL, 'Chủ Nhà')
   const { page } = host
-  await openForm(page, '/create/event')
+  await visit(page, '/create/event')
   await page.getByLabel('Tên buổi đọc').fill(TITLE)
   const [date, time] = eveningIn(3).split('T')
   await page.getByLabel('Ngày', { exact: true }).fill(date ?? '')
@@ -54,7 +64,7 @@ test('a host signs up and publishes an event', async ({ browser }) => {
   // Publishing lands on the host's manage screen for the new event.
   await page.waitForURL(/\/e\/[^/]+\/manage$/)
   eventPath = new URL(page.url()).pathname.replace(/\/manage$/, '')
-  await page.goto(eventPath)
+  await visit(page, eventPath)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE)
   await expect(page.getByText('Quán sách thử')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Quản lý sự kiện' })).toBeVisible()
@@ -75,7 +85,7 @@ test('a shared link carries its preview in the served page', async ({ request })
 })
 
 test('a signed-out visitor sees the event before anyone has registered', async ({ page }) => {
-  await page.goto(eventPath)
+  await visit(page, eventPath)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE)
   await expect(page.getByText('Chưa có ai đăng ký')).toBeVisible()
 })
@@ -83,7 +93,7 @@ test('a signed-out visitor sees the event before anyone has registered', async (
 test('a guest registers and takes the only seats', async ({ browser }) => {
   guest = await signIn(browser, GUEST_EMAIL, 'Khách Mời')
   const { page } = guest
-  await page.goto(eventPath)
+  await visit(page, eventPath)
   await page.getByRole('button', { name: 'Đăng ký', exact: true }).click()
   // The registration sheet: one free ticket type, two seats, no payment step.
   await page.getByRole('button', { name: 'Thêm', exact: true }).click()
@@ -95,7 +105,7 @@ test('a guest registers and takes the only seats', async ({ browser }) => {
 })
 
 test('a signed-out visitor sees a full event but not who is going', async ({ page }) => {
-  await page.goto(eventPath)
+  await visit(page, eventPath)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE)
   await expect(page.getByText('Đã xác nhận 2/2')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Tham gia danh sách chờ' })).toBeVisible()
@@ -114,7 +124,7 @@ test('host and guest chat in real time', async () => {
   const chatPath = new URL(guest.page.url()).pathname
 
   const hostLive = host.page.waitForEvent('websocket')
-  await host.page.goto('/chat')
+  await visit(host.page, '/chat')
   await host.page.getByRole('link', { name: new RegExp(TITLE) }).click()
   await host.page.waitForURL((url) => url.pathname === chatPath)
   await hostLive
@@ -135,7 +145,7 @@ test('host and guest chat in real time', async () => {
 
 test('a reader shelves a book, logs pages and sees the streak', async () => {
   const { page } = host
-  await page.goto('/b/nha-gia-kim')
+  await visit(page, '/b/nha-gia-kim')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nhà giả kim')
   await page
     .getByRole('group', { name: 'Tủ sách' })
@@ -149,7 +159,7 @@ test('a reader shelves a book, logs pages and sees the streak', async () => {
   await expect(page.getByText('Đã lưu: trang 40/228 · chuỗi 1 ngày')).toBeVisible()
   await expect(page.getByText('Trang 40/228', { exact: true })).toBeVisible()
 
-  await page.goto('/profile')
+  await visit(page, '/profile')
   await expect(page.locator('.kpi', { hasText: 'Chuỗi ngày' }).locator('b')).toHaveText('1')
   await expect(page.locator('.kpi', { hasText: 'Trang tháng này' }).locator('b')).toHaveText('40')
   await expect(page.getByRole('heading', { name: 'Đang đọc · 1' })).toBeVisible()
@@ -159,7 +169,7 @@ test('a reader shelves a book, logs pages and sees the streak', async () => {
 
 test('a reader adds a book the catalogue lacks and picks it for a session', async () => {
   const { page } = host
-  await page.goto('/create/event')
+  await visit(page, '/create/event')
   await page.getByLabel('Tên buổi đọc').fill('Buổi đọc giữ nguyên')
   await page.getByRole('button', { name: 'Không thấy sách? Thêm sách mới' }).click()
   const sheet = page.getByRole('dialog', { name: 'Thêm sách mới' })
@@ -185,11 +195,11 @@ test('a reader adds a book the catalogue lacks and picks it for a session', asyn
   await expect(page).toHaveURL(/\/create\/event/)
 
   // Everyone can find it, typed without marks too, and shelve it.
-  await guest.page.goto('/profile')
+  await visit(guest.page, '/profile')
   await guest.page.getByRole('button', { name: 'Thêm sách vào tủ' }).click()
   await guest.page.getByLabel('Tên sách hoặc tác giả').fill('mat biec')
   await expect(guest.page.getByRole('dialog').locator('b', { hasText: 'Mắt biếc' })).toBeVisible()
-  await guest.page.goto('/b/mat-biec')
+  await visit(guest.page, '/b/mat-biec')
   await expect(guest.page.getByRole('heading', { level: 1 })).toHaveText('Mắt biếc')
   await expect(guest.page.getByRole('button', { name: 'Báo cáo cuốn sách này' })).toBeVisible()
 })
@@ -198,14 +208,14 @@ test('the swap and challenge tabs of Discover open', async () => {
   const { page } = host
   const failed = 'Có lỗi xảy ra. Thử lại nhé.'
 
-  await page.goto('/discover?tab=swap')
+  await visit(page, '/discover?tab=swap')
   await expect(page.getByRole('tab', { selected: true })).toHaveText('Trao đổi')
   await expect(page.getByRole('link', { name: 'Đăng sách cho mượn, đổi hoặc tặng' })).toBeVisible()
   // The list has loaded (nothing is on offer in a new database) and did not fail.
   await expect(page.getByRole('heading', { name: 'Đang có' })).toBeVisible()
   await expect(page.getByText(failed)).toHaveCount(0)
 
-  await page.goto('/discover?tab=challenges')
+  await visit(page, '/discover?tab=challenges')
   await expect(page.getByRole('tab', { selected: true })).toHaveText('Thử thách')
   await expect(page.getByRole('link', { name: 'Tạo thử thách' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Tất cả thử thách' })).toBeVisible()
@@ -213,24 +223,24 @@ test('the swap and challenge tabs of Discover open', async () => {
 })
 
 test('the guest reports the event and the moderator takes it down', async () => {
-  await guest.page.goto(eventPath)
+  await visit(guest.page, eventPath)
   await guest.page.getByRole('button', { name: 'Báo cáo sự kiện này' }).click()
   await guest.page.getByLabel('Lừa đảo').check()
   await guest.page.getByRole('button', { name: 'Gửi báo cáo' }).click()
   await expect(guest.page.getByText('Đã nhận báo cáo')).toBeVisible()
 
-  await host.page.goto('/admin')
+  await visit(host.page, '/admin')
   await expect(host.page.getByRole('heading', { name: new RegExp(TITLE) })).toBeVisible()
   await host.page.getByRole('button', { name: 'Gỡ nội dung' }).click()
   await host.page.getByRole('button', { name: /^Xác nhận/ }).click()
   await expect(host.page.getByText('Không có báo cáo nào đang chờ.')).toBeVisible()
 
-  await guest.page.goto(eventPath)
+  await visit(guest.page, eventPath)
   await expect(guest.page.getByText('Không tìm thấy sự kiện này.')).toBeVisible()
 })
 
 test('the guest downloads their data and deletes their account', async () => {
-  await guest.page.goto('/settings/account')
+  await visit(guest.page, '/settings/account')
   const download = guest.page.waitForEvent('download')
   await guest.page.getByRole('link', { name: 'Tải tệp dữ liệu' }).click()
   expect((await download).suggestedFilename()).toMatch(/^ligma-data-.*\.json$/)
@@ -241,7 +251,7 @@ test('the guest downloads their data and deletes their account', async () => {
   await guest.page.getByLabel('Nhập email của bạn để xác nhận').fill(GUEST_EMAIL)
   await confirm.click()
   await guest.page.waitForURL((url) => url.pathname === '/')
-  await guest.page.goto('/settings/account')
+  await visit(guest.page, '/settings/account')
   await expect(guest.page).toHaveURL(/\/signin/)
 })
 

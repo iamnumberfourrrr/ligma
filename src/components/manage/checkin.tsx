@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Avatar, Bar, Icon } from '#/components/ui'
+import { Avatar, Bar, Form, Icon } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { hm } from '#/lib/format'
 import { createQrReader, type QrReader } from '#/lib/qr-reader'
@@ -180,7 +180,7 @@ export function CheckIn({ data }: TabProps) {
               ? t(`manage.ck.${camera}`)
               : t('manage.ck.hint')}
           </p>
-          <form
+          <Form
             className="tkrow ckcode"
             onSubmit={(e) => {
               e.preventDefault()
@@ -203,7 +203,7 @@ export function CheckIn({ data }: TabProps) {
             <button type="submit" className="btn s" disabled={busy === 'scan' || !code.trim()}>
               {t('manage.ck.codeGo')}
             </button>
-          </form>
+          </Form>
         </>
       )}
       <label className="search">

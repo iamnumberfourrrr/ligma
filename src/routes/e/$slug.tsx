@@ -11,6 +11,7 @@ import {
   Bar,
   EventCover,
   EventRow,
+  Form,
   Icon,
   InfoRow,
   Section,
@@ -710,7 +711,7 @@ function FeedbackForm({ eventId }: { eventId: string }) {
     }
   }
   return (
-    <form className="card" onSubmit={send}>
+    <Form className="card" onSubmit={send}>
       <StarPicker name="stars" value={stars} onChange={setStars} />
       <textarea
         className="in"
@@ -735,6 +736,6 @@ function FeedbackForm({ eventId }: { eventId: string }) {
       <button type="submit" className="btn wide" disabled={busy}>
         {t('event.review.send')}
       </button>
-    </form>
+    </Form>
   )
 }

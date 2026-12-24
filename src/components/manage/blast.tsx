@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bar, Chip, Icon, type IconName, Section, useToast } from '#/components/ui'
+import { Bar, Chip, Form, Icon, type IconName, Section, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { ago, hm, num, shortDate } from '#/lib/format'
 import {
@@ -78,7 +78,7 @@ export function Blast({ data }: TabProps) {
         <Bar value={quota.used} max={quota.cap} />
         <p className="muted sm">{t('manage.b.quotaNote')}</p>
       </div>
-      <form
+      <Form
         onSubmit={(e) => {
           e.preventDefault()
           void submit()
@@ -150,7 +150,7 @@ export function Blast({ data }: TabProps) {
           <Icon name="send" />
           {busy === 'blast' ? t('manage.b.sending') : t('manage.b.send')}
         </button>
-      </form>
+      </Form>
       {blasts.length > 0 && (
         <Section title={t('manage.b.history')}>
           {blasts.map((blast) => (

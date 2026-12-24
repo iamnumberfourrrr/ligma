@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import { BASE_URL, DOOR_HOST_EMAIL } from './config'
 import { writeCameraVideo } from './fake-camera'
-import { eveningIn, openForm, type Person, signIn } from './helpers'
+import { eveningIn, type Person, signIn, visit } from './helpers'
 
 /**
  * The host's evening at the door: a guest without an account pays by transfer and
@@ -22,7 +22,7 @@ test.afterAll(async () => {
 test('a guest without an account pays and uploads a receipt', async ({ browser }) => {
   host = await signIn(browser, DOOR_HOST_EMAIL, 'Chủ Quán')
   const { page } = host
-  await openForm(page, '/create/event')
+  await visit(page, '/create/event')
   await page.getByLabel('Tên buổi đọc').fill(TITLE)
   const [date, time] = eveningIn(3).split('T')
   await page.getByLabel('Ngày', { exact: true }).fill(date ?? '')
@@ -37,7 +37,7 @@ test('a guest without an account pays and uploads a receipt', async ({ browser }
 
   const visitor = await browser.newContext()
   const guest = await visitor.newPage()
-  await guest.goto(eventPath)
+  await visit(guest, eventPath)
   await guest
     .getByRole('button', { name: /^Đăng ký/ })
     .first()
@@ -64,7 +64,7 @@ test('a guest without an account pays and uploads a receipt', async ({ browser }
 
 test('the host sees the receipt, opens it full size and confirms it', async ({ request }) => {
   const { page } = host
-  await page.goto(`${eventPath}/manage?tab=guests`)
+  await visit(page, `${eventPath}/manage?tab=guests`)
   await page.getByRole('button', { name: 'Biên lai', exact: true }).click()
   const image = page.getByRole('img', { name: 'Ảnh biên lai chuyển khoản của Lan Khách' })
   await expect(image).toBeVisible()
@@ -102,7 +102,7 @@ test('the camera reads the ticket and checks the guest in once', async ({ playwr
       permissions,
     })
     const page = await context.newPage()
-    await page.goto(`${eventPath}/manage?tab=checkin`)
+    await visit(page, `${eventPath}/manage?tab=checkin`)
     await page.getByRole('button', { name: 'Quét vé' }).click()
     return page
   }

@@ -2,6 +2,7 @@ import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
 import { ImageField } from '#/components/image-field'
+import { Form } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { isMediaKey } from '#/lib/media'
 import { normalizeSocial } from '#/lib/profile'
@@ -66,7 +67,7 @@ function EditProfile() {
 
   return (
     <AppFrame title={t('profile.editTitle')} back={`/u/${me.id}`} tab="home" noAd>
-      <form
+      <Form
         noValidate
         className="setf"
         onSubmit={(e) => {
@@ -136,7 +137,7 @@ function EditProfile() {
         <p role="alert" className="err">
           {errors.save ? t('onboard.errorSave') : ''}
         </p>
-      </form>
+      </Form>
     </AppFrame>
   )
 }

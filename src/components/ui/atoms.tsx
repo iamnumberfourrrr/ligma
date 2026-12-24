@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { Link, useHydrated } from '@tanstack/react-router'
+import type { ComponentProps, ReactNode } from 'react'
 import { Icon, type IconName } from '#/components/icons'
 import { useI18n } from '#/i18n'
 import { pct } from '#/lib/format'
@@ -383,5 +383,21 @@ export function Toggle({
         onChange={(e) => onChange(e.target.checked)}
       />
     </div>
+  )
+}
+
+/**
+ * A form that stays disabled until the page's script has loaded. The server sends the
+ * form before that, and anything typed or submitted in between would be lost: React
+ * starts from empty fields, and the browser would submit the fields into the address.
+ */
+export function Form({ children, ...props }: ComponentProps<'form'>) {
+  const ready = useHydrated()
+  return (
+    <form {...props}>
+      <fieldset disabled={!ready} className="contents">
+        {children}
+      </fieldset>
+    </form>
   )
 }
