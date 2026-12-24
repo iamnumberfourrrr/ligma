@@ -1,11 +1,16 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '#/db'
-import { event, notification, registration, user } from '#/db/schema'
+import { event, notification, registration, ticketType, user } from '#/db/schema'
 import type { EventDraft } from '#/lib/event-form'
 import { createTestDb } from '#/test/d1'
-import { cancelEventRow, notifyGuests, updateEventRow } from './event-changes.server'
-import { insertRegistration } from './registration.server'
+import {
+  cancelEventRow,
+  notifyGuests,
+  saveTicketTypes,
+  updateEventRow,
+} from './event-changes.server'
+import { createRegistration, insertRegistration } from './registration.server'
 
 let db: Db
 let close: () => Promise<void>
@@ -29,13 +34,24 @@ const draft = (changes: Partial<EventDraft> = {}): EventDraft => ({
   timezone: 'Asia/Ho_Chi_Minh',
   locationName: 'Library',
   locationAddress: null,
+  city: 'TP.HCM',
+  format: 'silent',
+  bookId: null,
+  pageFrom: null,
+  pageTo: null,
+  onlineKind: null,
+  onlineUrl: null,
+  theme: 'oxblood',
   description: null,
   requiresApproval: false,
+  waitlistEnabled: true,
+  showGuests: true,
   priceVnd: 0,
+  priceMaxVnd: 0,
+  costBreakdown: [],
+  bring: null,
+  cancellationPolicy: null,
   capacity: 3,
-  visibility: 'public',
-  coverImageKey: null,
-  bankQrKey: null,
   clubId: null,
   ...changes,
 })
@@ -112,5 +128,51 @@ describe('notifyGuests', () => {
     expect(rows).toHaveLength(19)
     expect(rows.every((row) => row.type === 'event_cancelled' && row.actorId === hostId)).toBe(true)
     expect(rows.some((row) => row.userId === left || row.userId === hostId)).toBe(false)
+  })
+})
+
+describe('saveTicketTypes', () => {
+  const list = (eventId: string) =>
+    db
+      .select({ id: ticketType.id, name: ticketType.name, priceVnd: ticketType.priceVnd })
+      .from(ticketType)
+      .where(eq(ticketType.eventId, eventId))
+      .orderBy(ticketType.position)
+
+  it('inserts, updates in place and removes unused types', async () => {
+    const { eventId } = await hostedEvent(0)
+    await saveTicketTypes(db, {
+      eventId,
+      tickets: [
+        { id: null, name: 'Seat', priceVnd: 0, groupSize: 1 },
+        { id: null, name: 'Pair', priceVnd: 90_000, groupSize: 2 },
+      ],
+    })
+    const [seat, pair] = await list(eventId)
+    expect([seat?.name, pair?.name]).toEqual(['Seat', 'Pair'])
+    const result = await saveTicketTypes(db, {
+      eventId,
+      replace: true,
+      tickets: [{ id: pair?.id ?? null, name: 'Duo', priceVnd: 80_000, groupSize: 2 }],
+    })
+    expect(result).toBe('ok')
+    expect(await list(eventId)).toEqual([{ id: pair?.id, name: 'Duo', priceVnd: 80_000 }])
+  })
+
+  it('refuses to remove a type a guest still holds', async () => {
+    const { eventId } = await hostedEvent(0)
+    await saveTicketTypes(db, {
+      eventId,
+      tickets: [{ id: null, name: 'Seat', priceVnd: 0, groupSize: 1 }],
+    })
+    const [seat] = await list(eventId)
+    await createRegistration(db, { eventId, userId: await person(), ticketTypeId: seat?.id })
+    const result = await saveTicketTypes(db, {
+      eventId,
+      replace: true,
+      tickets: [{ id: null, name: 'New', priceVnd: 0, groupSize: 1 }],
+    })
+    expect(result).toBe('ticketInUse')
+    expect((await list(eventId)).map((row) => row.name)).toEqual(['Seat'])
   })
 })

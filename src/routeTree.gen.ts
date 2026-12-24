@@ -21,6 +21,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiClientErrorRouteImport } from './routes/api/client-error'
+import { Route as ApiReceiptRouteImport } from './routes/api/receipt'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as BSlugRouteImport } from './routes/b/$slug'
 import { Route as CSlugRouteImport } from './routes/c/$slug'
@@ -105,6 +106,11 @@ const TermsRoute = TermsRouteImport.update({
 const ApiClientErrorRoute = ApiClientErrorRouteImport.update({
   id: '/api/client-error',
   path: '/api/client-error',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReceiptRoute = ApiReceiptRouteImport.update({
+  id: '/api/receipt',
+  path: '/api/receipt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiUploadRoute = ApiUploadRouteImport.update({
@@ -246,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/signin': typeof SigninRoute
   '/terms': typeof TermsRoute
   '/api/client-error': typeof ApiClientErrorRoute
+  '/api/receipt': typeof ApiReceiptRoute
   '/api/upload': typeof ApiUploadRoute
   '/b/$slug': typeof BSlugRoute
   '/c/$slug': typeof CSlugRoute
@@ -285,6 +292,7 @@ export interface FileRoutesByTo {
   '/signin': typeof SigninRoute
   '/terms': typeof TermsRoute
   '/api/client-error': typeof ApiClientErrorRoute
+  '/api/receipt': typeof ApiReceiptRoute
   '/api/upload': typeof ApiUploadRoute
   '/b/$slug': typeof BSlugRoute
   '/c/$slug': typeof CSlugRoute
@@ -325,6 +333,7 @@ export interface FileRoutesById {
   '/signin': typeof SigninRoute
   '/terms': typeof TermsRoute
   '/api/client-error': typeof ApiClientErrorRoute
+  '/api/receipt': typeof ApiReceiptRoute
   '/api/upload': typeof ApiUploadRoute
   '/b/$slug': typeof BSlugRoute
   '/c/$slug': typeof CSlugRoute
@@ -366,6 +375,7 @@ export interface FileRouteTypes {
     | '/signin'
     | '/terms'
     | '/api/client-error'
+    | '/api/receipt'
     | '/api/upload'
     | '/b/$slug'
     | '/c/$slug'
@@ -405,6 +415,7 @@ export interface FileRouteTypes {
     | '/signin'
     | '/terms'
     | '/api/client-error'
+    | '/api/receipt'
     | '/api/upload'
     | '/b/$slug'
     | '/c/$slug'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/signin'
     | '/terms'
     | '/api/client-error'
+    | '/api/receipt'
     | '/api/upload'
     | '/b/$slug'
     | '/c/$slug'
@@ -484,6 +496,7 @@ export interface RootRouteChildren {
   SigninRoute: typeof SigninRoute
   TermsRoute: typeof TermsRoute
   ApiClientErrorRoute: typeof ApiClientErrorRoute
+  ApiReceiptRoute: typeof ApiReceiptRoute
   ApiUploadRoute: typeof ApiUploadRoute
   BSlugRoute: typeof BSlugRoute
   CSlugRoute: typeof CSlugRoute
@@ -595,6 +608,13 @@ declare module '@tanstack/react-router' {
       path: '/api/client-error'
       fullPath: '/api/client-error'
       preLoaderRoute: typeof ApiClientErrorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/receipt': {
+      id: '/api/receipt'
+      path: '/api/receipt'
+      fullPath: '/api/receipt'
+      preLoaderRoute: typeof ApiReceiptRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/upload': {
@@ -788,6 +808,7 @@ const rootRouteChildren: RootRouteChildren = {
   SigninRoute: SigninRoute,
   TermsRoute: TermsRoute,
   ApiClientErrorRoute: ApiClientErrorRoute,
+  ApiReceiptRoute: ApiReceiptRoute,
   ApiUploadRoute: ApiUploadRoute,
   BSlugRoute: BSlugRoute,
   CSlugRoute: CSlugRoute,

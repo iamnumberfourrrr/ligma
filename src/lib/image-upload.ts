@@ -1,7 +1,7 @@
 import { MAX_UPLOAD_BYTES, type MediaKind } from './media'
 
 /** Shrinks a photo in the browser so phone pictures fit the upload limit. */
-async function shrink(file: File, maxSide: number): Promise<Blob> {
+export async function shrink(file: File, maxSide: number): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
