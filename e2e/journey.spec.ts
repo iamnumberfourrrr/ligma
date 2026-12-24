@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { BASE_URL, GUEST_EMAIL, HOST_EMAIL } from './config'
-import { eveningIn, type Person, signIn } from './helpers'
+import { eveningIn, openForm, type Person, signIn } from './helpers'
 
 /**
  * One evening's story, in order: a host signs up and publishes an event, a guest
@@ -40,7 +40,7 @@ test('a signed-out visitor gets the pages and the security headers', async ({ pa
 test('a host signs up and publishes an event', async ({ browser }) => {
   host = await signIn(browser, HOST_EMAIL, 'Chủ Nhà')
   const { page } = host
-  await page.goto('/create/event')
+  await openForm(page, '/create/event')
   await page.getByLabel('Tên buổi đọc').fill(TITLE)
   const [date, time] = eveningIn(3).split('T')
   await page.getByLabel('Ngày', { exact: true }).fill(date ?? '')

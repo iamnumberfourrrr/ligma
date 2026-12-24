@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import { BASE_URL, DOOR_HOST_EMAIL } from './config'
 import { writeCameraVideo } from './fake-camera'
-import { eveningIn, type Person, signIn } from './helpers'
+import { eveningIn, openForm, type Person, signIn } from './helpers'
 
 /**
  * The host's evening at the door: a guest without an account pays by transfer and
@@ -22,7 +22,7 @@ test.afterAll(async () => {
 test('a guest without an account pays and uploads a receipt', async ({ browser }) => {
   host = await signIn(browser, DOOR_HOST_EMAIL, 'Chủ Quán')
   const { page } = host
-  await page.goto('/create/event')
+  await openForm(page, '/create/event')
   await page.getByLabel('Tên buổi đọc').fill(TITLE)
   const [date, time] = eveningIn(3).split('T')
   await page.getByLabel('Ngày', { exact: true }).fill(date ?? '')
