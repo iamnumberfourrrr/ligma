@@ -620,8 +620,9 @@ export const getClub = createServerFn({ method: 'GET' })
       },
       tiers,
       payTo:
-        // Bank details are for people about to pay, not for every visitor.
-        me && ownerRow?.bankBin && ownerRow.accountNumber
+        // Bank details are for people about to pay, not for every visitor: a club with
+        // no paid tier has nothing to pay for, so it shows none.
+        me && tiers.some((tier) => tier.priceVnd > 0) && ownerRow?.bankBin && ownerRow.accountNumber
           ? {
               bankBin: ownerRow.bankBin,
               bankName: ownerRow.bankName,

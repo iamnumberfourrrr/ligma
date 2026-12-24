@@ -100,7 +100,14 @@ export async function deleteAccount(
     const [heir] = await db
       .select({ userId: clubMember.userId })
       .from(clubMember)
-      .where(and(eq(clubMember.clubId, clubId), ne(clubMember.userId, userId)))
+      .where(
+        and(
+          eq(clubMember.clubId, clubId),
+          ne(clubMember.userId, userId),
+          // Someone still asking to join is not a member: they never inherit the club.
+          eq(clubMember.status, 'active'),
+        ),
+      )
       .orderBy(desc(sql`${clubMember.role} = 'manager'`), asc(clubMember.createdAt))
       .limit(1)
     if (heir) {
@@ -288,7 +295,7 @@ export async function exportAccount(db: Db, userId: string, now: Date = new Date
       .from(block)
       .where(eq(block.blockerId, userId)),
   ])
-  const [shelf, logs, threads, replies, quotes, swaps, challenges, feedback, badges] =
+  const [shelf, logs, threads, replies, quotes, swaps, asked, challenges, feedback, badges] =
     await Promise.all([
       db
         .select({
@@ -342,6 +349,17 @@ export async function exportAccount(db: Db, userId: string, now: Date = new Date
         .where(eq(swapListing.ownerId, userId)),
       db
         .select({
+          book: book.title,
+          kind: swapListing.kind,
+          status: swapRequest.status,
+          createdAt: swapRequest.createdAt,
+        })
+        .from(swapRequest)
+        .innerJoin(swapListing, eq(swapListing.id, swapRequest.listingId))
+        .innerJoin(book, eq(book.id, swapListing.bookId))
+        .where(eq(swapRequest.userId, userId)),
+      db
+        .select({
           challenge: challenge.title,
           progress: challengeParticipant.progress,
           completedAt: challengeParticipant.completedAt,
@@ -368,6 +386,7 @@ export async function exportAccount(db: Db, userId: string, now: Date = new Date
     threadReplies: replies,
     quotes,
     swapListings: swaps,
+    swapRequests: asked,
     challenges,
     eventFeedback: feedback,
     badges,

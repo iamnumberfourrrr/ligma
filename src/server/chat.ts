@@ -595,19 +595,23 @@ export const suggestPeople = createServerFn({ method: 'GET' })
     await enforceLimit(me, 'searchPeople')
     const db = getDb()
 
-    // Events the user hosts or is registered for.
+    // Events the user hosts or holds a confirmed place at. Asking to join, or waiting for
+    // a seat, shows nobody; and a guest list the host keeps private stays private here.
     const myEvents = await db
       .select({ id: event.id, hostId: event.hostId, startsAt: event.startsAt })
       .from(event)
       .where(
         or(
           eq(event.hostId, me.id),
-          sql`exists (
-            select 1 from registration
-            where registration.event_id = event.id
-              and registration.user_id = ${me.id}
-              and registration.status != 'cancelled'
-          )`,
+          and(
+            eq(event.showGuests, true),
+            sql`exists (
+              select 1 from registration
+              where registration.event_id = event.id
+                and registration.user_id = ${me.id}
+                and registration.status = 'confirmed'
+            )`,
+          ),
         ),
       )
       .orderBy(desc(event.startsAt))
@@ -625,7 +629,7 @@ export const suggestPeople = createServerFn({ method: 'GET' })
                   registration.eventId,
                   myEvents.map((e) => e.id),
                 ),
-                ne(registration.status, 'cancelled'),
+                eq(registration.status, 'confirmed'),
                 ne(registration.userId, me.id),
               ),
             )
