@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
-import { BackIcon } from '#/components/icons'
+import { AppFrame } from '#/components/app-frame'
+import { Icon, Section, Toggle } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { deleteMyAccount, getAccountSettings, setEmailNotifications } from '#/server/account'
 
@@ -41,100 +42,78 @@ function AccountSettings() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-12">
-      <Link
-        to="/u/$id"
-        params={{ id: user.id }}
-        aria-label={t('event.back')}
-        className="-ml-2 grid size-11 place-items-center rounded-full hover:bg-sunken"
-      >
-        <BackIcon />
-      </Link>
-      <main className="mt-4">
-        <h1 className="font-serif text-3xl leading-[1.1] font-bold">{t('account.settings')}</h1>
-        <p className="mt-2 text-ink-soft [overflow-wrap:anywhere]">{user.email}</p>
+    <AppFrame title={t('account.settings')} back="/profile?tab=settings" tab="home" noAd>
+      <p className="muted sm">{user.email}</p>
 
-        <section className="mt-8">
-          <h2 className="font-serif text-xl font-bold">{t('account.emailsTitle')}</h2>
-          <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={emails}
-              onChange={async (e) => {
-                const enabled = e.target.checked
-                setEmails(enabled)
-                setEmailsFailed(false)
-                try {
-                  await setEmailNotifications({ data: { enabled } })
-                } catch {
-                  setEmails(!enabled)
-                  setEmailsFailed(true)
-                }
-              }}
-              className="mt-1 size-5 shrink-0"
-            />
-            <span>
-              <span className="block font-bold">{t('account.emailsLabel')}</span>
-              <span className="block max-w-[50ch] text-sm text-ink-soft">
-                {t('account.emailsHint')}
-              </span>
-            </span>
-          </label>
-          <p role="alert" className="min-h-5 text-sm text-danger">
-            {emailsFailed ? t('account.emailsFailed') : ''}
-          </p>
-        </section>
+      <Section title={t('account.emailsTitle')}>
+        <Toggle
+          label={t('account.emailsLabel')}
+          hint={t('account.emailsHint')}
+          checked={emails}
+          onChange={async (enabled) => {
+            setEmails(enabled)
+            setEmailsFailed(false)
+            try {
+              await setEmailNotifications({ data: { enabled } })
+            } catch {
+              setEmails(!enabled)
+              setEmailsFailed(true)
+            }
+          }}
+        />
+        <p role="alert" className="err">
+          {emailsFailed ? t('account.emailsFailed') : ''}
+        </p>
+      </Section>
 
-        <section className="mt-6">
-          <h2 className="font-serif text-xl font-bold">{t('account.exportTitle')}</h2>
-          <p className="mt-2 max-w-[55ch] text-ink-soft">{t('account.exportBody')}</p>
-          <a href="/api/account/export" download className="btn btn-quiet mt-3">
-            {t('account.exportButton')}
-          </a>
-        </section>
+      <Section title={t('account.exportTitle')}>
+        <p className="muted">{t('account.exportBody')}</p>
+        <a href="/api/account/export" download className="btn line">
+          <Icon name="download" />
+          {t('account.exportButton')}
+        </a>
+      </Section>
 
-        <section className="mt-8">
-          <h2 className="font-serif text-xl font-bold">{t('account.deleteTitle')}</h2>
-          <p className="mt-2 max-w-[55ch] text-ink-soft">{t('account.deleteBody')}</p>
-          <ul className="mt-2 max-w-[55ch] list-disc space-y-1 pl-5 text-ink-soft">
+      <Section title={t('account.deleteTitle')} className="danger">
+        <div id="delete">
+          <p className="muted">{t('account.deleteBody')}</p>
+          <ul className="muted bul">
             <li>{t('account.deleteEvents')}</li>
             <li>{t('account.deleteClubs')}</li>
             <li>{t('account.deleteMessages')}</li>
           </ul>
           {confirming ? (
             <form
-              className="mt-4"
               onSubmit={(e) => {
                 e.preventDefault()
                 if (matches) void remove()
               }}
             >
-              <label htmlFor="confirm-email" className="block text-sm font-bold">
+              <label className="f">
                 {t('account.deleteConfirmLabel')}
+                <input
+                  className="in"
+                  type="email"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  // biome-ignore lint/a11y/noAutofocus: the field appears because the person asked to delete.
+                  autoFocus
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                />
               </label>
-              <input
-                id="confirm-email"
-                type="email"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                // biome-ignore lint/a11y/noAutofocus: the field appears because the person asked to delete.
-                autoFocus
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                className="field-input mt-1.5"
-              />
-              <p role="alert" className="mt-1.5 min-h-5 text-sm text-danger">
+              <p role="alert" className="err">
                 {failed ? t('account.deleteFailed') : ''}
               </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="submit" disabled={!matches || busy} className="btn btn-danger">
+              <div className="row">
+                <button type="submit" disabled={!matches || busy} className="btn danger">
                   {busy ? t('account.deleting') : t('account.deleteYes')}
                 </button>
                 <button
                   type="button"
                   disabled={busy}
-                  className="btn btn-quiet"
+                  className="btn line"
                   onClick={() => {
                     setConfirming(false)
                     setTyped('')
@@ -146,25 +125,18 @@ function AccountSettings() {
               </div>
             </form>
           ) : (
-            <button
-              type="button"
-              className="btn btn-danger mt-4"
-              onClick={() => setConfirming(true)}
-            >
+            <button type="button" className="btn danger" onClick={() => setConfirming(true)}>
+              <Icon name="trash" />
               {t('account.deleteButton')}
             </button>
           )}
-        </section>
+        </div>
+      </Section>
 
-        <p className="mt-10 flex flex-wrap gap-x-5 border-t border-line pt-4 text-sm">
-          <Link to="/privacy" className="font-bold text-accent underline">
-            {t('legal.privacy')}
-          </Link>
-          <Link to="/terms" className="font-bold text-accent underline">
-            {t('legal.terms')}
-          </Link>
-        </p>
-      </main>
-    </div>
+      <p className="sm legal">
+        <Link to="/privacy">{t('legal.privacy')}</Link>
+        <Link to="/terms">{t('legal.terms')}</Link>
+      </p>
+    </AppFrame>
   )
 }
