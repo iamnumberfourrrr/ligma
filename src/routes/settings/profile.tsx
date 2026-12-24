@@ -1,6 +1,6 @@
-import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-router'
+import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
-import { BackIcon } from '#/components/icons'
+import { AppFrame } from '#/components/app-frame'
 import { ImageField } from '#/components/image-field'
 import { useI18n } from '#/i18n'
 import { isMediaKey } from '#/lib/media'
@@ -65,22 +65,10 @@ function EditProfile() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl pb-10">
-      <header className="flex items-center gap-1 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Link
-          to="/u/$id"
-          params={{ id: me.id }}
-          aria-label={t('event.back')}
-          className="grid size-11 place-items-center rounded-full hover:bg-sunken"
-        >
-          <BackIcon />
-        </Link>
-        <h1 className="font-serif text-2xl leading-tight font-bold">{t('profile.editTitle')}</h1>
-      </header>
-
+    <AppFrame title={t('profile.editTitle')} back={`/u/${me.id}`} tab="home" noAd>
       <form
         noValidate
-        className="mt-4 flex flex-col gap-5 px-4"
+        className="setf"
         onSubmit={(e) => {
           e.preventDefault()
           void submit()
@@ -95,22 +83,20 @@ function EditProfile() {
           onBusyChange={setUploading}
         />
 
-        <div>
-          <label htmlFor="bio" className="block text-sm font-bold">
-            {t('profile.bio')}
-          </label>
-          <p id="bio-hint" className="mt-0.5 text-sm text-ink-soft">
-            {t('profile.bioHint')}
-          </p>
-          <input
-            id="bio"
-            maxLength={160}
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            aria-describedby="bio-hint"
-            className="field-input mt-1.5"
-          />
-        </div>
+        <label className="f" htmlFor="bio">
+          {t('profile.bio')}
+        </label>
+        <input
+          id="bio"
+          className="in"
+          maxLength={160}
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          aria-describedby="bio-hint"
+        />
+        <p id="bio-hint" className="muted sm">
+          {t('profile.bioHint')}
+        </p>
 
         {(
           [
@@ -119,14 +105,12 @@ function EditProfile() {
           ] as const
         ).map(([id, label, value, setValue, errorKey]) => (
           <div key={id}>
-            <label htmlFor={id} className="block text-sm font-bold">
+            <label className="f" htmlFor={id}>
               {label}
             </label>
-            <p id={`${id}-hint`} className="mt-0.5 text-sm text-ink-soft">
-              {t('profile.socialHint')}
-            </p>
             <input
               id={id}
+              className="in"
               inputMode="url"
               autoCapitalize="none"
               autoCorrect="off"
@@ -136,23 +120,23 @@ function EditProfile() {
               onChange={(e) => setValue(e.target.value)}
               aria-invalid={errors[id] ? true : undefined}
               aria-describedby={`${id}-hint ${id}-error`}
-              className="field-input mt-1.5"
             />
-            <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-danger">
+            <p id={`${id}-hint`} className="muted sm">
+              {t('profile.socialHint')}
+            </p>
+            <p id={`${id}-error`} role="alert" className="err">
               {errors[id] ? t(errorKey) : ''}
             </p>
           </div>
         ))}
 
-        <div>
-          <button type="submit" disabled={busy || uploading} className="btn btn-primary w-full">
-            {busy ? t('onboard.saving') : t('profile.save')}
-          </button>
-          <p role="alert" className="mt-1.5 text-sm text-danger">
-            {errors.save ? t('onboard.errorSave') : ''}
-          </p>
-        </div>
+        <button type="submit" disabled={busy || uploading} className="btn wide big">
+          {busy ? t('onboard.saving') : t('profile.save')}
+        </button>
+        <p role="alert" className="err">
+          {errors.save ? t('onboard.errorSave') : ''}
+        </p>
       </form>
-    </div>
+    </AppFrame>
   )
 }
