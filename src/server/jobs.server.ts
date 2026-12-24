@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import type { Db } from '#/db'
 import { EMAILED_TYPES, type EmailedType, notificationEmail } from '#/lib/notification-email'
-import { pruneRateLimits } from './rate-limit.server'
+import { mayEmailAddress, pruneRateLimits } from './rate-limit.server'
 
 /**
  * Work the scheduled trigger does every few minutes (see `scheduled` in src/server.ts).
@@ -17,9 +17,23 @@ const emailedTypes = sql.join(
 )
 
 /**
- * Writes a reminder for every confirmed guest of an event that starts within a day.
- * One per guest per event, however often this runs. Nobody is reminded of an event in
- * its last hour, or one they joined within the last hour: they already know.
+ * Who is due a reminder, for a query over registration r joined to event e. Nobody is
+ * reminded of an event in its last hour, or one they joined within the last hour: they
+ * already know.
+ */
+const dueReminder = (now: number) => sql`(
+  e.status = 'published'
+  and e.starts_at > ${now + HOUR}
+  and e.starts_at <= ${now + DAY}
+  and r.status = 'confirmed'
+  and r.updated_at < ${now - HOUR}
+)`
+
+/**
+ * Writes a reminder for every confirmed account at an event that starts within a day.
+ * One per guest per event, however often this runs. Guests without an account have no
+ * notifications; sendGuestReminders emails them. The join on user keeps them out: this is
+ * one statement, so a single row that cannot be written would lose everyone's reminder.
  */
 export async function queueReminders(db: Db, now: number = Date.now()): Promise<number> {
   const rows = await db.all<{ id: string }>(sql`
@@ -27,11 +41,8 @@ export async function queueReminders(db: Db, now: number = Date.now()): Promise<
     select lower(hex(randomblob(16))), r.user_id, 'event_reminder', e.id, 0, ${now}
     from registration r
     join event e on e.id = r.event_id
-    where e.status = 'published'
-      and e.starts_at > ${now + HOUR}
-      and e.starts_at <= ${now + DAY}
-      and r.status = 'confirmed'
-      and r.updated_at < ${now - HOUR}
+    join user u on u.id = r.user_id
+    where ${dueReminder(now)}
       and not exists (
         select 1 from notification n
         where n.user_id = r.user_id and n.event_id = e.id and n.type = 'event_reminder'
@@ -130,6 +141,77 @@ export async function sendPendingEmails(
       failed += 1
       console.error('notification email failed', row.id, error)
       await db.run(sql`update notification set emailed_at = null where id = ${row.id}`)
+    }
+  }
+  return { sent, failed }
+}
+
+type DueGuest = Omit<Pending, 'type' | 'actor_name'> & { ticket_token: string | null }
+
+/**
+ * Emails the reminder to confirmed guests who registered with only an email. Claimed and
+ * retried like sendPendingEmails, with the state kept on the registration. Guests not
+ * tried yet go first, so addresses that keep failing never hold up the rest.
+ */
+export async function sendGuestReminders(
+  db: Db,
+  options: { send: SendEmail; appUrl: string; now?: number; limit?: number },
+): Promise<{ sent: number; failed: number }> {
+  const now = options.now ?? Date.now()
+  const claimed = await db.all<{ id: string }>(sql`
+    update registration
+    set reminder_emailed_at = ${now}, reminder_attempts = reminder_attempts + 1
+    where id in (
+      select r.id from registration r
+      join event e on e.id = r.event_id
+      where ${dueReminder(now)}
+        and r.user_id is null
+        and r.guest_email is not null
+        and r.reminder_emailed_at is null
+        and r.reminder_attempts < 3
+      order by r.reminder_attempts, e.starts_at
+      limit ${options.limit ?? 20}
+    )
+    returning id
+  `)
+  if (claimed.length === 0) return { sent: 0, failed: 0 }
+  const ids = sql.join(
+    claimed.map((row) => sql`${row.id}`),
+    sql`, `,
+  )
+  const rows = await db.all<DueGuest>(sql`
+    select r.id, r.guest_email as email, r.ticket_token,
+      e.title as event_title, e.slug as event_slug, e.starts_at, e.ends_at, e.timezone,
+      e.location_name, e.location_address
+    from registration r
+    join event e on e.id = r.event_id
+    where r.id in (${ids})
+  `)
+  let sent = 0
+  let failed = 0
+  for (const row of rows) {
+    try {
+      const message = notificationEmail({
+        type: 'event_reminder',
+        eventTitle: row.event_title,
+        eventSlug: row.event_slug,
+        startsAt: new Date(row.starts_at),
+        endsAt: row.ends_at === null ? null : new Date(row.ends_at),
+        timezone: row.timezone,
+        locationName: row.location_name,
+        locationAddress: row.location_address,
+        actorName: null,
+        appUrl: options.appUrl,
+        guest: { ticketToken: row.ticket_token },
+      })
+      // The address was typed by whoever registered, so it is guarded against flooding.
+      if (!(await mayEmailAddress(db, row.email, now))) continue
+      await options.send({ to: row.email, ...message })
+      sent += 1
+    } catch (error) {
+      failed += 1
+      console.error('guest reminder failed', row.id, error)
+      await db.run(sql`update registration set reminder_emailed_at = null where id = ${row.id}`)
     }
   }
   return { sent, failed }

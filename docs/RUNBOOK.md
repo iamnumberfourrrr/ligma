@@ -15,12 +15,12 @@ Commands use the production names (`tidepool` Worker and database). For staging 
 
 Error lines carry a `kind`:
 
-| `kind`     | Meaning                                                                                |
-| ---------- | -------------------------------------------------------------------------------------- |
-| `request`  | A request threw. `path` and `ray` (Cloudflare's request id) say which.                 |
-| `response` | A request answered 500 or above.                                                       |
-| `client`   | An uncaught error in someone's browser, with the page's path.                          |
-| `job`      | One of the scheduled jobs failed. `path` is the job: `reminders`, `emails` or `prune`. |
+| `kind`     | Meaning                                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| `request`  | A request threw. `path` and `ray` (Cloudflare's request id) say which.                                   |
+| `response` | A request answered 500 or above.                                                                         |
+| `client`   | An uncaught error in someone's browser, with the page's path.                                            |
+| `job`      | One of the scheduled jobs failed. `path` is the job: `reminders`, `emails`, `guestReminders` or `prune`. |
 
 No third-party error service is wired in; the logs above are the record. To be told about problems instead of looking, check which alerts Cloudflare's **Notifications** offers for Workers on your plan, or point an uptime monitor at the home page.
 
@@ -61,7 +61,7 @@ The file holds personal data. Store it accordingly and delete it when done.
 
 ## Scheduled jobs
 
-A cron trigger runs every five minutes and does three things: writes reminders for events within a day, sends waiting notification emails, and deletes expired rate-limit counters, sign-in codes and sessions.
+A cron trigger runs every five minutes and does four things: writes reminders for events within a day, sends waiting notification emails, emails reminders to guests who registered without an account, and deletes expired rate-limit counters, sign-in codes and sessions.
 
 - **Emails are not arriving.** Look for `"kind":"job"` errors with `"path":"emails"`. Usually the Resend key is wrong or the sending domain is not verified. A failed email is retried on the next two runs and then left; it is not sent late.
 - **Check the backlog:**
@@ -72,6 +72,7 @@ A cron trigger runs every five minutes and does three things: writes reminders f
   ```
 
   Types such as `new_registration` are never emailed and always show here; the emailed ones are `registration_confirmed`, `slot_reserved`, `event_updated`, `event_cancelled`, `event_removed` and `event_reminder`.
+- **Guests without an account** have no notifications. Their reminder is tracked on their registration instead: `reminder_emailed_at` is when it was sent or decided against, and `reminder_attempts` counts tries (three at most).
 - **Nothing to restart.** Each run is independent and the next one starts within five minutes.
 
 ## Moderation
