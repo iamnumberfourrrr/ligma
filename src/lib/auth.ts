@@ -9,6 +9,7 @@ import { getDb, schema } from '#/db'
 import { consume } from '#/server/rate-limit.server'
 import { sendEmail } from './email'
 import { OTP_PER_EMAIL } from './limits'
+import { authUserUpdateAllowed } from './profile'
 
 /** The request that emails a sign-in code: the one a bot would call to spam inboxes. */
 const SEND_CODE_PATH = '/email-otp/send-verification-otp'
@@ -48,11 +49,13 @@ function createAuth() {
     advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
     user: {
       additionalFields: {
-        gender: { type: 'string', required: false },
-        dateOfBirth: { type: 'string', required: false },
-        bio: { type: 'string', required: false },
-        facebookUrl: { type: 'string', required: false },
-        instagramUrl: { type: 'string', required: false },
+        // Written only by the app's server functions (src/server/profile.ts), which
+        // validate them; update-user would store whatever it was sent.
+        gender: { type: 'string', required: false, input: false },
+        dateOfBirth: { type: 'string', required: false, input: false },
+        bio: { type: 'string', required: false, input: false },
+        facebookUrl: { type: 'string', required: false, input: false },
+        instagramUrl: { type: 'string', required: false, input: false },
         // Set by moderators only; never accepted from the client.
         suspendedAt: { type: 'date', required: false, input: false },
         // Read into the session so every screen knows the plan and city without a query.
@@ -64,6 +67,17 @@ function createAuth() {
       },
     },
     databaseHooks: {
+      user: {
+        update: {
+          // The name and the picture are the two profile fields update-user still
+          // accepts: they get the checks the profile form applies.
+          before: async (data) => {
+            if (!authUserUpdateAllowed(data)) {
+              throw new APIError('BAD_REQUEST', { message: 'Invalid profile details.' })
+            }
+          },
+        },
+      },
       session: {
         create: {
           // A suspended account cannot start a new session. Its old ones are deleted
