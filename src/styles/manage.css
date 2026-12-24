@@ -1,0 +1,37 @@
+/* Host Manage screen: the few rules the reference does not have. */
+@layer components {
+  /* The uploaded receipt inside the review sheet. */
+  .rcimg {
+    display: block;
+    max-width: 100%;
+    max-height: 46vh;
+    margin: 0 auto 10px;
+    border-radius: 10px;
+    object-fit: contain;
+  }
+  /* A scan that did not check anyone in. */
+  .scanok.scanno {
+    background: var(--warnbg);
+  }
+  .scanok.scanno > .ic {
+    color: var(--warn);
+  }
+  .scanmsg {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  /* The camera picture replaces the dark tile; the corners and sweep stay on top. */
+  .scan.live::after {
+    z-index: 1;
+  }
+  /* Ticket code typed by hand: the field and its button on one line. */
+  .tkrow.ckcode {
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin: 4px 0 14px;
+  }
+  .fbdist {
+    margin-bottom: 10px;
+  }
+}
