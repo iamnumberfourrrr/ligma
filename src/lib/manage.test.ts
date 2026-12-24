@@ -4,8 +4,8 @@ import {
   feedbackSummary,
   guestsCsv,
   inAudience,
+  MAX_GROUPS,
   matchesFilter,
-  normalizeCode,
   parseTicketScan,
   registrationsByDay,
   sourceCounts,
@@ -38,13 +38,12 @@ describe('parseTicketScan', () => {
   })
 })
 
-describe('normalizeCode', () => {
-  it('upper-cases and strips punctuation', () => {
-    expect(normalizeCode(' ban-moi 10 ')).toBe('BANMOI10')
-  })
-  it('refuses codes that are too short or too long', () => {
-    expect(normalizeCode('a')).toBeNull()
-    expect(normalizeCode('x'.repeat(21))).toBeNull()
+describe('splitGroups cap', () => {
+  it('never makes more than MAX_GROUPS groups', () => {
+    const crowd = Array.from({ length: 1000 }, (_, i) => ({ id: `r${i}`, progress: 0 }))
+    const groups = splitGroups(crowd, 4, 'event-1')
+    expect(groups).toHaveLength(MAX_GROUPS)
+    expect(groups.reduce((sum, group) => sum + group.members.length, 0)).toBe(1000)
   })
 })
 

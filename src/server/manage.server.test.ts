@@ -4,9 +4,12 @@ import type { Db } from '#/db'
 import { club, clubMember, event, registration, ticketType, user } from '#/db/schema'
 import { createTestDb } from '#/test/d1'
 import {
+  blastEmailOf,
   checkInByScan,
   confirmRegistration,
   insertInvitedGuest,
+  inviteAccount,
+  invitesSent,
   isClubAdmin,
   sendEmails,
 } from './manage.server'
@@ -246,5 +249,126 @@ describe('sendEmails', () => {
     })
     expect(sizes).toEqual([100, 100, 30])
     expect(sent).toBe(130)
+  })
+})
+
+describe('inviteAccount', () => {
+  const invite = (eventId: string, userId: string, ticketTypeId: string | null = null) =>
+    inviteAccount(db, {
+      eventId,
+      userId,
+      ticketTypeId,
+      amountVnd: 0,
+      token: `${String(++counter).padStart(6, '0')}${'e'.repeat(26)}`,
+    })
+  const rowOf = async (eventId: string, userId: string) =>
+    (await db.select().from(registration).where(eq(registration.eventId, eventId))).find(
+      (row) => row.userId === userId,
+    )
+
+  it('gives a confirmed place marked as an invitation', async () => {
+    const target = await makeEvent(2)
+    const who = await person()
+    expect(await invite(target.id, who)).toEqual({ ok: true })
+    expect(await rowOf(target.id, who)).toMatchObject({ status: 'confirmed', source: 'invite' })
+    expect(await invite(target.id, who)).toEqual({ ok: false, reason: 'already' })
+    expect(await invitesSent(db, target.id)).toBe(1)
+  })
+  it('counts every seat of the ticket, so a pair cannot overfill', async () => {
+    const target = await makeEvent(2)
+    await guest(target.id, 'confirmed')
+    const who = await person()
+    expect(await invite(target.id, who, target.pair)).toEqual({ ok: false, reason: 'full' })
+    expect(await rowOf(target.id, who)).toBeUndefined()
+    expect(await invite(target.id, who)).toEqual({ ok: true })
+  })
+  it('gives the last seat once when two invitations race', async () => {
+    const target = await makeEvent(1)
+    const [a, b] = [await person(), await person()]
+    const results = await Promise.all([invite(target.id, a), invite(target.id, b)])
+    expect(results.filter((result) => result.ok)).toHaveLength(1)
+  })
+  it('confirms someone waiting as they registered', async () => {
+    const target = await makeEvent(4)
+    const id = await guest(target.id, 'pending', { ticketTypeId: target.pair, quantity: 1 })
+    await db
+      .update(registration)
+      .set({ paymentState: 'receipt', amountVnd: 90_000, source: 'club' })
+      .where(eq(registration.id, id))
+    const row = await statusOf(id)
+    expect(await invite(target.id, row?.userId ?? '')).toEqual({ ok: true })
+    expect(await statusOf(id)).toMatchObject({
+      status: 'confirmed',
+      ticketTypeId: target.pair,
+      paymentState: 'receipt',
+      amountVnd: 90_000,
+      source: 'club',
+    })
+  })
+  it('does not confirm a waiting pair that no longer fits', async () => {
+    const target = await makeEvent(2)
+    await guest(target.id, 'confirmed')
+    const id = await guest(target.id, 'waitlisted', { ticketTypeId: target.pair })
+    const row = await statusOf(id)
+    expect(await invite(target.id, row?.userId ?? '')).toEqual({ ok: false, reason: 'full' })
+    expect((await statusOf(id))?.status).toBe('waitlisted')
+  })
+  it('leaves someone who cancelled or was declined alone', async () => {
+    const target = await makeEvent(null)
+    const id = await guest(target.id, 'cancelled')
+    const row = await statusOf(id)
+    expect(await invite(target.id, row?.userId ?? '')).toEqual({ ok: false, reason: 'declined' })
+    expect((await statusOf(id))?.status).toBe('cancelled')
+  })
+})
+
+describe('blastEmailOf', () => {
+  const account = {
+    userId: 'u1',
+    email: 'reader@test.invalid',
+    emailNotifications: true,
+    suspendedAt: null,
+    deletedAt: null,
+    guestEmail: null,
+    source: 'invite',
+  }
+  const visitor = { ...account, userId: null, email: null, guestEmail: 'guest@test.invalid' }
+  it('emails an account unless it opted out or is gone', () => {
+    expect(blastEmailOf(account)).toBe('reader@test.invalid')
+    expect(blastEmailOf({ ...account, emailNotifications: false })).toBeNull()
+    expect(blastEmailOf({ ...account, suspendedAt: new Date() })).toBeNull()
+    expect(blastEmailOf({ ...account, deletedAt: new Date() })).toBeNull()
+  })
+  it('emails a guest who registered themselves, never an address the host typed', () => {
+    expect(blastEmailOf({ ...visitor, source: 'link' })).toBe('guest@test.invalid')
+    expect(blastEmailOf({ ...visitor, source: null })).toBe('guest@test.invalid')
+    expect(blastEmailOf({ ...visitor, source: 'invite' })).toBeNull()
+  })
+})
+
+describe('invitesSent', () => {
+  it('counts invitations of the event, cancelled ones included', async () => {
+    const target = await makeEvent(null)
+    const other = await makeEvent(null)
+    const add = (eventId: string, email: string) =>
+      insertInvitedGuest(db, {
+        eventId,
+        name: 'Guest',
+        email,
+        ticketTypeId: null,
+        amountVnd: 0,
+        token: `${String(++counter).padStart(6, '0')}${'d'.repeat(26)}`,
+      })
+    const first = await add(target.id, 'one@test.invalid')
+    await add(target.id, 'two@test.invalid')
+    await add(other.id, 'one@test.invalid')
+    await guest(target.id, 'confirmed')
+    if (first.ok) {
+      await db
+        .update(registration)
+        .set({ status: 'cancelled' })
+        .where(eq(registration.id, first.id))
+    }
+    expect(await invitesSent(db, target.id)).toBe(2)
   })
 })

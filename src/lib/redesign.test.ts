@@ -100,5 +100,7 @@ describe('plans', () => {
     expect(isSupporter(null)).toBe(false)
     expect(isPro({ orgPlan: 'pro' })).toBe(true)
     expect(blastQuota({ orgPlan: 'free' })).toBe(15)
+    // Pro is a free switch until billing exists: it does not raise the email quota.
+    expect(blastQuota({ orgPlan: 'pro' })).toBe(15)
   })
 })

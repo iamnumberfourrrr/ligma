@@ -4,6 +4,7 @@ import {
   initialPayment,
   normalizeCode,
   orderTotal,
+  parseDiscountCode,
   parseGuest,
   sourceOf,
 } from './registration'
@@ -68,6 +69,13 @@ describe('parseGuest, normalizeCode, sourceOf', () => {
   })
   it('normalises codes and sources', () => {
     expect(normalizeCode(' kimke10 ')).toBe('KIMKE10')
+    // What a host creates is what a guest's entry is looked up by: dashes are kept.
+    expect(parseDiscountCode(' ban-moi_10 ')).toBe('BAN-MOI_10')
+    expect(parseDiscountCode('ban-moi_10')).toBe(normalizeCode('BAN-MOI_10'))
+    expect(parseDiscountCode('a')).toBeNull()
+    expect(parseDiscountCode('ban moi')).toBeNull()
+    // Cut at 24 characters, exactly as a guest's entry is.
+    expect(parseDiscountCode('x'.repeat(25))).toBe(normalizeCode('x'.repeat(25)))
     expect(sourceOf('zalo')).toBe('zalo')
     expect(sourceOf('<script>')).toBe('link')
   })

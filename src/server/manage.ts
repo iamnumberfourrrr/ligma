@@ -16,22 +16,25 @@ import {
   INTEGRATION_KEYS,
   type IntegrationKey,
   inAudience,
-  normalizeCode,
+  MAX_INVITES_PER_EVENT,
   PRO_INTEGRATIONS,
   splitGroups,
 } from '#/lib/manage'
 import { MAX_UPLOAD_BYTES } from '#/lib/media'
 import { blastQuota, isPro, POINTS } from '#/lib/plans'
+import { parseDiscountCode } from '#/lib/registration'
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser, type SessionUser } from './auth.server'
 import { cancelEventRow, notifyGuests } from './event-changes.server'
 import { RATE_LIMITED } from './limits.server'
 import {
+  blastEmailOf,
   checkInByScan,
   confirmRegistration,
-  type GuestRow,
   guestRows,
   insertInvitedGuest,
+  inviteAccount,
+  invitesSent,
   isClubAdmin,
   loadEvent,
   type OutgoingEmail,
@@ -40,8 +43,8 @@ import {
 } from './manage.server'
 import { notify, notifyMany, notifyText } from './notify.server'
 import { awardPoints } from './points.server'
-import { consume } from './rate-limit.server'
-import { newTicketToken, reserveSeat } from './registration.server'
+import { consume, mayEmailAddress } from './rate-limit.server'
+import { newTicketToken } from './registration.server'
 
 const {
   book,
@@ -638,7 +641,10 @@ export const inviteGuest = createServerFn({ method: 'POST' })
   .handler(
     async ({
       data,
-    }): Promise<{ ok: true } | { ok: false; reason: 'full' | 'already' | 'self' | 'limit' }> => {
+    }): Promise<
+      | { ok: true }
+      | { ok: false; reason: 'full' | 'already' | 'self' | 'limit' | 'many' | 'declined' }
+    > => {
       const { me, db, target } = await guard(data.eventId, { live: true })
       if (hasEnded(target)) throw new Error('EVENT_ENDED')
       // Each invitation sends an email to an address the host typed, so it is capped.
@@ -648,6 +654,11 @@ export const inviteGuest = createServerFn({ method: 'POST' })
       })
       if (!limit.allowed) return { ok: false, reason: 'limit' }
       if (data.email === me.email.toLowerCase()) return { ok: false, reason: 'self' }
+      if ((await invitesSent(db, target.id)) >= MAX_INVITES_PER_EVENT) {
+        return { ok: false, reason: 'many' }
+      }
+      // And per address, whoever invites: many hosts cannot flood one inbox either.
+      if (!(await mayEmailAddress(db, data.email))) return { ok: false, reason: 'limit' }
       const [ticket] = await db
         .select({ id: ticketType.id, priceVnd: ticketType.priceVnd })
         .from(ticketType)
@@ -662,26 +673,14 @@ export const inviteGuest = createServerFn({ method: 'POST' })
         .where(and(eq(sql`lower(${user.email})`, data.email), sql`${user.deletedAt} is null`))
         .limit(1)
       if (account) {
-        const [current] = await db
-          .select({ status: registration.status })
-          .from(registration)
-          .where(and(eq(registration.eventId, target.id), eq(registration.userId, account.id)))
-          .limit(1)
-        if (current?.status === 'confirmed') return { ok: false, reason: 'already' }
-        if (!(await reserveSeat(db, { eventId: target.id, userId: account.id }))) {
-          return { ok: false, reason: 'full' }
-        }
-        await db
-          .update(registration)
-          .set({
-            ticketTypeId: ticket?.id ?? null,
-            quantity: 1,
-            amountVnd,
-            paymentState: amountVnd > 0 ? 'none' : 'free',
-            paymentMethod: amountVnd > 0 ? 'cash' : null,
-            source: 'invite',
-          })
-          .where(and(eq(registration.eventId, target.id), eq(registration.userId, account.id)))
+        const invited = await inviteAccount(db, {
+          eventId: target.id,
+          userId: account.id,
+          ticketTypeId: ticket?.id ?? null,
+          amountVnd,
+          token: newTicketToken(),
+        })
+        if (!invited.ok) return invited
         // An event-typed notification: the scheduled job emails it from the outbox.
         await notify({
           userId: account.id,
@@ -806,13 +805,6 @@ export const scanTicket = createServerFn({ method: 'POST' })
 
 type Recipient = { userId: string | null; email: string | null; token: string | null }
 
-const emailOf = (row: GuestRow): string | null =>
-  row.userId
-    ? row.emailNotifications && !row.suspendedAt && !row.deletedAt
-      ? row.email
-      : null
-    : row.guestEmail
-
 async function audienceOf(
   db: Db,
   target: Target,
@@ -847,7 +839,7 @@ async function audienceOf(
   const rows = await guestRows(db, target)
   return rows
     .filter((row) => row.userId !== senderId && inAudience(row, audience, target.pageTo))
-    .map((row) => ({ userId: row.userId, email: emailOf(row), token: row.ticketToken }))
+    .map((row) => ({ userId: row.userId, email: blastEmailOf(row), token: row.ticketToken }))
 }
 
 /**
@@ -1010,9 +1002,11 @@ export const announceGroups = createServerFn({ method: 'POST' })
         db,
       )
       for (const row of people) {
-        if (!row.userId && row.guestEmail) {
+        // Only guests who gave their address themselves: see blastEmailOf.
+        const to = row.userId ? null : blastEmailOf(row)
+        if (to) {
           emails.push({
-            to: row.guestEmail,
+            to,
             subject: target.title,
             text: `${body}\n\n${appUrl()}/t/${row.ticketToken ?? ''}`,
           })
@@ -1308,7 +1302,8 @@ export const setIntegration = createServerFn({ method: 'POST' })
 
 export const addDiscountCode = createServerFn({ method: 'POST' })
   .validator((input: { eventId: string; code: string; percent: number }) => {
-    const code = normalizeCode(String(input.code ?? ''))
+    // The same rule registration looks a code up by, so a code with a dash still matches.
+    const code = parseDiscountCode(input.code)
     const percent = Math.floor(Number(input.percent))
     if (!code) throw new Error('INVALID_CODE')
     if (!(percent >= 1 && percent <= 100)) throw new Error('INVALID_PERCENT')

@@ -30,6 +30,12 @@ export type LimitedAction = keyof typeof LIMITS
 /** Sign-in codes sent to one address, whoever asks: stops using the app to flood an inbox. */
 export const OTP_PER_EMAIL = { window: HOUR, max: 5 }
 
+/**
+ * Emails sent to one address somebody typed (a host's invitation, a guest's ticket link),
+ * whoever asks: the same guard as OTP_PER_EMAIL, for mail that is not a sign-in code.
+ */
+export const EMAIL_PER_ADDRESS = { window: HOUR, max: 5 }
+
 export const NEW_ACCOUNT_MS = DAY * 1000
 
 export function limitFor(action: LimitedAction, isNew: boolean): { window: number; max: number } {

@@ -18,6 +18,11 @@ export const BLAST_MAX_LENGTH = 600
 /** Most people one blast reaches; the rest of a very large audience is left out. */
 export const BLAST_MAX_RECIPIENTS = 2000
 
+/** Invitations a host may send for one event: each emails an address the host typed. */
+export const MAX_INVITES_PER_EVENT = 50
+/** Discussion groups one event may be split into. */
+export const MAX_GROUPS = 60
+
 export const GROUP_SIZES = [4, 5, 6, 8] as const
 export const INTEGRATION_KEYS = ['zoom', 'meet', 'zapier', 'api'] as const
 export type IntegrationKey = (typeof INTEGRATION_KEYS)[number]
@@ -67,15 +72,6 @@ export function parseTicketScan(
   const code = /^(?:LG[-\s]?)?([0-9a-z]{6})$/i.exec(text)
   if (code?.[1]) return { kind: 'code', prefix: code[1].toLowerCase() }
   return null
-}
-
-/** A discount code as stored: upper case letters and digits, 2 to 20 of them. Null when unusable. */
-export function normalizeCode(raw: string): string | null {
-  const code = raw
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-  return code.length >= 2 && code.length <= 20 ? code : null
 }
 
 /** One CSV cell: quoted when it holds a comma, a quote or a line break. */
@@ -131,7 +127,8 @@ const hash = (text: string): number => {
  * Splits people into discussion groups of about `size`. People are ranked by how far
  * they have read (ties in random order, so a reshuffle differs) and dealt out in a
  * snake, which puts finished and unfinished readers in every group. Each group gets a
- * prompt, starting at a place fixed by the event.
+ * prompt, starting at a place fixed by the event. A very large room gets MAX_GROUPS
+ * groups at most, each larger than `size`.
  */
 export function splitGroups<T extends { id: string; progress: number }>(
   people: T[],
@@ -144,7 +141,7 @@ export function splitGroups<T extends { id: string; progress: number }>(
     .map((person) => ({ person, tie: random() }))
     .sort((a, b) => b.person.progress - a.person.progress || a.tie - b.tie)
     .map((entry) => entry.person)
-  const count = Math.max(1, Math.ceil(ranked.length / Math.max(2, size)))
+  const count = Math.min(MAX_GROUPS, Math.max(1, Math.ceil(ranked.length / Math.max(2, size))))
   const start = hash(eventId)
   const groups = Array.from({ length: count }, (_, i) => ({
     prompt: GROUP_PROMPTS[(start + i) % GROUP_PROMPTS.length] ?? GROUP_PROMPTS[0],

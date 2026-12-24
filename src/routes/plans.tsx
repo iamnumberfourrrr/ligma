@@ -6,7 +6,7 @@ import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { clearAppContext } from '#/lib/app-context'
 import { num } from '#/lib/format'
-import { BLAST_QUOTA, clubAdminLimit, isPro, isSupporter, PLAN_PRICES } from '#/lib/plans'
+import { blastQuota, clubAdminLimit, isPro, isSupporter, PLAN_PRICES } from '#/lib/plans'
 import { togglePlan } from '#/server/plans'
 
 export const Route = createFileRoute('/plans')({ component: Plans })
@@ -19,7 +19,11 @@ const ROWS: readonly { label: MessageKey; free: string | boolean; pro: string | 
   { label: 'plans.rowFee', free: '5%', pro: '0%' },
   { label: 'plans.rowDirect', free: '0%', pro: '0%' },
   // The limits the server enforces, so the table cannot drift from them.
-  { label: 'plans.rowSends', free: num(BLAST_QUOTA.free), pro: num(BLAST_QUOTA.pro) },
+  {
+    label: 'plans.rowSends',
+    free: num(blastQuota({ orgPlan: 'free' })),
+    pro: num(blastQuota({ orgPlan: 'pro' })),
+  },
   {
     label: 'plans.rowAdmins',
     free: String(clubAdminLimit({ orgPlan: 'free' })),

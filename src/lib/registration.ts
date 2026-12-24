@@ -42,6 +42,16 @@ export const normalizeCode = (value: unknown): string =>
     .toUpperCase()
     .slice(0, 24)
 
+/**
+ * A code a host may create: normalised the way a guest's entry is (normalizeCode), so
+ * what is stored is what registration looks up. Letters, digits, `-` and `_`, 2 to 24 of
+ * them; null when unusable.
+ */
+export function parseDiscountCode(value: unknown): string | null {
+  const code = normalizeCode(value)
+  return /^[A-Z0-9_-]{2,24}$/.test(code) ? code : null
+}
+
 /** A guest's name and email for a registration without an account, or null when unusable. */
 export function parseGuest(input: unknown): { name: string; email: string } | null {
   if (!input || typeof input !== 'object') return null

@@ -20,8 +20,12 @@ export const PLAN_PRICES = {
 
 /** Blast sends a host may make in any 7 days. */
 export const BLAST_QUOTA = { free: 15, pro: 5000 } as const
-export const blastQuota = (user: Planned): number =>
-  isPro(user) ? BLAST_QUOTA.pro : BLAST_QUOTA.free
+/**
+ * Pro is still a free switch on /plans (there is no billing yet), so it must not unlock
+ * more email: everyone keeps the free quota. Once Pro is paid for, return
+ * BLAST_QUOTA.pro for `isPro(user)` here.
+ */
+export const blastQuota = (_user: Planned): number => BLAST_QUOTA.free
 
 /** Managers a club may have, the owner included. */
 export const clubAdminLimit = (user: Planned): number => (isPro(user) ? 5 : 3)

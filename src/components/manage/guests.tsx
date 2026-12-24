@@ -3,7 +3,13 @@ import { Avatar, Icon, StatusTag, Tag, useCopy, useSheet, useToast } from '#/com
 import { useI18n } from '#/i18n'
 import { guestState, hasRoom } from '#/lib/events'
 import { ago, hm, money, shortDate } from '#/lib/format'
-import { GUEST_FILTERS, type GuestFilter, guestsCsv, matchesFilter } from '#/lib/manage'
+import {
+  GUEST_FILTERS,
+  type GuestFilter,
+  guestsCsv,
+  MAX_INVITES_PER_EVENT,
+  matchesFilter,
+} from '#/lib/manage'
 import {
   decideGuest,
   getReceiptImage,
@@ -342,7 +348,7 @@ function InviteSheet({ data, onDone }: { data: ManageData; onDone: () => void })
     if (done.ok) {
       onDone()
       toast(t('manage.iv.sent', { email: email.trim() }))
-    } else setError(t(`manage.iv.${done.reason}`))
+    } else setError(t(`manage.iv.${done.reason}`, { n: MAX_INVITES_PER_EVENT }))
   }
 
   return (

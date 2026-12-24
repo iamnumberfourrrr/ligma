@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { Icon, Tag, Toggle, Upsell, useSheet, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
-import { type IntegrationKey, normalizeCode, PRO_INTEGRATIONS } from '#/lib/manage'
+import { type IntegrationKey, PRO_INTEGRATIONS } from '#/lib/manage'
+import { parseDiscountCode } from '#/lib/registration'
 import {
   addDiscountCode,
   cancelManagedEvent,
@@ -72,7 +73,7 @@ export function Settings({ data }: TabProps) {
     })
   }
   const addCode = async () => {
-    if (!normalizeCode(code)) return toast(t('manage.s.codeBad'))
+    if (!parseDiscountCode(code)) return toast(t('manage.s.codeBad'))
     const done = await run('code', () =>
       addDiscountCode({ data: { eventId: event.id, code, percent: Number(percent) } }),
     )

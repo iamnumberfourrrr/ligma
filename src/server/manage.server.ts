@@ -63,6 +63,41 @@ export async function guestRows(db: Db, target: Pick<Target, 'id' | 'bookId'>) {
 }
 export type GuestRow = Awaited<ReturnType<typeof guestRows>>[number]
 
+/**
+ * Where a blast or a group announcement may be emailed to this guest, or null. An account
+ * decides with its email setting. A guest without one is emailed only when they gave the
+ * address themselves by registering: an address the host typed into an invitation gets
+ * the invitation and nothing the host writes afterwards.
+ */
+export const blastEmailOf = (
+  row: Pick<
+    GuestRow,
+    | 'userId'
+    | 'email'
+    | 'emailNotifications'
+    | 'suspendedAt'
+    | 'deletedAt'
+    | 'guestEmail'
+    | 'source'
+  >,
+): string | null =>
+  row.userId
+    ? row.emailNotifications && !row.suspendedAt && !row.deletedAt
+      ? row.email
+      : null
+    : row.source === 'invite'
+      ? null
+      : row.guestEmail
+
+/** Invitations sent for an event so far, the cancelled ones included. */
+export async function invitesSent(db: Db, eventId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(registration)
+    .where(and(eq(registration.eventId, eventId), eq(registration.source, 'invite')))
+  return row?.n ?? 0
+}
+
 /** Seats held by confirmed guests of the event the registration row in scope belongs to. */
 const seatsTaken = sql`(
   select coalesce(sum(r.quantity * coalesce(
@@ -169,6 +204,70 @@ export async function insertInvitedGuest(
     returning id
   `)
   return rows[0] ? { ok: true, id: rows[0].id } : { ok: false, reason: 'full' }
+}
+
+/**
+ * The host's invitation of someone who has an account. With no registration yet they get
+ * a confirmed place on the given ticket, if all of its seats fit (checked in the same
+ * statement as the insert). Someone already waiting is confirmed as they registered:
+ * their ticket, quantity and payment stay. Someone who cancelled or was declined is left
+ * alone; registering again is theirs to do.
+ */
+export async function inviteAccount(
+  db: Db,
+  input: {
+    eventId: string
+    userId: string
+    ticketTypeId: string | null
+    amountVnd: number
+    token: string
+    now?: number
+  },
+): Promise<{ ok: true } | { ok: false; reason: 'full' | 'already' | 'declined' }> {
+  const now = input.now ?? Date.now()
+  const current = () =>
+    db
+      .select({ id: registration.id, status: registration.status })
+      .from(registration)
+      .where(and(eq(registration.eventId, input.eventId), eq(registration.userId, input.userId)))
+      .limit(1)
+  const [existing] = await current()
+  if (existing?.status === 'confirmed') return { ok: false, reason: 'already' }
+  if (existing?.status === 'cancelled') return { ok: false, reason: 'declined' }
+  if (existing) {
+    const confirmed = await confirmRegistration(db, {
+      eventId: input.eventId,
+      registrationId: existing.id,
+      now,
+    })
+    return confirmed ? { ok: true } : { ok: false, reason: 'full' }
+  }
+  const pay = input.amountVnd > 0 ? 'none' : 'free'
+  const rows = await db.all<{ id: string }>(sql`
+    insert into registration (
+      id, event_id, user_id, status, ticket_type_id, quantity,
+      payment_state, payment_method, amount_vnd, source, ticket_token, no_show,
+      created_at, updated_at
+    )
+    select ${crypto.randomUUID()}, e.id, ${input.userId}, 'confirmed', ${input.ticketTypeId}, 1,
+      ${pay}, ${input.amountVnd > 0 ? 'cash' : null}, ${input.amountVnd}, 'invite', ${input.token}, 0,
+      ${now}, ${now}
+    from event e
+    where e.id = ${input.eventId}
+      and (e.capacity is null or (
+        select coalesce(sum(r.quantity * coalesce(
+          (select t.group_size from ticket_type t where t.id = r.ticket_type_id), 1
+        )), 0) from registration r
+        where r.event_id = e.id and r.status = 'confirmed'
+      ) + coalesce((select t.group_size from ticket_type t where t.id = ${input.ticketTypeId}), 1)
+        <= e.capacity)
+    on conflict (event_id, user_id) do nothing
+    returning id
+  `)
+  if (rows[0]) return { ok: true }
+  // Nothing written: no room, or they registered between the read and the insert.
+  const [raced] = await current()
+  return { ok: false, reason: raced ? 'already' : 'full' }
 }
 
 export type ScanOutcome =

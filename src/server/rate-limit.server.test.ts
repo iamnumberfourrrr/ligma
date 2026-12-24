@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '#/db'
+import { EMAIL_PER_ADDRESS } from '#/lib/limits'
 import { createTestDb } from '#/test/d1'
-import { consume, pruneRateLimits } from './rate-limit.server'
+import { consume, mayEmailAddress, pruneRateLimits } from './rate-limit.server'
 
 let db: Db
 let close: () => Promise<void>
@@ -53,5 +54,19 @@ describe('consume', () => {
     for (let i = 0; i < 3; i++) {
       expect((await consume(db, 'old', rule, 5_000_001)).allowed).toBe(true)
     }
+  })
+})
+
+describe('mayEmailAddress', () => {
+  it('caps emails per address, whatever its case, and frees it after the window', async () => {
+    const t = 9_000_000
+    for (let i = 0; i < EMAIL_PER_ADDRESS.max; i++) {
+      expect(await mayEmailAddress(db, 'Guest@Test.invalid', t)).toBe(true)
+    }
+    expect(await mayEmailAddress(db, ' guest@test.invalid ', t)).toBe(false)
+    expect(await mayEmailAddress(db, 'other@test.invalid', t)).toBe(true)
+    expect(
+      await mayEmailAddress(db, 'guest@test.invalid', t + EMAIL_PER_ADDRESS.window * 1000),
+    ).toBe(true)
   })
 })

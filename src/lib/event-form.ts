@@ -2,6 +2,7 @@ import type { Locale } from '#/i18n/messages'
 import { CITIES, FORMATS, type FormatId, formatName, ONLINE, THEMES, type ThemeId } from './catalog'
 import { zonedTime } from './events'
 import { bankText, money, zoned } from './format'
+import { parseDiscountCode } from './registration'
 import { BANKS } from './vietqr'
 
 /** One ticket type row of the session form. */
@@ -467,12 +468,10 @@ export function parseEventForm(
   const onlineKind = online ? (input.onlineKind === 'zoom' ? 'zoom' : 'meet') : null
 
   let discount: { code: string; percent: number } | null = null
-  const code = String(input.discountCode ?? '')
-    .trim()
-    .toUpperCase()
-  if (code) {
+  if (String(input.discountCode ?? '').trim()) {
+    const code = parseDiscountCode(input.discountCode)
     const percent = wholeNumber(input.discountPercent) ?? 10
-    if (!/^[A-Z0-9_-]{2,24}$/.test(code) || percent < 1 || percent > 100) {
+    if (!code || percent < 1 || percent > 100) {
       errors.discount = 'invalidNumber'
     } else discount = { code, percent }
   }
