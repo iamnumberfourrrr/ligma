@@ -36,6 +36,19 @@ export function describeError(error: unknown): Pick<ErrorReport, 'message' | 'na
 }
 
 /**
+ * True when a request stopped only because the visitor left the page, for example by
+ * tapping a link before it loaded. Cloudflare reports that as this AbortError. It is
+ * normal, and logging it would bury the real errors.
+ */
+export function isClientDisconnect(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.name === 'AbortError' &&
+    error.message.includes('client has disconnected')
+  )
+}
+
+/**
  * A browser's report, cut down to what is safe to log: short strings only, and the
  * page's path without its query, which could hold something personal.
  */

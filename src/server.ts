@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-start/server'
 import { getDb } from '#/db'
 import { sendEmail } from '#/lib/email'
-import { describeError, logError } from '#/lib/error-report'
+import { describeError, isClientDisconnect, logError } from '#/lib/error-report'
 import { withSecurityHeaders } from '#/lib/security-headers'
 import { handleChatSocket } from '#/server/chat-socket.server'
 import { pruneExpired, queueReminders, sendPendingEmails } from '#/server/jobs.server'
@@ -33,7 +33,9 @@ const entry = createServerEntry({
     try {
       response = await handle(request, ...rest)
     } catch (error) {
-      logError({ level: 'error', kind: 'request', ...describeError(error), ...where })
+      if (!isClientDisconnect(error)) {
+        logError({ level: 'error', kind: 'request', ...describeError(error), ...where })
+      }
       throw error
     }
     if (response.status >= 500) {

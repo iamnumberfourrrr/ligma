@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clientReport, describeError } from './error-report'
+import { clientReport, describeError, isClientDisconnect } from './error-report'
 
 describe('describeError', () => {
   it('keeps the name, message and stack of an Error', () => {
@@ -11,6 +11,18 @@ describe('describeError', () => {
   it('copes with things that are not errors', () => {
     expect(describeError('plain')).toEqual({ message: 'plain' })
     expect(describeError(undefined).message).toBe('undefined')
+  })
+})
+
+describe('isClientDisconnect', () => {
+  it('knows a visitor leaving from a real failure', () => {
+    const left = new Error('The client has disconnected')
+    left.name = 'AbortError'
+    expect(isClientDisconnect(left)).toBe(true)
+    const timedOut = new Error('The operation was aborted')
+    timedOut.name = 'AbortError'
+    expect(isClientDisconnect(timedOut)).toBe(false)
+    expect(isClientDisconnect(new Error('The client has disconnected'))).toBe(false)
   })
 })
 
