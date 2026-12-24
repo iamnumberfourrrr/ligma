@@ -76,12 +76,12 @@ export function PhotoPicker({
       <label
         htmlFor={id}
         aria-disabled={busy || value.length >= max || undefined}
-        className="btn btn-quiet cursor-pointer [input:focus-visible+&]:outline-3 [input:focus-visible+&]:outline-offset-2 [input:focus-visible+&]:outline-gilt"
+        className="btn line file"
       >
         <ImageIcon className="size-5" />
         {busy ? t('upload.working') : label}
       </label>
-      <p id={`${id}-status`} role="alert" className="mt-1 text-sm text-danger">
+      <p id={`${id}-status`} role="alert" className="err">
         {failed > 0 ? t('photos.someFailed', { n: failed }) : ''}
       </p>
     </div>

@@ -588,8 +588,7 @@
     background: var(--sk);
     color: var(--ink);
   }
-  .btn.line,
-  .btn-quiet {
+  .btn.line {
     background: var(--sf);
     color: var(--ink);
     border: 1px solid var(--line);
@@ -598,8 +597,7 @@
     background: #e6c878;
     color: #3a2a06;
   }
-  .btn.danger,
-  .btn-danger {
+  .btn.danger {
     background: var(--hotbg);
     color: var(--hot);
   }
@@ -619,6 +617,11 @@
   }
   .btn.file {
     cursor: pointer;
+  }
+  /* The label of a hidden file input shows the input's keyboard focus. */
+  input:focus-visible + .btn.file {
+    outline: 2px solid var(--pri);
+    outline-offset: 2px;
   }
   .row {
     display: flex;
@@ -1824,8 +1827,7 @@
     font-size: 19px;
     margin: 28px 0 4px;
   }
-  .in,
-  .field-input {
+  .in {
     display: block;
     width: 100%;
     border: 1px solid var(--line);
@@ -1838,29 +1840,22 @@
     min-height: 48px;
     color: var(--ink);
   }
-  .field-input {
-    margin-top: 0;
-  }
-  .in::placeholder,
-  .field-input::placeholder {
+  .in::placeholder {
     color: var(--soft);
     opacity: 0.8;
   }
-  .in:focus,
-  .field-input:focus {
+  .in:focus {
     border-color: var(--pri);
     outline: none;
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--pri) 22%, transparent);
   }
-  .in[aria-invalid="true"],
-  .field-input[aria-invalid="true"] {
+  .in[aria-invalid="true"] {
     border-color: var(--hot);
   }
   .in.big {
     font: 700 26px var(--serif);
   }
-  textarea.in,
-  textarea.field-input {
+  textarea.in {
     min-height: 110px;
     resize: vertical;
     line-height: 1.5;
@@ -2789,11 +2784,154 @@
     }
   }
 
-  /* ---- screens written before the redesign ---- */
-  .btn-primary {
-    background: var(--btn);
-    color: var(--on);
+  /* ---- reporting, uploads and the moderator's queue ---- */
+  /* The quiet "Report" link at the end of a page. */
+  .report {
+    border: 0;
+    background: none;
+    min-height: 44px;
+    padding: 0 2px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--soft);
+    text-decoration: underline;
+    transition: color 0.16s;
   }
+  .report:hover {
+    color: var(--ink);
+  }
+  /* One choice in a short list of radio buttons. */
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 8px;
+    margin: 0 -8px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .pick:hover {
+    background: var(--sk);
+  }
+  .pick input {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  /* An image field: the framed preview beside its buttons. */
+  .up {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 8px;
+  }
+  .up .row {
+    margin-top: 0;
+  }
+  .up .lnk {
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .ph {
+    flex: none;
+    width: 96px;
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--sf);
+    object-fit: cover;
+  }
+  .ph.none {
+    display: grid;
+    place-items: center;
+    border: 1.5px dashed var(--line);
+    background: var(--sk);
+    color: var(--soft);
+  }
+  .ph.cover {
+    aspect-ratio: 3 / 4;
+    border-radius: 2px 5px 5px 2px;
+  }
+  .ph.square {
+    object-fit: contain;
+  }
+  .ph.wide {
+    width: 160px;
+    aspect-ratio: 5 / 2;
+  }
+  .ph.round {
+    border-radius: 50%;
+  }
+  .modnone {
+    max-width: 45ch;
+    padding-top: 24px;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  .modq > .err {
+    min-height: 20px;
+  }
+  .modq .sec:first-of-type {
+    margin-top: 8px;
+  }
+  /* One reported thing: what it is, who reported it and why, and the answers. */
+  .rq {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rq:first-child {
+    border-top: 1px solid var(--line);
+  }
+  .rq h3 {
+    font-size: 18px;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+  }
+  .rq h3 a {
+    font: 700 14px var(--sans);
+    color: var(--pri);
+    white-space: nowrap;
+  }
+  .rq .why {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 14px;
+  }
+  .rq .said {
+    display: block;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .modq .li .sus {
+    display: grid;
+    min-width: 0;
+  }
+  .modq .li .sus > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .modq .li .sus a {
+    font-weight: 700;
+  }
+  .alog {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .alog li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding: 6px 0;
+  }
+  .alog .muted {
+    overflow-wrap: anywhere;
+  }
+
+  /* ---- screens written before the redesign ---- */
   /* A cover-less event wears a book cloth: a small bound volume with gilt rules. */
   .cover {
     --cloth: var(--cloth-oxblood);

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { type FormEvent, useEffect, useState } from 'react'
 import { AppFrame, Missing } from '#/components/app-frame'
+import { OpenChatButton } from '#/components/open-chat-button'
 import { RegSheet } from '#/components/reg-sheet'
 import { ReportButton } from '#/components/report-button'
 import { TicketCard } from '#/components/ticket-card'
@@ -553,6 +554,10 @@ function Cta({
             <Icon name="qrcode" />
             Check-in
           </Link>
+          <OpenChatButton
+            target={{ kind: 'event', slug: event.slug }}
+            label={t('label.eventChat')}
+          />
         </div>
       </div>
     )

@@ -35,8 +35,8 @@
   }
 }
 
-/* Unlayered, so it wins over the utilities the shared report button carries. */
-/* The quiet "Report" link when it sits inside a line of meta text. */
+/* The quiet "Report" link when it sits inside a line of meta text. Unlayered, so it
+   wins over the shared .report rule whatever the order of the sheets. */
 button.rpt {
   min-height: 0;
   padding: 6px 0;
