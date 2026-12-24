@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { AppFrame, Missing, NeedSignIn, refreshNavBadges } from '#/components/app-frame'
-import { Avatar, Chips, Icon, useSheet, useToast } from '#/components/ui'
+import { Avatar, Chips, Form, Icon, useSheet, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { groupByDay, MAX_MESSAGE_LENGTH, MAX_PIN_LENGTH, QUICK_REPLIES } from '#/lib/chat'
@@ -272,7 +272,7 @@ function ThreadView({ thread }: { thread: ChatThread }) {
         <div ref={end} />
       </div>
 
-      <form
+      <Form
         className="compose"
         onSubmit={(e) => {
           e.preventDefault()
@@ -318,7 +318,7 @@ function ThreadView({ thread }: { thread: ChatThread }) {
             <Icon name="send" />
           </button>
         </div>
-      </form>
+      </Form>
     </AppFrame>
   )
 }
@@ -450,7 +450,7 @@ function PinForm({
   }
 
   return (
-    <form
+    <Form
       onSubmit={(e) => {
         e.preventDefault()
         void save(value)
@@ -476,6 +476,6 @@ function PinForm({
           {t('chat.pinRemove')}
         </button>
       )}
-    </form>
+    </Form>
   )
 }

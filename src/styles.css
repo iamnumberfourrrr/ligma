@@ -2357,7 +2357,8 @@
     border-top: 1px solid var(--line);
     padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px));
   }
-  .compose > * {
+  .compose > *,
+  .compose > fieldset > * {
     max-width: 688px;
     margin: 0 auto;
   }

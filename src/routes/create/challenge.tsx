@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
-import { Icon, useToast } from '#/components/ui'
+import { Form, Icon, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { THEMES, type ThemeId, themeName } from '#/lib/catalog'
 import { todayKey } from '#/lib/format'
@@ -94,7 +94,7 @@ function NewChallenge() {
           />
         ))}
       </div>
-      <form
+      <Form
         onSubmit={(e) => {
           e.preventDefault()
           void submit()
@@ -180,7 +180,7 @@ function NewChallenge() {
           <Icon name="trophy" />
           {t('create.challenge.launch')}
         </button>
-      </form>
+      </Form>
     </AppFrame>
   )
 }

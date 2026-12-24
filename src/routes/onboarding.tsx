@@ -1,6 +1,7 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
+import { Form } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { isValidBirthDate, safeRedirect } from '#/lib/profile'
@@ -61,7 +62,7 @@ function Onboarding() {
         <h1 className="et">{t('onboard.title')}</h1>
         <p className="muted">{t('onboard.lead')}</p>
 
-        <form
+        <Form
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
@@ -138,7 +139,7 @@ function Onboarding() {
           <p role="alert" className="err">
             {errors.save ? t(errors.save) : ''}
           </p>
-        </form>
+        </Form>
       </div>
     </AppFrame>
   )

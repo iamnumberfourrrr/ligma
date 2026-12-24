@@ -10,6 +10,7 @@ import {
   Bar,
   BookCover,
   EventRow,
+  Form,
   Icon,
   Section,
   Seg,
@@ -365,7 +366,7 @@ function Quotes({ book, userId }: { book: BookData; userId: string | null }) {
         ))
       )}
       {userId && (
-        <form
+        <Form
           className="card"
           onSubmit={async (e) => {
             e.preventDefault()
@@ -422,7 +423,7 @@ function Quotes({ book, userId }: { book: BookData; userId: string | null }) {
             </div>
           </div>
           <p className="muted sm">{t('book.quoteNote')}</p>
-        </form>
+        </Form>
       )}
     </>
   )

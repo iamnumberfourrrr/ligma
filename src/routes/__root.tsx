@@ -57,6 +57,10 @@ export const Route = createRootRoute({
 function RootComponent() {
   const { locale } = Route.useRouteContext()
   useEffect(installClientErrorReporting, [])
+  // Tells the browser tests that buttons work now; before this a click is lost.
+  useEffect(() => {
+    document.documentElement.dataset.ready = ''
+  }, [])
   return (
     <I18nProvider locale={locale}>
       <UiProvider>

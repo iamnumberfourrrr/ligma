@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Form } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { CITIES, clubInitials, GENRES, genreName, ONLINE, THEMES, themeName } from '#/lib/catalog'
@@ -81,7 +82,7 @@ export function ClubForm({
           />
         ))}
       </div>
-      <form
+      <Form
         onSubmit={(e) => {
           e.preventDefault()
           void submit()
@@ -218,7 +219,7 @@ export function ClubForm({
           <Icon name={mode === 'create' ? 'users-group' : 'check'} />
           {t(mode === 'create' ? 'label.createClub' : 'club.form.save')}
         </button>
-      </form>
+      </Form>
     </>
   )
 }

@@ -9,6 +9,7 @@ import {
   BookCover,
   ChallengeCard,
   DayGroups,
+  Form,
   Icon,
   QR,
   Section,
@@ -600,7 +601,7 @@ function AddOption({ pollId, taken }: { pollId: string; taken: string[] }) {
     )
   }
   return (
-    <form
+    <Form
       className="row"
       onSubmit={async (e) => {
         e.preventDefault()
@@ -629,7 +630,7 @@ function AddOption({ pollId, taken }: { pollId: string; taken: string[] }) {
       <button type="submit" className="btn s" disabled={!bookId}>
         {t('club.add')}
       </button>
-    </form>
+    </Form>
   )
 }
 
@@ -659,7 +660,7 @@ function NewPoll({ clubId }: { clubId: string }) {
           : current,
     )
   return (
-    <form
+    <Form
       className="card pollnew"
       onSubmit={async (e) => {
         e.preventDefault()
@@ -717,7 +718,7 @@ function NewPoll({ clubId }: { clubId: string }) {
           {t('report.cancel')}
         </button>
       </div>
-    </form>
+    </Form>
   )
 }
 
@@ -888,7 +889,7 @@ function PostComposer({ clubId }: { clubId: string }) {
   }
 
   return (
-    <form
+    <Form
       className="card post"
       onSubmit={async (e) => {
         e.preventDefault()
@@ -952,7 +953,7 @@ function PostComposer({ clubId }: { clubId: string }) {
           {t('ui.send')}
         </button>
       </div>
-    </form>
+    </Form>
   )
 }
 

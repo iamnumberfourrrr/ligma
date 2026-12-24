@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { Cover, Icon, Tag, Toggle, useToast } from '#/components/ui'
+import { Cover, Form, Icon, Tag, Toggle, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { CITIES, FORMATS, formatName, THEMES, type ThemeId } from '#/lib/catalog'
@@ -234,7 +234,7 @@ export function EventForm({
         ))}
       </div>
 
-      <form onSubmit={submit} noValidate>
+      <Form onSubmit={submit} noValidate>
         <Field label={t('create.event.name')}>
           <input
             className="in"
@@ -788,7 +788,7 @@ export function EventForm({
           <Icon name="send" />
           {busy ? t('create.event.saving') : submitLabel}
         </button>
-      </form>
+      </Form>
     </>
   )
 }

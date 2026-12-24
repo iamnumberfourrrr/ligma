@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
-import { Icon, Section, Toggle } from '#/components/ui'
+import { Form, Icon, Section, Toggle } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { deleteMyAccount, getAccountSettings, setEmailNotifications } from '#/server/account'
 
@@ -83,7 +83,7 @@ function AccountSettings() {
             <li>{t('account.deleteMessages')}</li>
           </ul>
           {confirming ? (
-            <form
+            <Form
               onSubmit={(e) => {
                 e.preventDefault()
                 if (matches) void remove()
@@ -123,7 +123,7 @@ function AccountSettings() {
                   {t('account.deleteNo')}
                 </button>
               </div>
-            </form>
+            </Form>
           ) : (
             <button type="button" className="btn danger" onClick={() => setConfirming(true)}>
               <Icon name="trash" />

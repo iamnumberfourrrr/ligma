@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-rout
 import { useRef, useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
 import { Turnstile, type TurnstileHandle } from '#/components/turnstile'
+import { Form } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { authClient } from '#/lib/auth-client'
@@ -93,7 +94,7 @@ function SignIn() {
     <AppFrame back="/" tab="home" hideNav noAd bare>
       <div className="signin">
         {step === 'email' ? (
-          <form
+          <Form
             noValidate
             onSubmit={(e) => {
               e.preventDefault()
@@ -134,10 +135,10 @@ function SignIn() {
               {t('signin.agree')} <Link to="/terms">{t('legal.terms')}</Link> {t('signin.and')}{' '}
               <Link to="/privacy">{t('legal.privacy')}</Link>.
             </p>
-          </form>
+          </Form>
         ) : (
           <>
-            <form
+            <Form
               noValidate
               onSubmit={(e) => {
                 e.preventDefault()
@@ -171,7 +172,7 @@ function SignIn() {
               <button type="submit" disabled={busy || code.length < 6} className="btn wide">
                 {busy ? t('signin.verifying') : t('signin.verify')}
               </button>
-            </form>
+            </Form>
             <div className="row0">
               <button
                 type="button"

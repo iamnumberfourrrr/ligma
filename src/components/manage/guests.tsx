@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Avatar, Icon, StatusTag, Tag, useCopy, useSheet, useToast } from '#/components/ui'
+import { Avatar, Form, Icon, StatusTag, Tag, useCopy, useSheet, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { guestState, hasRoom } from '#/lib/events'
 import { ago, hm, money, shortDate } from '#/lib/format'
@@ -353,7 +353,7 @@ function InviteSheet({ data, onDone }: { data: ManageData; onDone: () => void })
   return (
     <>
       <h2 className="sht">{t('manage.iv.title')}</h2>
-      <form
+      <Form
         onSubmit={(e) => {
           e.preventDefault()
           void submit()
@@ -399,7 +399,7 @@ function InviteSheet({ data, onDone }: { data: ManageData; onDone: () => void })
           <Icon name="send" />
           {busy ? t('manage.iv.sending') : t('manage.iv.send')}
         </button>
-      </form>
+      </Form>
     </>
   )
 }

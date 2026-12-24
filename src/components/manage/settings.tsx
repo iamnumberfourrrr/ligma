@@ -1,6 +1,6 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Icon, Tag, Toggle, Upsell, useSheet, useToast } from '#/components/ui'
+import { Form, Icon, Tag, Toggle, Upsell, useSheet, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { type IntegrationKey, PRO_INTEGRATIONS } from '#/lib/manage'
@@ -148,7 +148,7 @@ export function Settings({ data }: TabProps) {
           </div>
         ))
       )}
-      <form
+      <Form
         className="tkrow"
         onSubmit={(e) => {
           e.preventDefault()
@@ -188,7 +188,7 @@ export function Settings({ data }: TabProps) {
         >
           <Icon name="plus" />
         </button>
-      </form>
+      </Form>
 
       <h3 className="fh">{t('manage.s.integrations')}</h3>
       {INTEGRATIONS.map(({ key, name, hint }) => {

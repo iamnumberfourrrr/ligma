@@ -11,6 +11,12 @@ function latestCode(email: string): string | undefined {
 
 export type Person = { context: BrowserContext; page: Page; errors: string[] }
 
+/** Opens a page and waits until its script runs, because clicks before that are lost. */
+export async function visit(page: Page, path: string): Promise<void> {
+  await page.goto(path)
+  await page.locator('html[data-ready]').waitFor()
+}
+
 /** Signs in with an emailed code. A new address also fills in the sign-up details. */
 export async function signIn(browser: Browser, email: string, name: string): Promise<Person> {
   const context = await browser.newContext()
@@ -24,7 +30,7 @@ export async function signIn(browser: Browser, email: string, name: string): Pro
     }
   })
 
-  await page.goto('/signin')
+  await visit(page, '/signin')
   await page.locator('#email').fill(email)
   await page.getByRole('button', { name: 'Gửi mã' }).click()
   await expect(page.locator('#code')).toBeVisible()
