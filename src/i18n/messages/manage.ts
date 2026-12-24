@@ -125,9 +125,12 @@ const vi = {
   'manage.ck.starting': 'Đang mở camera…',
   'manage.ck.hint':
     'Đưa mã QR trên vé của khách vào khung. Nếu không quét được, nhập mã in dưới QR.',
-  'manage.ck.noDetector':
-    'Trình duyệt này chưa đọc được mã QR bằng camera. Hãy nhập mã vé bên dưới.',
-  'manage.ck.noCamera': 'Không mở được camera. Cho phép dùng camera, hoặc nhập mã vé bên dưới.',
+  'manage.ck.blocked':
+    'Camera đang bị chặn. Hãy cho phép trang này dùng camera trong cài đặt trình duyệt rồi bấm quét lại, hoặc nhập mã vé bên dưới.',
+  'manage.ck.unsupported':
+    'Trình duyệt này không mở được camera. Hãy mở trang bằng Safari hoặc Chrome, hoặc nhập mã vé bên dưới.',
+  'manage.ck.noCamera':
+    'Không mở được camera. Đóng ứng dụng khác đang dùng camera rồi thử lại, hoặc nhập mã vé bên dưới.',
   'manage.ck.codeLabel': 'Mã vé',
   'manage.ck.codeGo': 'Check-in',
   'manage.ck.already': 'Vé này đã check-in lúc {time}',
@@ -379,10 +382,12 @@ const en: Record<keyof typeof vi, string> = {
   'manage.ck.starting': 'Opening the camera…',
   'manage.ck.hint':
     'Point the camera at the QR code on a guest’s ticket. If it will not scan, type the code printed under the QR.',
-  'manage.ck.noDetector':
-    'This browser cannot read QR codes with the camera. Type the ticket code below.',
+  'manage.ck.blocked':
+    'Camera access is blocked. Allow the camera for this site in the browser’s settings and scan again, or type the ticket code below.',
+  'manage.ck.unsupported':
+    'This browser cannot open the camera. Open the page in Safari or Chrome, or type the ticket code below.',
   'manage.ck.noCamera':
-    'The camera could not be opened. Allow camera access, or type the ticket code below.',
+    'The camera could not be opened. Close any other app that is using it and try again, or type the ticket code below.',
   'manage.ck.codeLabel': 'Ticket code',
   'manage.ck.codeGo': 'Check in',
   'manage.ck.already': 'This ticket was already checked in at {time}',

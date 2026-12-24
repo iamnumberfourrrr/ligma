@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Avatar, Icon, StatusTag, Tag, useCopy, useSheet, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { guestState, hasRoom } from '#/lib/events'
@@ -12,7 +12,6 @@ import {
 } from '#/lib/manage'
 import {
   decideGuest,
-  getReceiptImage,
   inviteGuest,
   type ManageData,
   type ManageGuest,
@@ -250,20 +249,13 @@ function ReceiptSheet({
   const { t, locale } = useI18n()
   const toast = useToast()
   const { busy, run } = useRun()
-  const [image, setImage] = useState<string | null | undefined>(undefined)
+  const [image, setImage] = useState<'loading' | 'shown' | 'failed'>(
+    guest.hasReceipt ? 'loading' : 'failed',
+  )
   const eventId = data.event.id
   const ticket = data.tickets.find((item) => item.id === guest.ticketTypeId) ?? data.tickets[0]
 
-  useEffect(() => {
-    let live = true
-    getReceiptImage({ data: { eventId, registrationId: guest.id } }).then(
-      (result) => live && setImage(result.url),
-      () => live && setImage(null),
-    )
-    return () => {
-      live = false
-    }
-  }, [eventId, guest.id])
+  const src = `/api/receipt?${new URLSearchParams({ event: eventId, guest: guest.id })}`
 
   const answer = async (received: boolean) => {
     const done = await run(received ? 'ok' : 'bad', () =>
@@ -278,16 +270,23 @@ function ReceiptSheet({
     <>
       <h2 className="sht">{t('manage.rc.title')}</h2>
       <div className="rcpt">
-        {image === undefined ? (
+        {image === 'loading' && (
           <p className="muted sm" role="status">
             {t('manage.rc.loading')}
           </p>
-        ) : image ? (
-          <a href={image} target="_blank" rel="noreferrer">
-            <img className="rcimg" src={image} alt={t('manage.rc.alt', { name: guest.name })} />
-          </a>
-        ) : (
+        )}
+        {image === 'failed' ? (
           <p className="muted sm">{t('manage.rc.noImage')}</p>
+        ) : (
+          <a href={src} target="_blank" rel="noreferrer">
+            <img
+              className="rcimg"
+              src={src}
+              alt={t('manage.rc.alt', { name: guest.name })}
+              onLoad={() => setImage('shown')}
+              onError={() => setImage('failed')}
+            />
+          </a>
         )}
         <b className="big">{money(guest.amountVnd, locale)}</b>
         <dl>

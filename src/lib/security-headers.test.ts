@@ -14,6 +14,13 @@ describe('securityHeaders', () => {
     )
   })
 
+  it('lets this site use the camera, which ticket scanning needs, and nothing else', () => {
+    const headers = securityHeaders({ https: true, csp: true, host: 'ligma.test' })
+    expect(headers['permissions-policy']).toBe(
+      'camera=(self), microphone=(), geolocation=(), payment=()',
+    )
+  })
+
   it('sends HSTS only over HTTPS and the policy only when asked', () => {
     const plain = securityHeaders({ https: false, csp: false, host: 'ligma.test' })
     expect(plain['strict-transport-security']).toBeUndefined()

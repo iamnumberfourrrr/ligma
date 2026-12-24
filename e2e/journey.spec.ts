@@ -133,7 +133,7 @@ test('a reader shelves a book, logs pages and sees the streak', async () => {
   await page.getByLabel('Đọc tới trang').fill('40')
   await page.getByRole('button', { name: 'Lưu', exact: true }).click()
   await expect(page.getByText('Đã lưu: trang 40/228 · chuỗi 1 ngày')).toBeVisible()
-  await expect(page.getByText('Trang 40/228')).toBeVisible()
+  await expect(page.getByText('Trang 40/228', { exact: true })).toBeVisible()
 
   await page.goto('/profile')
   await expect(page.locator('.kpi', { hasText: 'Chuỗi ngày' }).locator('b')).toHaveText('1')

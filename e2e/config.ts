@@ -9,3 +9,5 @@ export const HOST_EMAIL = 'host@e2e.test'
 export const GUEST_EMAIL = 'guest@e2e.test'
 /** The host doubles as the moderator, which keeps the run to two sign-ins. */
 export const ADMIN_EMAIL = HOST_EMAIL
+/** Hosts the paid session of door.spec.ts. */
+export const DOOR_HOST_EMAIL = 'door@e2e.test'

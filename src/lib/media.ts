@@ -18,8 +18,8 @@ export function isMediaKey(value: unknown, kind?: MediaKind): value is string {
 
 /**
  * A bank-transfer receipt's key (see /api/receipt). Receipts show bank details, so they
- * live under their own prefix, which /api/media never serves: the host reads one through
- * getReceiptImage.
+ * live under their own prefix, which /api/media never serves: only the people who run the
+ * event read one, through GET /api/receipt.
  */
 const RECEIPT_KEY = /^receipts\/[0-9a-f-]{36}$/
 export const newReceiptKey = (): string => `receipts/${crypto.randomUUID()}`
