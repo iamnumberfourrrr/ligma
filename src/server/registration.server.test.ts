@@ -19,8 +19,9 @@ async function people(n: number): Promise<string[]> {
     const id = `user-${++counter}`
     return { id, name: id, email: `${id}@test.invalid` }
   })
-  // D1 allows 100 bound values per statement, so insert in small batches.
-  for (let i = 0; i < rows.length; i += 20) await db.insert(user).values(rows.slice(i, i + 20))
+  // D1 allows 100 bound values per statement, and every column with a default counts
+  // as one for each row, so insert in small batches.
+  for (let i = 0; i < rows.length; i += 4) await db.insert(user).values(rows.slice(i, i + 4))
   return rows.map((row) => row.id)
 }
 

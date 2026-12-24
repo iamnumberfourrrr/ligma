@@ -55,6 +55,12 @@ function createAuth() {
         instagramUrl: { type: 'string', required: false },
         // Set by moderators only; never accepted from the client.
         suspendedAt: { type: 'date', required: false, input: false },
+        // Read into the session so every screen knows the plan and city without a query.
+        // Changed only by server functions, which then call refreshSession().
+        plan: { type: 'string', required: false, input: false },
+        orgPlan: { type: 'string', required: false, input: false },
+        city: { type: 'string', required: false, input: false },
+        avatarHue: { type: 'number', required: false, input: false },
       },
     },
     databaseHooks: {

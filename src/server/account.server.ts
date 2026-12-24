@@ -3,17 +3,34 @@ import type { Db } from '#/db'
 import {
   account,
   block,
+  book,
+  bookThread,
+  challenge,
+  challengeParticipant,
   club,
+  clubFollow,
   clubMember,
   clubPost,
+  clubPostLike,
   conversationMember,
   event,
+  eventFeedback,
   message,
   notification,
+  pollVote,
+  quote,
+  quoteLike,
+  quoteSave,
+  readingLog,
   registration,
   report,
   session,
+  shelfEntry,
+  swapListing,
+  swapRequest,
+  threadReply,
   user,
+  userBadge,
   verification,
 } from '#/db/schema'
 import { notifyGuests } from './event-changes.server'
@@ -102,6 +119,29 @@ export async function deleteAccount(
   await db.delete(clubPost).where(eq(clubPost.authorId, userId))
   await db.delete(clubMember).where(eq(clubMember.userId, userId))
   await db.delete(conversationMember).where(eq(conversationMember.userId, userId))
+
+  // Their reading life: shelf, log, what they wrote about books, swaps and challenges.
+  await db.delete(shelfEntry).where(eq(shelfEntry.userId, userId))
+  await db.delete(readingLog).where(eq(readingLog.userId, userId))
+  await db.delete(threadReply).where(eq(threadReply.authorId, userId))
+  await db.delete(bookThread).where(eq(bookThread.authorId, userId))
+  await db.delete(quoteLike).where(eq(quoteLike.userId, userId))
+  await db.delete(quoteSave).where(eq(quoteSave.userId, userId))
+  await db.delete(quote).where(eq(quote.userId, userId))
+  await db.delete(userBadge).where(eq(userBadge.userId, userId))
+  await db.delete(clubFollow).where(eq(clubFollow.userId, userId))
+  await db.delete(clubPostLike).where(eq(clubPostLike.userId, userId))
+  await db.delete(eventFeedback).where(eq(eventFeedback.userId, userId))
+  await db.delete(pollVote).where(eq(pollVote.userId, userId))
+  await db.delete(swapRequest).where(eq(swapRequest.userId, userId))
+  await db
+    .update(swapListing)
+    .set({ borrowerId: null, dueAt: null, status: 'open' })
+    .where(eq(swapListing.borrowerId, userId))
+  await db.delete(swapListing).where(eq(swapListing.ownerId, userId))
+  await db.delete(challengeParticipant).where(eq(challengeParticipant.userId, userId))
+  // A challenge they started stays for the people in it, without its description.
+  await db.update(challenge).set({ description: null }).where(eq(challenge.creatorId, userId))
   await db.delete(notification).where(eq(notification.userId, userId))
   await db.delete(block).where(or(eq(block.blockerId, userId), eq(block.blockedId, userId)))
   await db.delete(report).where(and(eq(report.reporterId, userId), eq(report.status, 'open')))
@@ -123,6 +163,16 @@ export async function deleteAccount(
       bio: null,
       facebookUrl: null,
       instagramUrl: null,
+      city: null,
+      bankBin: null,
+      bankName: null,
+      bankAccountNumber: null,
+      bankAccountName: null,
+      readerPoints: 0,
+      streak: 0,
+      lastLogDay: null,
+      plan: 'free',
+      orgPlan: 'free',
       deletedAt: now,
     })
     .where(eq(user.id, userId))
@@ -147,6 +197,18 @@ export async function exportAccount(db: Db, userId: string, now: Date = new Date
       facebookUrl: user.facebookUrl,
       instagramUrl: user.instagramUrl,
       emailNotifications: user.emailNotifications,
+      notifyPush: user.notifyPush,
+      notifySms: user.notifySms,
+      notifyZalo: user.notifyZalo,
+      city: user.city,
+      yearlyGoal: user.yearlyGoal,
+      readerPoints: user.readerPoints,
+      streak: user.streak,
+      plan: user.plan,
+      orgPlan: user.orgPlan,
+      bankName: user.bankName,
+      bankAccountNumber: user.bankAccountNumber,
+      bankAccountName: user.bankAccountName,
       createdAt: user.createdAt,
     })
     .from(user)
@@ -226,9 +288,89 @@ export async function exportAccount(db: Db, userId: string, now: Date = new Date
       .from(block)
       .where(eq(block.blockerId, userId)),
   ])
+  const [shelf, logs, threads, replies, quotes, swaps, challenges, feedback, badges] =
+    await Promise.all([
+      db
+        .select({
+          book: book.title,
+          status: shelfEntry.status,
+          page: shelfEntry.page,
+          rating: shelfEntry.rating,
+          finishedAt: shelfEntry.finishedAt,
+        })
+        .from(shelfEntry)
+        .innerJoin(book, eq(book.id, shelfEntry.bookId))
+        .where(eq(shelfEntry.userId, userId)),
+      db
+        .select({
+          book: book.title,
+          day: readingLog.day,
+          pages: readingLog.pages,
+          minutes: readingLog.minutes,
+        })
+        .from(readingLog)
+        .innerJoin(book, eq(book.id, readingLog.bookId))
+        .where(eq(readingLog.userId, userId))
+        .orderBy(asc(readingLog.day))
+        .limit(20_000),
+      db
+        .select({ book: book.title, title: bookThread.title, createdAt: bookThread.createdAt })
+        .from(bookThread)
+        .innerJoin(book, eq(book.id, bookThread.bookId))
+        .where(eq(bookThread.authorId, userId)),
+      db
+        .select({ body: threadReply.body, createdAt: threadReply.createdAt })
+        .from(threadReply)
+        .where(eq(threadReply.authorId, userId))
+        .limit(20_000),
+      db
+        .select({ book: book.title, page: quote.page, body: quote.body, note: quote.note })
+        .from(quote)
+        .innerJoin(book, eq(book.id, quote.bookId))
+        .where(eq(quote.userId, userId)),
+      db
+        .select({
+          book: book.title,
+          kind: swapListing.kind,
+          condition: swapListing.condition,
+          note: swapListing.note,
+          status: swapListing.status,
+          createdAt: swapListing.createdAt,
+        })
+        .from(swapListing)
+        .innerJoin(book, eq(book.id, swapListing.bookId))
+        .where(eq(swapListing.ownerId, userId)),
+      db
+        .select({
+          challenge: challenge.title,
+          progress: challengeParticipant.progress,
+          completedAt: challengeParticipant.completedAt,
+        })
+        .from(challengeParticipant)
+        .innerJoin(challenge, eq(challenge.id, challengeParticipant.challengeId))
+        .where(eq(challengeParticipant.userId, userId)),
+      db
+        .select({ event: event.title, stars: eventFeedback.stars, body: eventFeedback.body })
+        .from(eventFeedback)
+        .innerJoin(event, eq(event.id, eventFeedback.eventId))
+        .where(eq(eventFeedback.userId, userId)),
+      db
+        .select({ badge: userBadge.badge, earnedAt: userBadge.createdAt })
+        .from(userBadge)
+        .where(eq(userBadge.userId, userId)),
+    ])
   return {
     exportedAt: now,
     profile,
+    shelf,
+    readingLog: logs,
+    bookThreads: threads,
+    threadReplies: replies,
+    quotes,
+    swapListings: swaps,
+    challenges,
+    eventFeedback: feedback,
+    badges,
     eventsHosted: hosted,
     registrations,
     clubs,

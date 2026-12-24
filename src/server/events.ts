@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
+import type { FormatId, ThemeId } from '#/lib/catalog'
 import {
   type EventFormInput,
   eventToFormInput,
@@ -33,6 +34,12 @@ export type EventListItem = {
   coverImageKey: string | null
   hostName: string
   taken: number
+  format: FormatId
+  theme: ThemeId | null
+  city: string | null
+  onlineKind: 'meet' | 'zoom' | null
+  priceMaxVnd: number
+  clubName: string | null
 }
 
 /** Escapes LIKE wildcards so a search for "100%" matches literally. */

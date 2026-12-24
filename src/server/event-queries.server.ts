@@ -9,8 +9,16 @@ const { event, user } = schema
  * inside this subquery would then mean the registration's own id.
  */
 export const confirmedCount = sql<number>`(
-  select count(*) from registration
+  select coalesce(sum(registration.quantity * coalesce(
+    (select ticket_type.group_size from ticket_type where ticket_type.id = registration.ticket_type_id), 1
+  )), 0) from registration
   where registration.event_id = event.id and registration.status = 'confirmed'
+)`
+
+/** People on the waitlist of the event row in scope. */
+export const waitingCount = sql<number>`(
+  select count(*) from registration
+  where registration.event_id = event.id and registration.status = 'waitlisted'
 )`
 
 export const listColumns = {
@@ -26,6 +34,13 @@ export const listColumns = {
   coverImageKey: event.coverImageKey,
   hostName: user.name,
   taken: confirmedCount,
+  format: event.format,
+  theme: event.theme,
+  city: event.city,
+  onlineKind: event.onlineKind,
+  priceMaxVnd: event.priceMaxVnd,
+  /** The club's name when a club runs the event. */
+  clubName: sql<string | null>`(select club.name from club where club.id = event.club_id)`,
 }
 
 /** Events still running or yet to start count as upcoming. */

@@ -11,10 +11,18 @@ import type { RegistrationStatus } from '#/lib/events'
  * against a real local D1.
  */
 
-/** True while the event in scope (aliased `e`) has a free seat. Null capacity is unlimited. */
+/** The secret in a ticket's link and QR (registration.ticket_token). */
+export const newTicketToken = (): string => crypto.randomUUID().replaceAll('-', '')
+
+/**
+ * True while the event in scope (aliased `e`) has a free seat. Null capacity is unlimited.
+ * Seats are counted, not rows: a registration holds quantity x its ticket's group size.
+ */
 const hasFreeSeat = sql`(
   e.capacity is null or (
-    select count(*) from registration r
+    select coalesce(sum(r.quantity * coalesce(
+      (select t.group_size from ticket_type t where t.id = r.ticket_type_id), 1
+    )), 0) from registration r
     where r.event_id = e.id and r.status = 'confirmed'
   ) < e.capacity
 )`
@@ -31,9 +39,9 @@ export async function insertRegistration(
 ): Promise<RegistrationStatus | null> {
   const now = (input.now ?? new Date()).getTime()
   const rows = await db.all<{ status: RegistrationStatus }>(sql`
-    insert into registration (id, event_id, user_id, status, no_show, created_at, updated_at)
+    insert into registration (id, event_id, user_id, ticket_token, status, no_show, created_at, updated_at)
     select
-      ${crypto.randomUUID()}, e.id, ${input.userId},
+      ${crypto.randomUUID()}, e.id, ${input.userId}, ${newTicketToken()},
       case
         when e.requires_approval = 1 then 'pending'
         when ${hasFreeSeat} then 'confirmed'
@@ -81,8 +89,8 @@ export async function reserveSeat(
 ): Promise<boolean> {
   const now = (input.now ?? new Date()).getTime()
   const rows = await db.all<{ id: string }>(sql`
-    insert into registration (id, event_id, user_id, status, no_show, created_at, updated_at)
-    select ${crypto.randomUUID()}, e.id, ${input.userId}, 'confirmed', 0, ${now}, ${now}
+    insert into registration (id, event_id, user_id, ticket_token, status, no_show, created_at, updated_at)
+    select ${crypto.randomUUID()}, e.id, ${input.userId}, ${newTicketToken()}, 'confirmed', 0, ${now}, ${now}
     from event e
     where e.id = ${input.eventId} and ${hasFreeSeat}
     on conflict (event_id, user_id) do update

@@ -86,10 +86,11 @@ export async function notifyGuests(
     .select({ userId: registration.userId })
     .from(registration)
     .where(and(eq(registration.eventId, input.eventId), ne(registration.status, 'cancelled')))
+  // Guests without an account have no inbox in the app.
   const rows = guests
-    .filter((guest) => guest.userId !== input.actorId)
-    .map((guest) => ({
-      userId: guest.userId,
+    .flatMap((guest) => (guest.userId && guest.userId !== input.actorId ? [guest.userId] : []))
+    .map((userId) => ({
+      userId,
       type: input.type,
       eventId: input.eventId,
       actorId: input.actorId,

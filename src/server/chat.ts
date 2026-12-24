@@ -531,7 +531,7 @@ export const suggestPeople = createServerFn({ method: 'GET' })
     const shared = [
       ...guests.flatMap((g) => {
         const startsAt = startOf.get(g.eventId)
-        return startsAt ? [{ userId: g.userId, startsAt }] : []
+        return startsAt && g.userId ? [{ userId: g.userId, startsAt }] : []
       }),
       ...myEvents
         .filter((e) => e.hostId !== me.id)

@@ -273,7 +273,7 @@ export async function removeContent(
         .select({ userId: registration.userId })
         .from(registration)
         .where(and(eq(registration.eventId, target.id), sql`${registration.status} != 'cancelled'`))
-      const people = [...new Set([hostId, ...guests.map((g) => g.userId)])]
+      const people = [...new Set([hostId, ...guests.flatMap((g) => (g.userId ? [g.userId] : []))])]
       // D1 allows 100 bound values per statement; each row binds a handful.
       for (let i = 0; i < people.length; i += 15) {
         await db.insert(notification).values(

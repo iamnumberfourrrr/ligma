@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
+import type { ThemeId } from '#/lib/catalog'
 import { isMediaKey } from '#/lib/media'
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser } from './auth.server'
@@ -12,7 +13,8 @@ import { enforceLimit } from './limits.server'
 const { club, clubMember, clubPost, clubPhoto, event, user } = schema
 
 const memberCount = sql<number>`(
-  select count(*) from club_member where club_member.club_id = club.id
+  select count(*) from club_member
+  where club_member.club_id = club.id and club_member.status = 'active'
 )`
 
 export type ClubListItem = {
@@ -22,6 +24,9 @@ export type ClubListItem = {
   description: string | null
   avatarKey: string | null
   members: number
+  theme: ThemeId
+  city: string | null
+  currentBookTitle: string | null
 }
 
 const clubListColumns = {
@@ -31,6 +36,11 @@ const clubListColumns = {
   description: club.description,
   avatarKey: club.avatarKey,
   members: memberCount,
+  theme: club.theme,
+  city: club.city,
+  currentBookTitle: sql<
+    string | null
+  >`(select book.title from book where book.id = club.current_book_id)`,
 }
 
 /** Every club, largest first, plus the ones the viewer belongs to. */
