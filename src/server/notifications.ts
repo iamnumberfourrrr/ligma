@@ -21,7 +21,7 @@ export const getUnreadCount = createServerFn({ method: 'GET' }).handler(
 )
 
 /**
- * Unread counts for the bottom nav: notifications, and conversations with new messages.
+ * Unread counts for the bottom nav: notifications, and chat messages not read yet.
  * Zeros when signed out.
  */
 export const getNavBadges = createServerFn({ method: 'GET' }).handler(
@@ -36,9 +36,7 @@ export const getNavBadges = createServerFn({ method: 'GET' }).handler(
         .where(and(eq(notification.userId, me.id), isNull(notification.readAt))),
       listChats().catch(() => null),
     ])
-    const unread = chats
-      ? [...chats.people, ...chats.events, ...chats.clubs].filter((chat) => chat.unread).length
-      : 0
+    const unread = chats ? chats.reduce((sum, chat) => sum + chat.unread, 0) : 0
     return { notifications: row?.n ?? 0, chat: unread }
   },
 )
@@ -95,7 +93,26 @@ export const listNotifications = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-/** Marks everything as read; called when the Notifications tab is opened. */
+/** Marks one notification as read; called when it is opened. */
+export const markNotificationRead = createServerFn({ method: 'POST' })
+  .validator((input: { id: string }) => ({ id: String(input.id).slice(0, 64) }))
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    const me = await requireUser()
+    const { notification } = schema
+    await getDb()
+      .update(notification)
+      .set({ readAt: new Date() })
+      .where(
+        and(
+          eq(notification.id, data.id),
+          eq(notification.userId, me.id),
+          isNull(notification.readAt),
+        ),
+      )
+    return { ok: true }
+  })
+
+/** Marks everything as read: the "Mark all read" action. */
 export const markNotificationsRead = createServerFn({ method: 'POST' }).handler(
   async (): Promise<{ ok: true }> => {
     const me = await requireUser()

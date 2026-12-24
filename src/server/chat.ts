@@ -1,9 +1,17 @@
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, desc, eq, gt, inArray, lt, ne, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
-import { directKey, MAX_GROUP_SIZE, MAX_MESSAGE_LENGTH, rankByRecentSharedEvent } from '#/lib/chat'
+import type { ThemeId } from '#/lib/catalog'
+import {
+  directKey,
+  MAX_GROUP_SIZE,
+  MAX_MESSAGE_LENGTH,
+  MAX_PIN_LENGTH,
+  rankByRecentSharedEvent,
+  sortChats,
+} from '#/lib/chat'
 import { currentUser, requireUser } from './auth.server'
-import { conversationFor, inClub, inEvent, sharedConversation } from './chat.server'
+import { canPin, conversationFor, inClub, inEvent, sharedConversation } from './chat.server'
 import { publish } from './chat-socket.server'
 import { upcoming } from './event-queries.server'
 import { enforceLimit } from './limits.server'
@@ -18,35 +26,64 @@ const PAGE = 50
 const lastBody = sql<string | null>`(
   select body from message
   where message.conversation_id = conversation.id
-  order by message.created_at desc limit 1
+  order by message.created_at desc, message.id desc limit 1
 )`
+const lastSender = sql<string | null>`(
+  select "user"."name" from message
+  inner join "user" on "user"."id" = message.sender_id
+  where message.conversation_id = conversation.id
+  order by message.created_at desc, message.id desc limit 1
+)`
+/** Messages from other people that arrived after the viewer last read the chat. */
+const unreadFor = (userId: string) => sql<number>`(
+  select count(*) from message
+  where message.conversation_id = conversation.id
+    and message.sender_id != ${userId}
+    and message.created_at > coalesce(conversation_member.last_read_at, 0)
+)`
+
+/** What a chat wears in the list: a person, an event's cover or a club's tile. */
+export type ChatHead =
+  | { kind: 'person'; name: string; hue: number | null; image: string | null }
+  | {
+      kind: 'event'
+      title: string
+      slug: string
+      theme: ThemeId | null
+      coverImageKey: string | null
+    }
+  | { kind: 'club'; name: string; theme: ThemeId; avatarKey: string | null }
 
 export type ChatListItem = {
   /** Null until someone opens the event or club chat for the first time. */
   id: string | null
   kind: 'direct' | 'group' | 'event' | 'club'
   title: string
-  image: string | null
+  head: ChatHead
   /** Slug of the event or club, used to open a chat that does not exist yet. */
   slug: string | null
   lastBody: string | null
+  /** Who wrote the last message (full name); shown in shared chats. */
+  lastSender: string | null
   lastMessageAt: Date | null
-  unread: boolean
+  /** Messages from others the viewer has not read. */
+  unread: number
 }
 
-const isUnread = (lastMessageAt: Date | null, lastReadAt: Date | null) =>
-  lastMessageAt !== null && (lastReadAt === null || lastMessageAt > lastReadAt)
-
-/** The Chat tab: the user's direct and group chats, event chats and club chats. */
+/**
+ * The Chat tab: the user's direct and group chats, the chats of events they host or
+ * hold a confirmed place at, and the chats of their clubs; newest message first.
+ */
 export const listChats = createServerFn({ method: 'GET' }).handler(
-  async (): Promise<{ people: ChatListItem[]; events: ChatListItem[]; clubs: ChatListItem[] }> => {
+  async (): Promise<ChatListItem[]> => {
     const me = await currentUser()
-    if (!me) return { people: [], events: [], clubs: [] }
+    if (!me) return []
     const db = getDb()
     const mine = and(
       eq(conversationMember.conversationId, conversation.id),
       eq(conversationMember.userId, me.id),
     )
+    const unread = unreadFor(me.id)
 
     const [threads, eventRows, clubRows] = await Promise.all([
       db
@@ -54,8 +91,9 @@ export const listChats = createServerFn({ method: 'GET' }).handler(
           id: conversation.id,
           kind: conversation.kind,
           lastMessageAt: conversation.lastMessageAt,
-          lastReadAt: conversationMember.lastReadAt,
           lastBody,
+          lastSender,
+          unread,
         })
         .from(conversationMember)
         .innerJoin(conversation, eq(conversation.id, conversationMember.conversationId))
@@ -72,9 +110,12 @@ export const listChats = createServerFn({ method: 'GET' }).handler(
           id: conversation.id,
           title: event.title,
           slug: event.slug,
+          theme: event.theme,
+          coverImageKey: event.coverImageKey,
           lastMessageAt: conversation.lastMessageAt,
-          lastReadAt: conversationMember.lastReadAt,
           lastBody,
+          lastSender,
+          unread,
         })
         .from(event)
         .leftJoin(conversation, eq(conversation.eventId, event.id))
@@ -82,35 +123,44 @@ export const listChats = createServerFn({ method: 'GET' }).handler(
         .where(
           and(
             eq(event.status, 'published'),
-            upcoming(),
+            // Past sessions stay listed while their chat has messages.
+            or(upcoming(), sql`${conversation.lastMessageAt} is not null`),
             or(
               eq(event.hostId, me.id),
               sql`exists (
                 select 1 from registration
                 where registration.event_id = event.id
                   and registration.user_id = ${me.id}
-                  and registration.status != 'cancelled'
+                  and registration.status = 'confirmed'
               )`,
             ),
           ),
         )
-        .orderBy(asc(event.startsAt))
+        .orderBy(desc(event.startsAt))
         .limit(50),
       db
         .select({
           id: conversation.id,
           title: club.name,
           slug: club.slug,
-          image: club.avatarKey,
+          theme: club.theme,
+          avatarKey: club.avatarKey,
           lastMessageAt: conversation.lastMessageAt,
-          lastReadAt: conversationMember.lastReadAt,
           lastBody,
+          lastSender,
+          unread,
         })
         .from(clubMember)
         .innerJoin(club, eq(club.id, clubMember.clubId))
         .leftJoin(conversation, eq(conversation.clubId, club.id))
         .leftJoin(conversationMember, mine)
-        .where(and(eq(clubMember.userId, me.id), sql`${club.removedAt} is null`))
+        .where(
+          and(
+            eq(clubMember.userId, me.id),
+            eq(clubMember.status, 'active'),
+            sql`${club.removedAt} is null`,
+          ),
+        )
         .orderBy(asc(club.name))
         .limit(50),
     ])
@@ -124,55 +174,74 @@ export const listChats = createServerFn({ method: 'GET' }).handler(
               conversationId: conversationMember.conversationId,
               name: user.name,
               image: user.image,
+              hue: user.avatarHue,
             })
             .from(conversationMember)
             .innerJoin(user, eq(user.id, conversationMember.userId))
             .where(
               and(
-                inArray(
-                  conversationMember.conversationId,
-                  threads.map((t) => t.id),
-                ),
+                inArray(conversationMember.conversationId, threads.map((t) => t.id).slice(0, 90)),
                 ne(conversationMember.userId, me.id),
               ),
             )
             .orderBy(asc(user.name))
 
-    return {
-      people: threads.map((thread) => {
+    return sortChats<ChatListItem>([
+      ...threads.map((thread) => {
         const people = others.filter((o) => o.conversationId === thread.id)
+        const title = people.map((p) => p.name).join(', ')
+        const [first] = people
         return {
           id: thread.id,
           kind: thread.kind,
-          title: people.map((p) => p.name).join(', '),
-          image: thread.kind === 'direct' ? (people[0]?.image ?? null) : null,
+          title,
+          head: {
+            kind: 'person' as const,
+            name: title || '?',
+            hue: thread.kind === 'direct' ? (first?.hue ?? null) : null,
+            image: thread.kind === 'direct' ? (first?.image ?? null) : null,
+          },
           slug: null,
           lastBody: thread.lastBody,
+          lastSender: thread.lastSender,
           lastMessageAt: thread.lastMessageAt,
-          unread: isUnread(thread.lastMessageAt, thread.lastReadAt),
+          unread: thread.unread,
         }
       }),
-      events: eventRows.map((row) => ({
+      ...eventRows.map((row) => ({
         id: row.id,
         kind: 'event' as const,
         title: row.title,
-        image: null,
+        head: {
+          kind: 'event' as const,
+          title: row.title,
+          slug: row.slug,
+          theme: row.theme,
+          coverImageKey: row.coverImageKey,
+        },
         slug: row.slug,
         lastBody: row.id ? row.lastBody : null,
+        lastSender: row.id ? row.lastSender : null,
         lastMessageAt: row.lastMessageAt,
-        unread: isUnread(row.lastMessageAt, row.lastReadAt),
+        unread: row.id ? row.unread : 0,
       })),
-      clubs: clubRows.map((row) => ({
+      ...clubRows.map((row) => ({
         id: row.id,
         kind: 'club' as const,
         title: row.title,
-        image: row.image ? `/api/media/${row.image}` : null,
+        head: {
+          kind: 'club' as const,
+          name: row.title,
+          theme: row.theme,
+          avatarKey: row.avatarKey,
+        },
         slug: row.slug,
         lastBody: row.id ? row.lastBody : null,
+        lastSender: row.id ? row.lastSender : null,
         lastMessageAt: row.lastMessageAt,
-        unread: isUnread(row.lastMessageAt, row.lastReadAt),
+        unread: row.id ? row.unread : 0,
       })),
-    }
+    ])
   },
 )
 
@@ -248,7 +317,7 @@ export type ChatMessage = {
   body: string
   /** Milliseconds, so the client can ask for "everything after this". */
   at: number
-  sender: { id: string; name: string; image: string | null }
+  sender: { id: string; name: string; image: string | null; hue?: number | null }
 }
 
 export type ChatThread = {
@@ -257,6 +326,11 @@ export type ChatThread = {
   title: string
   /** Where the header links to: the event, the club or the other person. */
   link: { to: 'event' | 'club' | 'user'; value: string } | null
+  /** The note pinned at the top, and whether the viewer (host or club admin) may edit it. */
+  pinnedNote: string | null
+  canPin: boolean
+  /** A direct chat: minutes the other person usually takes to reply, when known. */
+  replyMinutes: number | null
   meId: string
   /** The viewer is a moderator and may delete anyone's message. */
   canModerate: boolean
@@ -273,6 +347,7 @@ const messageColumns = {
   senderId: user.id,
   senderName: user.name,
   senderImage: user.image,
+  senderHue: user.avatarHue,
 }
 type MessageRow = {
   id: string
@@ -281,12 +356,13 @@ type MessageRow = {
   senderId: string
   senderName: string
   senderImage: string | null
+  senderHue: number | null
 }
 const toMessage = (row: MessageRow): ChatMessage => ({
   id: row.id,
   body: row.body,
   at: row.createdAt.getTime(),
-  sender: { id: row.senderId, name: row.senderName, image: row.senderImage },
+  sender: { id: row.senderId, name: row.senderName, image: row.senderImage, hue: row.senderHue },
 })
 
 async function markRead(conversationId: string, userId: string) {
@@ -312,6 +388,7 @@ export const getChat = createServerFn({ method: 'GET' })
 
     let title = ''
     let link: ChatThread['link'] = null
+    let replyMinutes: number | null = null
     if (row.kind === 'event' && row.eventId) {
       const [e] = await db
         .select({ title: event.title, slug: event.slug })
@@ -328,7 +405,7 @@ export const getChat = createServerFn({ method: 'GET' })
       link = c ? { to: 'club', value: c.slug } : null
     } else {
       const people = await db
-        .select({ id: user.id, name: user.name })
+        .select({ id: user.id, name: user.name, replyMinutes: user.hostResponseMinutes })
         .from(conversationMember)
         .innerJoin(user, eq(user.id, conversationMember.userId))
         .where(
@@ -338,6 +415,7 @@ export const getChat = createServerFn({ method: 'GET' })
       title = people.map((p) => p.name).join(', ')
       const [only] = people
       link = row.kind === 'direct' && only ? { to: 'user', value: only.id } : null
+      replyMinutes = row.kind === 'direct' ? (only?.replyMinutes ?? null) : null
     }
 
     const latest = await db
@@ -353,6 +431,9 @@ export const getChat = createServerFn({ method: 'GET' })
       kind: row.kind,
       title,
       link,
+      pinnedNote: row.pinnedNote,
+      canPin: await canPin(me.id, row),
+      replyMinutes,
       meId: me.id,
       canModerate: me.isAdmin,
       messages: latest.slice(0, PAGE).reverse().map(toMessage),
@@ -448,10 +529,30 @@ export const sendMessage = createServerFn({ method: 'POST' })
       id: sent.id,
       body: data.body,
       at: now.getTime(),
-      sender: { id: me.id, name: me.name, image: me.image },
+      sender: { id: me.id, name: me.name, image: me.image, hue: me.hue },
     }
     await publish(row.id, { type: 'message', message: sentMessage })
     return sentMessage
+  })
+
+/** The host of an event chat, or an admin of a club chat, sets or clears its pinned note. */
+export const setPinnedNote = createServerFn({ method: 'POST' })
+  .validator((input: { id: string; note: string }) => ({
+    id: String(input.id).slice(0, 64),
+    note: String(input.note ?? '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .slice(0, MAX_PIN_LENGTH),
+  }))
+  .handler(async ({ data }): Promise<{ pinnedNote: string | null }> => {
+    const me = await requireUser()
+    const row = await conversationFor(me.id, data.id)
+    if (!row) throw new Error('NO_ACCESS')
+    if (!(await canPin(me.id, row))) throw new Error('FORBIDDEN')
+    await enforceLimit(me, 'clubAction')
+    const pinnedNote = data.note || null
+    await getDb().update(conversation).set({ pinnedNote }).where(eq(conversation.id, row.id))
+    return { pinnedNote }
   })
 
 /** Deletes a message for everyone. Its sender may, and so may a moderator. */

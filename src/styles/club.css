@@ -1,0 +1,106 @@
+/* Club, chat and notification screens: the few rules the shared sheet does not have. */
+@layer components {
+  /* A chat bubble is a button (tap for delete / report), drawn as the reference's bubble. */
+  button.bb {
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .msg .bb .tx {
+    display: block;
+    white-space: pre-line;
+  }
+  /* The date line between two days of a thread. */
+  .dsep {
+    align-self: center;
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .pin .grow {
+    overflow-wrap: anywhere;
+  }
+  .pin .ib {
+    margin: -8px -6px -8px 0;
+  }
+  /* The message a sheet is about. */
+  .quoted {
+    background: var(--sk);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+    max-height: 9em;
+    overflow: auto;
+  }
+  .chatrow b.one {
+    display: block;
+  }
+  .li.pick {
+    cursor: pointer;
+  }
+  .li.pick input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--pri);
+    flex: none;
+  }
+  /* Locked leaderboard rows are not selectable either. */
+  .lb li.blur {
+    user-select: none;
+  }
+  .post textarea.in {
+    min-height: 84px;
+  }
+  .postph {
+    position: relative;
+    display: inline-block;
+    margin-top: 10px;
+  }
+  .postph img {
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 10px;
+    display: block;
+  }
+  .mom .hrow .ib {
+    margin-left: auto;
+  }
+  .pollnew {
+    margin-top: 14px;
+  }
+  .pollnew .picks {
+    display: grid;
+    gap: 2px;
+    max-height: 260px;
+    overflow: auto;
+    margin: 6px 0 12px;
+  }
+  .pollnew .picks label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .pollnew .picks input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--pri);
+    flex: none;
+  }
+  /* "Mark all read": in the top bar where it fits, beside the "New" heading on a phone. */
+  .rdall-sec {
+    display: none;
+  }
+  @media (max-width: 480px) {
+    .rdall-top {
+      display: none;
+    }
+    .rdall-sec {
+      display: inline-flex;
+    }
+  }
+}

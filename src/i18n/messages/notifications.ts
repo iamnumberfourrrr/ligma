@@ -16,6 +16,9 @@ const vi = {
   'notif.eventCancelled': '{name} đã huỷ “{event}”.',
   'notif.eventRemoved': 'Sự kiện “{event}” đã bị gỡ vì vi phạm quy định của Ligma.',
   'notif.eventReminder': '“{event}” sẽ diễn ra trong vòng một ngày tới.',
+  'notif.groupNew': 'Mới',
+  'notif.groupEarlier': 'Trước đó',
+  'notif.readAll': 'Đánh dấu đã đọc',
 } as const
 
 const en: Record<keyof typeof vi, string> = {
@@ -36,6 +39,9 @@ const en: Record<keyof typeof vi, string> = {
   'notif.eventCancelled': '{name} cancelled “{event}”.',
   'notif.eventRemoved': '“{event}” was taken down for breaking Ligma’s rules.',
   'notif.eventReminder': '“{event}” starts within a day.',
+  'notif.groupNew': 'New',
+  'notif.groupEarlier': 'Earlier',
+  'notif.readAll': 'Mark all read',
 }
 
 export default { vi, en }
