@@ -1,0 +1,68 @@
+/* Home, Discover, Feature map, Plans, Sign-in: the few rules the shared sheet lacks. */
+@layer components {
+  /* Sign-in and onboarding */
+  .signin .addr {
+    overflow-wrap: anywhere;
+  }
+  .signin .legal {
+    margin-top: 14px;
+  }
+  .signin .legal a {
+    color: var(--pri);
+    font-weight: 600;
+  }
+  .signin .err:empty {
+    display: none;
+  }
+  .signin .lang:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .onb-set {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .onb-set legend {
+    padding: 0;
+  }
+  .onb-seg {
+    margin: 6px 0 0;
+  }
+  .onb-seg label {
+    flex: 1;
+    display: flex;
+    cursor: pointer;
+  }
+  .onb-seg span {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    padding: 8px 12px;
+    min-height: 40px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .onb-seg input:checked + span {
+    background: var(--sf);
+    box-shadow: var(--sh);
+    color: var(--pri);
+  }
+  .onb-seg input:focus-visible + span {
+    outline: 3px solid var(--gilt);
+    outline-offset: 2px;
+  }
+  /* Feature map rows wrap long names instead of pushing the source tag off screen. */
+  .feat2 .grow {
+    min-width: 0;
+  }
+  .feat2 > .ic {
+    flex: none;
+    color: var(--soft);
+  }
+  /* Plans: the comparison ticks sit on the text line. */
+  .plan .tbl .ic {
+    vertical-align: -4px;
+  }
+}

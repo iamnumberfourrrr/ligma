@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
-import { BackIcon } from '#/components/icons'
+import { AppFrame } from '#/components/app-frame'
 import { Turnstile, type TurnstileHandle } from '#/components/turnstile'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
@@ -90,16 +90,8 @@ function SignIn() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10">
-      <Link
-        to="/"
-        aria-label={t('event.back')}
-        className="-ml-2 grid size-11 place-items-center rounded-full hover:bg-sunken"
-      >
-        <BackIcon />
-      </Link>
-
-      <main className="mt-6">
+    <AppFrame back="/" tab="home" hideNav noAd bare>
+      <div className="signin">
         {step === 'email' ? (
           <form
             noValidate
@@ -108,118 +100,109 @@ function SignIn() {
               void sendCode()
             }}
           >
-            <h1 className="font-serif text-3xl leading-[1.1] font-bold">{t('signin.title')}</h1>
-            <p className="mt-3 max-w-[40ch] text-ink-soft">{t('signin.lead')}</p>
-            <label htmlFor="email" className="mt-7 block text-sm font-bold">
+            <h1 className="et">{t('signin.title')}</h1>
+            <p className="muted">{t('signin.lead')}</p>
+            <label className="f">
               {t('signin.email')}
+              <input
+                id="email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={error ? true : undefined}
+                aria-describedby="signin-error"
+                className="in"
+              />
             </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={error ? true : undefined}
-              aria-describedby="signin-error"
-              className="field-input mt-1.5"
-            />
-            <p id="signin-error" role="alert" className="mt-1.5 min-h-5 text-sm text-danger">
+            <p id="signin-error" role="alert" className="err">
               {error ? t(error) : ''}
             </p>
             <button
               type="submit"
               disabled={busy || (turnstileSiteKey !== null && !checked)}
-              className="btn btn-primary mt-2 w-full"
+              className="btn wide"
             >
               {busy ? t('signin.sending') : t('signin.send')}
             </button>
-            <p className="mt-3 max-w-[45ch] text-sm text-ink-soft">
-              {t('signin.agree')}{' '}
-              <Link to="/terms" className="underline">
-                {t('legal.terms')}
-              </Link>{' '}
-              {t('signin.and')}{' '}
-              <Link to="/privacy" className="underline">
-                {t('legal.privacy')}
-              </Link>
-              .
+            <p className="muted sm legal">
+              {t('signin.agree')} <Link to="/terms">{t('legal.terms')}</Link> {t('signin.and')}{' '}
+              <Link to="/privacy">{t('legal.privacy')}</Link>.
             </p>
           </form>
         ) : (
-          <form
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault()
-              void verify()
-            }}
-          >
-            <h1 className="font-serif text-3xl leading-[1.1] font-bold">{t('signin.codeTitle')}</h1>
-            <p className="mt-3 max-w-[40ch] text-ink-soft">{t('signin.codeLead', { email })}</p>
-            <label htmlFor="code" className="mt-7 block text-sm font-bold">
-              {t('signin.code')}
-            </label>
-            <input
-              id="code"
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={6}
-              required
-              // biome-ignore lint/a11y/noAutofocus: the reader just asked for this code; the field is the whole step.
-              autoFocus
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              aria-invalid={error ? true : undefined}
-              aria-describedby="code-error"
-              className="field-input mt-1.5 text-xl tracking-[0.3em] tabular-nums"
-            />
-            <p id="code-error" role="alert" className="mt-1.5 min-h-5 text-sm text-danger">
-              {error ? t(error) : ''}
-            </p>
-            <button
-              type="submit"
-              disabled={busy || code.length < 6}
-              className="btn btn-primary mt-2 w-full"
+          <>
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault()
+                void verify()
+              }}
             >
-              {busy ? t('signin.verifying') : t('signin.verify')}
-            </button>
-            <div className="mt-3 flex flex-wrap items-center gap-x-5">
-              <button
-                type="button"
-                disabled={busy || (turnstileSiteKey !== null && !checked)}
-                onClick={() => void sendCode(true)}
-                className="min-h-11 font-bold text-accent underline"
-              >
-                {t('signin.resend')}
+              <h1 className="et">{t('signin.codeTitle')}</h1>
+              <p className="muted">
+                {t('signin.codeSent')} <b className="addr">{email}</b>. {t('signin.codeExpiry')}
+              </p>
+              <input
+                id="code"
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                // biome-ignore lint/a11y/noAutofocus: the reader just asked for this code; the field is the whole step.
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                aria-label={t('signin.code')}
+                aria-invalid={error ? true : undefined}
+                aria-describedby="code-error"
+                className="in otp"
+              />
+              <p id="code-error" role="alert" className="err">
+                {error ? t(error) : ''}
+              </p>
+              <button type="submit" disabled={busy || code.length < 6} className="btn wide">
+                {busy ? t('signin.verifying') : t('signin.verify')}
               </button>
+            </form>
+            <div className="row0">
               <button
                 type="button"
+                className="lang"
                 onClick={() => {
                   setStep('email')
                   setCode('')
                   setError(null)
                   setNotice(null)
                 }}
-                className="min-h-11 font-bold text-accent underline"
               >
                 {t('signin.changeEmail')}
               </button>
+              <button
+                type="button"
+                className="lang"
+                disabled={busy || (turnstileSiteKey !== null && !checked)}
+                onClick={() => void sendCode(true)}
+              >
+                {t('signin.resend')}
+              </button>
             </div>
-            <p role="status" className="text-sm text-ink-soft">
+            <p role="status" className="muted sm">
               {notice ? t(notice) : ''}
             </p>
-          </form>
+          </>
         )}
         {turnstileSiteKey && (
           <Turnstile ref={check} siteKey={turnstileSiteKey} locale={locale} onReady={setChecked} />
         )}
-      </main>
-    </div>
+      </div>
+    </AppFrame>
   )
 }
