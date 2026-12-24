@@ -21,7 +21,6 @@ import {
   PRO_INTEGRATIONS,
   splitGroups,
 } from '#/lib/manage'
-import { MAX_UPLOAD_BYTES } from '#/lib/media'
 import { blastQuota, isPro, POINTS } from '#/lib/plans'
 import { parseDiscountCode } from '#/lib/registration'
 import { slugify } from '#/lib/slug'
@@ -38,6 +37,7 @@ import {
   invitesSent,
   isClubAdmin,
   loadEvent,
+  mayManage,
   type OutgoingEmail,
   sendEmails,
   type Target,
@@ -174,9 +174,6 @@ export type ManageResult =
   | { state: 'forbidden'; slug: string }
   | ({ state: 'ok' } & ManageData)
 
-const mayManage = async (db: Db, me: SessionUser, target: Target): Promise<boolean> =>
-  target.hostId === me.id || (target.clubId ? isClubAdmin(db, me.id, target.clubId) : false)
-
 const hasEnded = (target: Target): boolean =>
   (target.endsAt ?? target.startsAt).getTime() < Date.now()
 
@@ -189,7 +186,7 @@ async function guard(eventId: string, options: { live?: boolean } = {}) {
   const db = getDb()
   const target = await loadEvent(db, { id: eventId })
   if (!target) throw new Error('EVENT_NOT_FOUND')
-  if (!(await mayManage(db, me, target))) throw new Error('NOT_HOST')
+  if (!(await mayManage(db, me.id, target))) throw new Error('NOT_HOST')
   const used = await consume(db, `manage:${me.id}`, { window: 60, max: 120 })
   if (!used.allowed) throw new Error(RATE_LIMITED)
   if (options.live && target.status !== 'published') throw new Error('EVENT_CANCELLED')
@@ -253,7 +250,7 @@ export const getManageData = createServerFn({ method: 'GET' })
     const db = getDb()
     const target = await loadEvent(db, { slug: data.slug })
     if (!target) return { state: 'missing' }
-    if (!(await mayManage(db, me, target))) return { state: 'forbidden', slug: target.slug }
+    if (!(await mayManage(db, me.id, target))) return { state: 'forbidden', slug: target.slug }
 
     const [
       rows,
@@ -501,7 +498,6 @@ async function findGuest(db: Db, eventId: string, registrationId: string) {
       ticketTypeId: registration.ticketTypeId,
       status: registration.status,
       paymentState: registration.paymentState,
-      receiptKey: registration.receiptKey,
       checkedInAt: registration.checkedInAt,
     })
     .from(registration)
@@ -602,28 +598,6 @@ export const reviewReceipt = createServerFn({ method: 'POST' })
       me.id,
     )
     return { ok: true, name: nameOf(guest) }
-  })
-
-/** The uploaded receipt as a data URL, for the host only: receipts show bank details. */
-export const getReceiptImage = createServerFn({ method: 'POST' })
-  .validator((input: { eventId: string; registrationId: string }) => ({
-    eventId: idOf(input.eventId),
-    registrationId: idOf(input.registrationId),
-  }))
-  .handler(async ({ data }): Promise<{ url: string | null }> => {
-    const { db, target } = await guard(data.eventId)
-    const guest = await findGuest(db, target.id, data.registrationId)
-    if (!guest.receiptKey) return { url: null }
-    const object = await env.MEDIA.get(guest.receiptKey)
-    if (!object || object.size > MAX_UPLOAD_BYTES * 2) return { url: null }
-    const type = object.httpMetadata?.contentType ?? ''
-    if (!type.startsWith('image/')) return { url: null }
-    const bytes = new Uint8Array(await object.arrayBuffer())
-    let binary = ''
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-    }
-    return { url: `data:${type};base64,${btoa(binary)}` }
   })
 
 /**
@@ -1180,7 +1154,7 @@ export const voteEventPoll = createServerFn({ method: 'POST' })
       if (!target) throw new Error('POLL_NOT_FOUND')
       const limit = await consume(db, `pollVote:${me.id}`, { window: 60, max: 30 })
       if (!limit.allowed) return { ok: false, reason: 'limit' }
-      if (!(await mayManage(db, me, target))) {
+      if (!(await mayManage(db, me.id, target))) {
         const [mine] = await db
           .select({ id: registration.id })
           .from(registration)

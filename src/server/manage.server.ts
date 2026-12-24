@@ -126,6 +126,35 @@ export async function isClubAdmin(db: Db, userId: string, clubId: string): Promi
   return rows.length > 0
 }
 
+/** Who runs an event: its host, or an admin of the club it belongs to. */
+export const mayManage = async (
+  db: Db,
+  userId: string,
+  target: Pick<Target, 'hostId' | 'clubId'>,
+): Promise<boolean> =>
+  target.hostId === userId || (target.clubId ? isClubAdmin(db, userId, target.clubId) : false)
+
+/** The storage key of a guest's receipt when this person runs the event, else null. */
+export async function receiptKeyFor(
+  db: Db,
+  input: { userId: string; eventId: string; registrationId: string },
+): Promise<string | null> {
+  const target = await loadEvent(db, { id: input.eventId })
+  if (!target || !(await mayManage(db, input.userId, target))) return null
+  const [row] = await db
+    .select({ key: registration.receiptKey })
+    .from(registration)
+    .where(
+      and(
+        eq(registration.id, input.registrationId),
+        eq(registration.eventId, target.id),
+        ne(registration.status, 'cancelled'),
+      ),
+    )
+    .limit(1)
+  return row?.key ?? null
+}
+
 /**
  * Confirms a pending or waitlisted registration when all of its seats fit. The seat
  * check and the update are one statement, so two approvals at once cannot overfill the

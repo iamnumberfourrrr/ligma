@@ -11,6 +11,7 @@ import {
   inviteAccount,
   invitesSent,
   isClubAdmin,
+  receiptKeyFor,
   sendEmails,
 } from './manage.server'
 
@@ -370,5 +371,23 @@ describe('invitesSent', () => {
         .where(eq(registration.id, first.id))
     }
     expect(await invitesSent(db, target.id)).toBe(2)
+  })
+})
+
+describe('receiptKeyFor', () => {
+  it('gives the key to the host only, and only through the right event', async () => {
+    const target = await makeEvent(null)
+    const other = await makeEvent(null)
+    const registrationId = await guest(target.id, 'confirmed')
+    const receiptKey = 'receipts/00000000-0000-4000-8000-000000000000'
+    await db.update(registration).set({ receiptKey }).where(eq(registration.id, registrationId))
+    const hostOf = async (id: string) =>
+      (await db.select().from(event).where(eq(event.id, id)))[0]?.hostId ?? ''
+    const [host, stranger] = [await hostOf(target.id), await hostOf(other.id)]
+    const ask = (userId: string, eventId: string) =>
+      receiptKeyFor(db, { userId, eventId, registrationId })
+    expect(await ask(host, target.id)).toBe(receiptKey)
+    expect(await ask(stranger, target.id)).toBeNull()
+    expect(await ask(stranger, other.id)).toBeNull()
   })
 })

@@ -2,16 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Avatar, Bar, Icon } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { hm } from '#/lib/format'
+import { createQrReader, type QrReader } from '#/lib/qr-reader'
 import { type ScanResult, scanTicket, setCheckIn } from '#/server/manage'
 import { seated, type TabProps, useRun } from './shared'
 
-/** The part of the Shape Detection API used here; it is not in TypeScript's DOM types yet. */
-type Detector = { detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]> }
-type DetectorClass = new (options: { formats: string[] }) => Detector
-const detectorClass = (): DetectorClass | undefined =>
-  (globalThis as { BarcodeDetector?: DetectorClass }).BarcodeDetector
+type Camera = 'off' | 'starting' | 'on' | 'blocked' | 'unsupported' | 'noCamera'
 
-type Camera = 'off' | 'starting' | 'on' | 'noDetector' | 'noCamera'
+/** How long the same ticket has to be out of sight before it counts as shown again. */
+const SAME_TICKET_MS = 4000
 
 export function CheckIn({ data }: TabProps) {
   const { t } = useI18n()
@@ -30,19 +28,23 @@ export function CheckIn({ data }: TabProps) {
   /** What was just read, so a ticket held in front of the lens is sent once. */
   const seen = useRef({ value: '', at: 0 })
   const sending = useRef(false)
+  const reader = useRef<QrReader | null>(null)
+  /** Counts starts and stops, so a camera that opens after the host left is closed again. */
+  const attempt = useRef(0)
 
+  /** Sends a code; false when it could not be sent. */
   const submit = useCallback(
-    async (value: string) => {
-      if (sending.current) return
+    async (value: string): Promise<boolean> => {
+      if (sending.current) return false
       sending.current = true
       try {
         const result = await run('scan', () =>
           scanTicket({ data: { eventId: event.id, code: value } }),
         )
-        if (result) {
-          setLast(result)
-          if (result.result === 'ok') navigator.vibrate?.(60)
-        }
+        if (!result) return false
+        setLast(result)
+        if (result.result === 'ok') navigator.vibrate?.(60)
+        return true
       } finally {
         sending.current = false
       }
@@ -51,6 +53,7 @@ export function CheckIn({ data }: TabProps) {
   )
 
   const stop = useCallback(() => {
+    attempt.current += 1
     for (const track of stream.current?.getTracks() ?? []) track.stop()
     stream.current = null
     setCamera((state) => (state === 'on' || state === 'starting' ? 'off' : state))
@@ -58,45 +61,73 @@ export function CheckIn({ data }: TabProps) {
   useEffect(() => stop, [stop])
 
   const start = async () => {
-    const Detector = detectorClass()
-    if (!Detector) return setCamera('noDetector')
+    // Missing without HTTPS, and in the browsers some chat apps open links in.
+    if (!navigator.mediaDevices?.getUserMedia) return setCamera('unsupported')
+    attempt.current += 1
+    const mine = attempt.current
     setCamera('starting')
+    let opened: MediaStream | null = null
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
+      opened = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
         audio: false,
       })
-      setCamera('on')
-    } catch {
-      setCamera('noCamera')
+      reader.current ??= await createQrReader()
+      if (mine === attempt.current) {
+        stream.current = opened
+        // The phone can take the camera away, for a call or another app.
+        for (const track of opened.getTracks()) track.addEventListener('ended', stop)
+        return setCamera('on')
+      }
+    } catch (error) {
+      if (mine === attempt.current) {
+        const refused = error instanceof DOMException && error.name === 'NotAllowedError'
+        setCamera(refused ? 'blocked' : 'noCamera')
+      }
     }
+    // Failed, or the host left while the browser was still asking: let the camera go.
+    for (const track of opened?.getTracks() ?? []) track.stop()
   }
 
   // While the camera is on: show it and look for a QR code a few times a second.
   useEffect(() => {
-    const Detector = detectorClass()
     const element = video.current
-    if (camera !== 'on' || !Detector || !element || !stream.current) return
+    const read = reader.current
+    if (camera !== 'on' || !read || !element || !stream.current) return
     element.srcObject = stream.current
-    void element.play().catch(() => {})
-    const detector = new Detector({ formats: ['qr_code'] })
+    const play = () => void element.play().catch(() => {})
+    play()
+    // Phones pause the picture while the page is in the background.
+    const resume = () => document.visibilityState === 'visible' && play()
+    document.addEventListener('visibilitychange', resume)
+
     let live = true
-    const timer = setInterval(async () => {
-      if (!live || sending.current || element.readyState < 2) return
+    let timer: ReturnType<typeof setTimeout>
+    const look = async () => {
       try {
-        const value = (await detector.detect(element))[0]?.rawValue
-        if (!value || !live) return
-        const now = Date.now()
-        if (value === seen.current.value && now - seen.current.at < 4000) return
-        seen.current = { value, at: now }
-        void submit(value)
+        const value = element.readyState < 2 || sending.current ? null : await read(element)
+        if (value && live) {
+          const { current } = seen
+          const held = value === current.value && Date.now() - current.at < SAME_TICKET_MS
+          const done = held || (await submit(value))
+          // Counted from the last sight of it, so a ticket held still is sent once. One
+          // that could not be sent is forgotten, to be tried again.
+          seen.current = done ? { value, at: Date.now() } : { value: '', at: 0 }
+        }
       } catch {
         // A frame that cannot be read is skipped; the next one is tried.
       }
-    }, 300)
+      if (live) timer = setTimeout(look, 250)
+    }
+    void look()
     return () => {
       live = false
-      clearInterval(timer)
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', resume)
     }
   }, [camera, submit])
 
@@ -121,6 +152,16 @@ export function CheckIn({ data }: TabProps) {
       </div>
       {open && (
         <>
+          {/* Right under the picture: on a phone, anything lower is out of sight while scanning. */}
+          <div id="scanres" role="status" aria-live="polite">
+            {last ? (
+              <ScanCard result={last} timezone={event.timezone} />
+            ) : guests.length > 0 && arrived === guests.length ? (
+              <div className="card scanmsg">
+                <Icon name="confetti" /> {t('manage.ck.allIn')}
+              </div>
+            ) : null}
+          </div>
           <button
             type="button"
             className={scanning ? 'btn line wide' : 'btn wide'}
@@ -134,21 +175,10 @@ export function CheckIn({ data }: TabProps) {
                 ? t('manage.ck.stop')
                 : t('manage.ck.scan')}
           </button>
-          <div id="scanres" role="status" aria-live="polite">
-            {last ? (
-              <ScanCard result={last} timezone={event.timezone} />
-            ) : guests.length > 0 && arrived === guests.length ? (
-              <div className="card scanmsg">
-                <Icon name="confetti" /> {t('manage.ck.allIn')}
-              </div>
-            ) : null}
-          </div>
-          <p className="muted sm">
-            {camera === 'noDetector'
-              ? t('manage.ck.noDetector')
-              : camera === 'noCamera'
-                ? t('manage.ck.noCamera')
-                : t('manage.ck.hint')}
+          <p className="muted sm" role="status">
+            {camera === 'blocked' || camera === 'unsupported' || camera === 'noCamera'
+              ? t(`manage.ck.${camera}`)
+              : t('manage.ck.hint')}
           </p>
           <form
             className="tkrow ckcode"

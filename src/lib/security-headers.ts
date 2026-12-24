@@ -34,7 +34,8 @@ export function securityHeaders(options: HeaderOptions): Record<string, string> 
     'x-content-type-options': 'nosniff',
     'x-frame-options': 'DENY',
     'referrer-policy': 'strict-origin-when-cross-origin',
-    'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+    // The camera is for scanning tickets at the door (the host's Check-in tab).
+    'permissions-policy': 'camera=(self), microphone=(), geolocation=(), payment=()',
     'cross-origin-opener-policy': 'same-origin',
     ...(options.csp ? { 'content-security-policy': contentSecurityPolicy(options.host) } : {}),
     // Only over HTTPS: on plain-HTTP localhost it would be ignored anyway.

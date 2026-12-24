@@ -48,7 +48,7 @@ export const Route = createFileRoute('/api/media/$')({
         const object = await env.MEDIA.get(key)
         if (!object) return notFound()
         // Receipts uploaded before they had their own prefix sit under photos/; they show
-        // bank details and are read through getReceiptImage, never from here.
+        // bank details and are read through /api/receipt, never from here.
         if (object.customMetadata?.purpose === 'receipt') return notFound()
         const restricted = isMediaKey(key, 'qr')
         if (restricted && !(await maySeeBankQr(key, object.customMetadata?.uploadedBy))) {
