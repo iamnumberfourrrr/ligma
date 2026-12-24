@@ -11,24 +11,35 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as CreateRouteImport } from './routes/create'
 import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PlansRouteImport } from './routes/plans'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiClientErrorRouteImport } from './routes/api/client-error'
+import { Route as ApiReceiptRouteImport } from './routes/api/receipt'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
+import { Route as BSlugRouteImport } from './routes/b/$slug'
 import { Route as CSlugRouteImport } from './routes/c/$slug'
+import { Route as ChIdRouteImport } from './routes/ch/$id'
 import { Route as ChatIndexRouteImport } from './routes/chat/index'
 import { Route as ChatIdRouteImport } from './routes/chat/$id'
 import { Route as ChatNewRouteImport } from './routes/chat/new'
 import { Route as ClubsNewRouteImport } from './routes/clubs/new'
+import { Route as CreateIndexRouteImport } from './routes/create/index'
+import { Route as CreateChallengeRouteImport } from './routes/create/challenge'
+import { Route as CreateClubRouteImport } from './routes/create/club'
+import { Route as CreateEventRouteImport } from './routes/create/event'
+import { Route as CreateSwapRouteImport } from './routes/create/swap'
 import { Route as DiscoverClubsRouteImport } from './routes/discover_.clubs'
 import { Route as ESlugRouteImport } from './routes/e/$slug'
 import { Route as SettingsAccountRouteImport } from './routes/settings/account'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
+import { Route as TTokenRouteImport } from './routes/t/$token'
 import { Route as UIdRouteImport } from './routes/u/$id'
 import { Route as ApiAccountExportRouteImport } from './routes/api/account/export'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -47,14 +58,14 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CreateRoute = CreateRouteImport.update({
-  id: '/create',
-  path: '/create',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DiscoverRoute = DiscoverRouteImport.update({
   id: '/discover',
   path: '/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeaturesRoute = FeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -67,9 +78,19 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlansRoute = PlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SigninRoute = SigninRouteImport.update({
@@ -87,14 +108,29 @@ const ApiClientErrorRoute = ApiClientErrorRouteImport.update({
   path: '/api/client-error',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiReceiptRoute = ApiReceiptRouteImport.update({
+  id: '/api/receipt',
+  path: '/api/receipt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUploadRoute = ApiUploadRouteImport.update({
   id: '/api/upload',
   path: '/api/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BSlugRoute = BSlugRouteImport.update({
+  id: '/b/$slug',
+  path: '/b/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CSlugRoute = CSlugRouteImport.update({
   id: '/c/$slug',
   path: '/c/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChIdRoute = ChIdRouteImport.update({
+  id: '/ch/$id',
+  path: '/ch/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChatIndexRoute = ChatIndexRouteImport.update({
@@ -117,6 +153,31 @@ const ClubsNewRoute = ClubsNewRouteImport.update({
   path: '/clubs/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CreateIndexRoute = CreateIndexRouteImport.update({
+  id: '/create/',
+  path: '/create/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateChallengeRoute = CreateChallengeRouteImport.update({
+  id: '/create/challenge',
+  path: '/create/challenge',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateClubRoute = CreateClubRouteImport.update({
+  id: '/create/club',
+  path: '/create/club',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateEventRoute = CreateEventRouteImport.update({
+  id: '/create/event',
+  path: '/create/event',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateSwapRoute = CreateSwapRouteImport.update({
+  id: '/create/swap',
+  path: '/create/swap',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DiscoverClubsRoute = DiscoverClubsRouteImport.update({
   id: '/discover_/clubs',
   path: '/discover/clubs',
@@ -135,6 +196,11 @@ const SettingsAccountRoute = SettingsAccountRouteImport.update({
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
   id: '/settings/profile',
   path: '/settings/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TTokenRoute = TTokenRouteImport.update({
+  id: '/t/$token',
+  path: '/t/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UIdRoute = UIdRouteImport.update({
@@ -176,25 +242,36 @@ const ESlugManageRoute = ESlugManageRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/create': typeof CreateRoute
   '/discover': typeof DiscoverRoute
+  '/features': typeof FeaturesRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
+  '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
   '/signin': typeof SigninRoute
   '/terms': typeof TermsRoute
   '/api/client-error': typeof ApiClientErrorRoute
+  '/api/receipt': typeof ApiReceiptRoute
   '/api/upload': typeof ApiUploadRoute
+  '/b/$slug': typeof BSlugRoute
   '/c/$slug': typeof CSlugRoute
+  '/ch/$id': typeof ChIdRoute
   '/chat/$id': typeof ChatIdRoute
   '/chat/new': typeof ChatNewRoute
   '/clubs/new': typeof ClubsNewRoute
+  '/create/challenge': typeof CreateChallengeRoute
+  '/create/club': typeof CreateClubRoute
+  '/create/event': typeof CreateEventRoute
+  '/create/swap': typeof CreateSwapRoute
   '/discover/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/t/$token': typeof TTokenRoute
   '/u/$id': typeof UIdRoute
   '/chat/': typeof ChatIndexRoute
+  '/create/': typeof CreateIndexRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
@@ -205,25 +282,36 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/create': typeof CreateRoute
   '/discover': typeof DiscoverRoute
+  '/features': typeof FeaturesRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
+  '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
   '/signin': typeof SigninRoute
   '/terms': typeof TermsRoute
   '/api/client-error': typeof ApiClientErrorRoute
+  '/api/receipt': typeof ApiReceiptRoute
   '/api/upload': typeof ApiUploadRoute
+  '/b/$slug': typeof BSlugRoute
   '/c/$slug': typeof CSlugRoute
+  '/ch/$id': typeof ChIdRoute
   '/chat/$id': typeof ChatIdRoute
   '/chat/new': typeof ChatNewRoute
   '/clubs/new': typeof ClubsNewRoute
+  '/create/challenge': typeof CreateChallengeRoute
+  '/create/club': typeof CreateClubRoute
+  '/create/event': typeof CreateEventRoute
+  '/create/swap': typeof CreateSwapRoute
   '/discover/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/t/$token': typeof TTokenRoute
   '/u/$id': typeof UIdRoute
   '/chat': typeof ChatIndexRoute
+  '/create': typeof CreateIndexRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
@@ -235,25 +323,36 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/create': typeof CreateRoute
   '/discover': typeof DiscoverRoute
+  '/features': typeof FeaturesRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
+  '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
   '/signin': typeof SigninRoute
   '/terms': typeof TermsRoute
   '/api/client-error': typeof ApiClientErrorRoute
+  '/api/receipt': typeof ApiReceiptRoute
   '/api/upload': typeof ApiUploadRoute
+  '/b/$slug': typeof BSlugRoute
   '/c/$slug': typeof CSlugRoute
+  '/ch/$id': typeof ChIdRoute
   '/chat/$id': typeof ChatIdRoute
   '/chat/new': typeof ChatNewRoute
   '/clubs/new': typeof ClubsNewRoute
+  '/create/challenge': typeof CreateChallengeRoute
+  '/create/club': typeof CreateClubRoute
+  '/create/event': typeof CreateEventRoute
+  '/create/swap': typeof CreateSwapRoute
   '/discover_/clubs': typeof DiscoverClubsRoute
   '/e/$slug': typeof ESlugRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/t/$token': typeof TTokenRoute
   '/u/$id': typeof UIdRoute
   '/chat/': typeof ChatIndexRoute
+  '/create/': typeof CreateIndexRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/media/$': typeof ApiMediaSplatRoute
@@ -266,25 +365,36 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
-    | '/create'
     | '/discover'
+    | '/features'
     | '/notifications'
     | '/onboarding'
+    | '/plans'
     | '/privacy'
+    | '/profile'
     | '/signin'
     | '/terms'
     | '/api/client-error'
+    | '/api/receipt'
     | '/api/upload'
+    | '/b/$slug'
     | '/c/$slug'
+    | '/ch/$id'
     | '/chat/$id'
     | '/chat/new'
     | '/clubs/new'
+    | '/create/challenge'
+    | '/create/club'
+    | '/create/event'
+    | '/create/swap'
     | '/discover/clubs'
     | '/e/$slug'
     | '/settings/account'
     | '/settings/profile'
+    | '/t/$token'
     | '/u/$id'
     | '/chat/'
+    | '/create/'
     | '/api/account/export'
     | '/api/auth/$'
     | '/api/media/$'
@@ -295,25 +405,36 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
-    | '/create'
     | '/discover'
+    | '/features'
     | '/notifications'
     | '/onboarding'
+    | '/plans'
     | '/privacy'
+    | '/profile'
     | '/signin'
     | '/terms'
     | '/api/client-error'
+    | '/api/receipt'
     | '/api/upload'
+    | '/b/$slug'
     | '/c/$slug'
+    | '/ch/$id'
     | '/chat/$id'
     | '/chat/new'
     | '/clubs/new'
+    | '/create/challenge'
+    | '/create/club'
+    | '/create/event'
+    | '/create/swap'
     | '/discover/clubs'
     | '/e/$slug'
     | '/settings/account'
     | '/settings/profile'
+    | '/t/$token'
     | '/u/$id'
     | '/chat'
+    | '/create'
     | '/api/account/export'
     | '/api/auth/$'
     | '/api/media/$'
@@ -324,25 +445,36 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
-    | '/create'
     | '/discover'
+    | '/features'
     | '/notifications'
     | '/onboarding'
+    | '/plans'
     | '/privacy'
+    | '/profile'
     | '/signin'
     | '/terms'
     | '/api/client-error'
+    | '/api/receipt'
     | '/api/upload'
+    | '/b/$slug'
     | '/c/$slug'
+    | '/ch/$id'
     | '/chat/$id'
     | '/chat/new'
     | '/clubs/new'
+    | '/create/challenge'
+    | '/create/club'
+    | '/create/event'
+    | '/create/swap'
     | '/discover_/clubs'
     | '/e/$slug'
     | '/settings/account'
     | '/settings/profile'
+    | '/t/$token'
     | '/u/$id'
     | '/chat/'
+    | '/create/'
     | '/api/account/export'
     | '/api/auth/$'
     | '/api/media/$'
@@ -354,25 +486,36 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
-  CreateRoute: typeof CreateRoute
   DiscoverRoute: typeof DiscoverRoute
+  FeaturesRoute: typeof FeaturesRoute
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
+  PlansRoute: typeof PlansRoute
   PrivacyRoute: typeof PrivacyRoute
+  ProfileRoute: typeof ProfileRoute
   SigninRoute: typeof SigninRoute
   TermsRoute: typeof TermsRoute
   ApiClientErrorRoute: typeof ApiClientErrorRoute
+  ApiReceiptRoute: typeof ApiReceiptRoute
   ApiUploadRoute: typeof ApiUploadRoute
+  BSlugRoute: typeof BSlugRoute
   CSlugRoute: typeof CSlugRoute
+  ChIdRoute: typeof ChIdRoute
   ChatIdRoute: typeof ChatIdRoute
   ChatNewRoute: typeof ChatNewRoute
   ClubsNewRoute: typeof ClubsNewRoute
+  CreateChallengeRoute: typeof CreateChallengeRoute
+  CreateClubRoute: typeof CreateClubRoute
+  CreateEventRoute: typeof CreateEventRoute
+  CreateSwapRoute: typeof CreateSwapRoute
   DiscoverClubsRoute: typeof DiscoverClubsRoute
   ESlugRoute: typeof ESlugRoute
   SettingsAccountRoute: typeof SettingsAccountRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
+  TTokenRoute: typeof TTokenRoute
   UIdRoute: typeof UIdRoute
   ChatIndexRoute: typeof ChatIndexRoute
+  CreateIndexRoute: typeof CreateIndexRoute
   ApiAccountExportRoute: typeof ApiAccountExportRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMediaSplatRoute: typeof ApiMediaSplatRoute
@@ -397,18 +540,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/create': {
-      id: '/create'
-      path: '/create'
-      fullPath: '/create'
-      preLoaderRoute: typeof CreateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/discover': {
       id: '/discover'
       path: '/discover'
       fullPath: '/discover'
       preLoaderRoute: typeof DiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/features': {
+      id: '/features'
+      path: '/features'
+      fullPath: '/features'
+      preLoaderRoute: typeof FeaturesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notifications': {
@@ -425,11 +568,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/plans': {
+      id: '/plans'
+      path: '/plans'
+      fullPath: '/plans'
+      preLoaderRoute: typeof PlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signin': {
@@ -453,6 +610,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiClientErrorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/receipt': {
+      id: '/api/receipt'
+      path: '/api/receipt'
+      fullPath: '/api/receipt'
+      preLoaderRoute: typeof ApiReceiptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/upload': {
       id: '/api/upload'
       path: '/api/upload'
@@ -460,11 +624,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/b/$slug': {
+      id: '/b/$slug'
+      path: '/b/$slug'
+      fullPath: '/b/$slug'
+      preLoaderRoute: typeof BSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/c/$slug': {
       id: '/c/$slug'
       path: '/c/$slug'
       fullPath: '/c/$slug'
       preLoaderRoute: typeof CSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ch/$id': {
+      id: '/ch/$id'
+      path: '/ch/$id'
+      fullPath: '/ch/$id'
+      preLoaderRoute: typeof ChIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chat/': {
@@ -495,6 +673,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClubsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/create/': {
+      id: '/create/'
+      path: '/create'
+      fullPath: '/create/'
+      preLoaderRoute: typeof CreateIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/create/challenge': {
+      id: '/create/challenge'
+      path: '/create/challenge'
+      fullPath: '/create/challenge'
+      preLoaderRoute: typeof CreateChallengeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/create/club': {
+      id: '/create/club'
+      path: '/create/club'
+      fullPath: '/create/club'
+      preLoaderRoute: typeof CreateClubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/create/event': {
+      id: '/create/event'
+      path: '/create/event'
+      fullPath: '/create/event'
+      preLoaderRoute: typeof CreateEventRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/create/swap': {
+      id: '/create/swap'
+      path: '/create/swap'
+      fullPath: '/create/swap'
+      preLoaderRoute: typeof CreateSwapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/discover_/clubs': {
       id: '/discover_/clubs'
       path: '/discover/clubs'
@@ -521,6 +734,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/profile'
       fullPath: '/settings/profile'
       preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/t/$token': {
+      id: '/t/$token'
+      path: '/t/$token'
+      fullPath: '/t/$token'
+      preLoaderRoute: typeof TTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/u/$id': {
@@ -578,25 +798,36 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
-  CreateRoute: CreateRoute,
   DiscoverRoute: DiscoverRoute,
+  FeaturesRoute: FeaturesRoute,
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
+  PlansRoute: PlansRoute,
   PrivacyRoute: PrivacyRoute,
+  ProfileRoute: ProfileRoute,
   SigninRoute: SigninRoute,
   TermsRoute: TermsRoute,
   ApiClientErrorRoute: ApiClientErrorRoute,
+  ApiReceiptRoute: ApiReceiptRoute,
   ApiUploadRoute: ApiUploadRoute,
+  BSlugRoute: BSlugRoute,
   CSlugRoute: CSlugRoute,
+  ChIdRoute: ChIdRoute,
   ChatIdRoute: ChatIdRoute,
   ChatNewRoute: ChatNewRoute,
   ClubsNewRoute: ClubsNewRoute,
+  CreateChallengeRoute: CreateChallengeRoute,
+  CreateClubRoute: CreateClubRoute,
+  CreateEventRoute: CreateEventRoute,
+  CreateSwapRoute: CreateSwapRoute,
   DiscoverClubsRoute: DiscoverClubsRoute,
   ESlugRoute: ESlugRoute,
   SettingsAccountRoute: SettingsAccountRoute,
   SettingsProfileRoute: SettingsProfileRoute,
+  TTokenRoute: TTokenRoute,
   UIdRoute: UIdRoute,
   ChatIndexRoute: ChatIndexRoute,
+  CreateIndexRoute: CreateIndexRoute,
   ApiAccountExportRoute: ApiAccountExportRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMediaSplatRoute: ApiMediaSplatRoute,

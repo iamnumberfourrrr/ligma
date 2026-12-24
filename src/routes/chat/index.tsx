@@ -1,135 +1,129 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
-import { AppFrame } from '#/components/app-frame'
-import { Avatar } from '#/components/avatar'
-import { PencilIcon } from '#/components/icons'
+import { AppFrame, NeedSignIn } from '#/components/app-frame'
+import { ChatHead } from '#/components/chat-head'
+import { Chips, Empty, Icon, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
-import { formatRelative } from '#/lib/format'
+import type { MessageKey } from '#/i18n/messages'
+import { CHAT_FILTERS, type ChatFilter, givenName, matchesFilter } from '#/lib/chat'
+import { ago } from '#/lib/format'
 import { type ChatListItem, listChats, openChat } from '#/server/chat'
 
 export const Route = createFileRoute('/chat/')({
   loader: () => listChats(),
+  // Always fresh: unread counts change while the user is in a thread.
+  staleTime: 0,
   component: ChatPage,
 })
 
+const FILTER_LABEL: Record<ChatFilter, MessageKey> = {
+  all: 'chat.filterAll',
+  event: 'chat.filterEvents',
+  club: 'chat.filterClubs',
+  direct: 'chat.filterDirect',
+}
+
 function ChatPage() {
-  const { people, events, clubs } = Route.useLoaderData()
+  const chats = Route.useLoaderData()
   const { user } = Route.useRouteContext()
   const { t } = useI18n()
-  const empty = people.length + events.length + clubs.length === 0
+  const [filter, setFilter] = useState<ChatFilter>('all')
+  const list = chats.filter((chat) => matchesFilter(chat.kind, filter))
 
   return (
-    <AppFrame title={t('chat.title')} user={user}>
-      {!user ? (
-        <div className="px-4 pt-6">
-          <p className="max-w-[45ch] text-lg leading-relaxed">{t('chat.signedOut')}</p>
-          <Link to="/signin" search={{ redirect: '/chat' }} className="btn btn-primary mt-6">
-            {t('account.signIn')}
+    <AppFrame
+      title={t('chat.title')}
+      tab="chat"
+      right={
+        user ? (
+          <Link to="/chat/new" className="ib" aria-label={t('chat.new')} title={t('chat.new')}>
+            <Icon name="message-plus" />
           </Link>
-        </div>
+        ) : undefined
+      }
+    >
+      {!user ? (
+        <NeedSignIn>{t('chat.signedOut')}</NeedSignIn>
       ) : (
         <>
-          <div className="px-4 pt-2">
-            <Link to="/chat/new" className="btn btn-quiet w-full">
-              <PencilIcon className="size-5" />
-              {t('chat.new')}
-            </Link>
-          </div>
-          {empty && <p className="mt-5 max-w-[45ch] px-4 text-ink-soft">{t('chat.empty')}</p>}
-          <ChatSection title={t('chat.people')} items={people} />
-          <ChatSection title={t('chat.events')} items={events} />
-          <ChatSection title={t('chat.clubs')} items={clubs} />
+          <Chips
+            label={t('chat.filterLabel')}
+            items={CHAT_FILTERS.map((id) => ({ id, label: t(FILTER_LABEL[id]) }))}
+            value={filter}
+            onChange={setFilter}
+          />
+          {list.length === 0 ? (
+            <Empty icon="messages">{t(filter === 'all' ? 'chat.empty' : 'chat.emptyFilter')}</Empty>
+          ) : (
+            list.map((chat) => <ChatRow key={chat.id ?? `${chat.kind}:${chat.slug}`} chat={chat} />)
+          )}
         </>
       )}
     </AppFrame>
   )
 }
 
-function ChatSection({ title, items }: { title: string; items: ChatListItem[] }) {
-  if (items.length === 0) return null
-  return (
-    <section className="mt-5">
-      <h2 className="px-4 font-serif text-xl font-bold">{title}</h2>
-      <ul className="mt-1">
-        {items.map((item) => (
-          <ChatRow key={item.id ?? `${item.kind}:${item.slug}`} item={item} />
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function ChatRow({ item }: { item: ChatListItem }) {
+function ChatRow({ chat }: { chat: ChatListItem }) {
   const { t, locale } = useI18n()
   const router = useRouter()
+  const toast = useToast()
   const [opening, setOpening] = useState(false)
-  const className =
-    'flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left transition-colors hover:bg-sunken'
+  const shared = chat.kind !== 'direct'
   const body = (
     <>
-      <Avatar name={item.title || '?'} image={item.image} className="size-12 text-xl" />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2">
-          <span className={`min-w-0 flex-1 truncate ${item.unread ? 'font-bold' : 'font-medium'}`}>
-            {item.title || t('chat.untitled')}
-          </span>
-          {item.lastMessageAt && (
-            <time
-              dateTime={item.lastMessageAt.toISOString()}
-              className="shrink-0 text-xs text-ink-soft"
-            >
-              {Date.now() - item.lastMessageAt.getTime() < 60_000
-                ? t('notif.justNow')
-                : formatRelative(item.lastMessageAt, new Date(), locale)}
-            </time>
-          )}
+      <ChatHead head={chat.head} />
+      <span className="grow">
+        <b className="one">{chat.title || t('chat.untitled')}</b>
+        <span className="muted sm one">
+          {chat.lastBody === null
+            ? t('chat.noMessages')
+            : `${shared && chat.lastSender ? `${givenName(chat.lastSender)}: ` : ''}${chat.lastBody}`}
         </span>
-        <span className="flex items-center gap-2">
-          <span
-            className={`min-w-0 flex-1 truncate text-sm ${item.unread ? 'text-ink' : 'text-ink-soft'}`}
-          >
-            {opening ? t('reg.working') : (item.lastBody ?? t('chat.noMessages'))}
+      </span>
+      <span className="cr">
+        {chat.lastMessageAt && (
+          <time dateTime={chat.lastMessageAt.toISOString()} className="muted sm">
+            {ago(chat.lastMessageAt, locale)}
+          </time>
+        )}
+        {chat.unread > 0 && (
+          <span className="cnt">
+            {chat.unread > 99 ? '99+' : chat.unread}
+            <span className="sr-only"> {t('chat.unread')}</span>
           </span>
-          {item.unread && (
-            <span className="size-2.5 shrink-0 rounded-full bg-accent">
-              <span className="sr-only">{t('chat.unread')}</span>
-            </span>
-          )}
-        </span>
+        )}
       </span>
     </>
   )
 
-  if (item.id) {
+  if (chat.id) {
     return (
-      <li>
-        <Link to="/chat/$id" params={{ id: item.id }} className={className}>
-          {body}
-        </Link>
-      </li>
+      <Link to="/chat/$id" params={{ id: chat.id }} className="li chatrow">
+        {body}
+      </Link>
     )
   }
   // An event or club chat that nobody has opened yet is created on first tap.
-  const { kind, slug } = item
+  const { kind, slug } = chat
   return (
-    <li>
-      <button
-        type="button"
-        disabled={opening}
-        className={className}
-        onClick={async () => {
-          if (!slug || (kind !== 'event' && kind !== 'club')) return
-          setOpening(true)
-          try {
-            const { id } = await openChat({ data: { kind, slug } })
-            await router.navigate({ to: '/chat/$id', params: { id } })
-          } finally {
-            setOpening(false)
-          }
-        }}
-      >
-        {body}
-      </button>
-    </li>
+    <button
+      type="button"
+      disabled={opening}
+      className="li chatrow"
+      onClick={async () => {
+        if (!slug || (kind !== 'event' && kind !== 'club')) return
+        setOpening(true)
+        try {
+          const { id } = await openChat({ data: { kind, slug } })
+          await router.navigate({ to: '/chat/$id', params: { id } })
+        } catch {
+          toast(t('chat.errorStart'))
+        } finally {
+          setOpening(false)
+        }
+      }}
+    >
+      {body}
+    </button>
   )
 }

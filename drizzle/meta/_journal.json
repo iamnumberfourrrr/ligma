@@ -57,6 +57,20 @@
       "when": 1797923614869,
       "tag": "0007_silent_korvac",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798102789411,
+      "tag": "0008_broken_grim_reaper",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798102819239,
+      "tag": "0009_book_catalogue",
+      "breakpoints": true
     }
   ]
 }

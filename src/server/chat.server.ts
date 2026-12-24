@@ -1,11 +1,12 @@
-import { and, eq, isNull, ne } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
+import { defaultPin } from '#/lib/chat'
 
 const { conversation, conversationMember, event, registration, club, clubMember } = schema
 
 export type ConversationRow = typeof conversation.$inferSelect
 
-/** True when the user is the event's host or holds a registration that is not cancelled. */
+/** True when the user is the event's host or a confirmed guest. */
 export async function inEvent(userId: string, eventId: string): Promise<boolean> {
   const db = getDb()
   const [target] = await db
@@ -23,7 +24,7 @@ export async function inEvent(userId: string, eventId: string): Promise<boolean>
       and(
         eq(registration.eventId, eventId),
         eq(registration.userId, userId),
-        ne(registration.status, 'cancelled'),
+        eq(registration.status, 'confirmed'),
       ),
     )
     .limit(1)
@@ -36,10 +37,47 @@ export async function inClub(userId: string, clubId: string): Promise<boolean> {
     .from(clubMember)
     .innerJoin(club, eq(club.id, clubMember.clubId))
     .where(
-      and(eq(clubMember.clubId, clubId), eq(clubMember.userId, userId), isNull(club.removedAt)),
+      and(
+        eq(clubMember.clubId, clubId),
+        eq(clubMember.userId, userId),
+        eq(clubMember.status, 'active'),
+        isNull(club.removedAt),
+      ),
     )
     .limit(1)
   return Boolean(row)
+}
+
+/**
+ * True when the user may edit the chat's pinned note: the host of an event chat, or an
+ * admin of a club chat.
+ */
+export async function canPin(userId: string, row: ConversationRow): Promise<boolean> {
+  const db = getDb()
+  if (row.kind === 'event' && row.eventId) {
+    const [target] = await db
+      .select({ hostId: event.hostId })
+      .from(event)
+      .where(eq(event.id, row.eventId))
+      .limit(1)
+    return target?.hostId === userId
+  }
+  if (row.kind === 'club' && row.clubId) {
+    const [member] = await db
+      .select({ id: clubMember.id })
+      .from(clubMember)
+      .where(
+        and(
+          eq(clubMember.clubId, row.clubId),
+          eq(clubMember.userId, userId),
+          eq(clubMember.role, 'manager'),
+          eq(clubMember.status, 'active'),
+        ),
+      )
+      .limit(1)
+    return Boolean(member)
+  }
+  return false
 }
 
 /**
@@ -80,9 +118,21 @@ export async function sharedConversation(
       : eq(conversation.clubId, target.clubId)
   const [existing] = await db.select({ id: conversation.id }).from(conversation).where(where)
   if (existing) return existing.id
+  // An event chat starts with the venue pinned, so nobody has to ask where to go.
+  let pinnedNote: string | null = null
+  if ('eventId' in target) {
+    const [place] = await db
+      .select({ name: event.locationName, address: event.locationAddress })
+      .from(event)
+      .where(eq(event.id, target.eventId))
+      .limit(1)
+    pinnedNote = defaultPin(place?.name, place?.address)
+  }
   await db
     .insert(conversation)
-    .values('eventId' in target ? { kind: 'event', ...target } : { kind: 'club', ...target })
+    .values(
+      'eventId' in target ? { kind: 'event', ...target, pinnedNote } : { kind: 'club', ...target },
+    )
     .onConflictDoNothing()
   const [created] = await db.select({ id: conversation.id }).from(conversation).where(where)
   if (!created) throw new Error('CHAT_CREATE_FAILED')

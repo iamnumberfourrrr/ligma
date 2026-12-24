@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
+import { Section } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { formatRelative } from '#/lib/format'
@@ -25,6 +26,11 @@ const TYPE_LABEL: Record<ReportTarget, MessageKey> = {
   club: 'admin.typeClub',
   club_post: 'admin.typePost',
   message: 'admin.typeMessage',
+  book_thread: 'admin.typeThread',
+  thread_reply: 'admin.typeReply',
+  quote: 'admin.typeQuote',
+  swap_listing: 'admin.typeSwap',
+  challenge: 'admin.typeChallenge',
 }
 
 const REASON_LABEL: Record<ReportReason, MessageKey> = {
@@ -44,15 +50,10 @@ const ACTION_LABEL: Record<string, MessageKey> = {
 
 function AdminPage() {
   const queue = Route.useLoaderData()
-  const { user } = Route.useRouteContext()
   const { t } = useI18n()
   return (
-    <AppFrame title={t('admin.title')} user={user}>
-      {queue ? (
-        <Queue queue={queue} />
-      ) : (
-        <p className="max-w-[45ch] px-4 pt-6 text-lg leading-relaxed">{t('admin.noAccess')}</p>
-      )}
+    <AppFrame title={t('admin.title')} back="/profile" noAd>
+      {queue ? <Queue queue={queue} /> : <p className="modnone">{t('admin.noAccess')}</p>}
     </AppFrame>
   )
 }
@@ -78,49 +79,43 @@ function Queue({ queue }: { queue: ModerationQueue }) {
   }
 
   return (
-    <div className="px-4 pb-10">
-      <p role="alert" className="min-h-5 pt-2 text-sm font-medium text-danger">
+    <div className="modq">
+      <p role="alert" className="err">
         {failed ? t('admin.failed') : ''}
       </p>
 
-      <section>
-        <h2 className="font-serif text-xl font-bold">{t('admin.reports')}</h2>
+      <Section title={t('admin.reports')}>
         {queue.reports.length === 0 ? (
-          <p className="mt-2 text-ink-soft">{t('admin.reportsEmpty')}</p>
+          <p className="muted">{t('admin.reportsEmpty')}</p>
         ) : (
-          <ul className="mt-2 divide-y divide-line border-y border-line">
+          <ul>
             {queue.reports.map((group) => (
-              <li key={`${group.target.type}:${group.target.id}`} className="py-4">
+              <li key={`${group.target.type}:${group.target.id}`} className="rq">
                 <ReportCard group={group} act={act} />
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Section>
 
-      <section className="mt-8">
-        <h2 className="font-serif text-xl font-bold">{t('admin.suspended')}</h2>
+      <Section title={t('admin.suspended')}>
         {queue.suspended.length === 0 ? (
-          <p className="mt-2 text-ink-soft">{t('admin.suspendedEmpty')}</p>
+          <p className="muted">{t('admin.suspendedEmpty')}</p>
         ) : (
-          <ul className="mt-2 divide-y divide-line border-y border-line">
+          <ul>
             {queue.suspended.map((person) => (
-              <li key={person.id} className="flex items-center justify-between gap-3 py-3">
-                <span className="min-w-0">
-                  <Link
-                    to="/u/$id"
-                    params={{ id: person.id }}
-                    className="block truncate font-bold underline"
-                  >
+              <li key={person.id} className="li">
+                <span className="grow sus">
+                  <Link to="/u/$id" params={{ id: person.id }}>
                     {person.name || person.email}
                   </Link>
-                  <span className="block truncate text-sm text-ink-soft">
+                  <span className="muted sm">
                     {person.email} · {formatRelative(person.since, new Date(), locale)}
                   </span>
                 </span>
                 <button
                   type="button"
-                  className="btn btn-quiet shrink-0"
+                  className="btn line s"
                   onClick={() =>
                     act({
                       action: 'unsuspend',
@@ -136,31 +131,30 @@ function Queue({ queue }: { queue: ModerationQueue }) {
             ))}
           </ul>
         )}
-      </section>
+      </Section>
 
-      <section className="mt-8">
-        <h2 className="font-serif text-xl font-bold">{t('admin.log')}</h2>
+      <Section title={t('admin.log')}>
         {queue.audit.length === 0 ? (
-          <p className="mt-2 text-ink-soft">{t('admin.logEmpty')}</p>
+          <p className="muted">{t('admin.logEmpty')}</p>
         ) : (
-          <ul className="mt-2 text-sm">
+          <ul className="alog">
             {queue.audit.map((entry) => (
-              <li key={entry.id} className="flex flex-wrap gap-x-2 py-1.5">
-                <span className="font-bold">{entry.actorName ?? '?'}</span>
+              <li key={entry.id}>
+                <b>{entry.actorName ?? '?'}</b>
                 <span>
                   {ACTION_LABEL[entry.action] ? t(ACTION_LABEL[entry.action]) : entry.action}
                 </span>
-                <span className="text-ink-soft [overflow-wrap:anywhere]">
+                <span className="muted">
                   {entry.targetType} {entry.targetId}
                 </span>
-                <time dateTime={entry.at.toISOString()} className="text-ink-soft">
+                <time dateTime={entry.at.toISOString()} className="muted">
                   {formatRelative(entry.at, new Date(), locale)}
                 </time>
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Section>
     </div>
   )
 }
@@ -199,76 +193,60 @@ function ReportCard({
 
   return (
     <article>
-      <p className="text-sm text-ink-soft">
+      <p className="muted sm">
         {t(TYPE_LABEL[target.type])} · {t('admin.reportedBy', { n: group.count })}
       </p>
       {info ? (
         <>
-          <h3 className="mt-0.5 font-bold [overflow-wrap:anywhere]">
+          <h3>
             {info.title}{' '}
             {info.link &&
               (info.link.to === 'event' ? (
-                <Link
-                  to="/e/$slug"
-                  params={{ slug: info.link.value }}
-                  className="text-accent underline"
-                >
+                <Link to="/e/$slug" params={{ slug: info.link.value }}>
                   {t('admin.view')}
                 </Link>
               ) : info.link.to === 'club' ? (
-                <Link
-                  to="/c/$slug"
-                  params={{ slug: info.link.value }}
-                  className="text-accent underline"
-                >
+                <Link to="/c/$slug" params={{ slug: info.link.value }}>
                   {t('admin.view')}
                 </Link>
               ) : (
-                <Link
-                  to="/u/$id"
-                  params={{ id: info.link.value }}
-                  className="text-accent underline"
-                >
+                <Link to="/u/$id" params={{ id: info.link.value }}>
                   {t('admin.view')}
                 </Link>
               ))}
           </h3>
           {target.type !== 'user' && (
-            <p className="text-sm text-ink-soft">
-              <Link to="/u/$id" params={{ id: info.ownerId }} className="underline">
+            <p className="muted sm">
+              <Link to="/u/$id" params={{ id: info.ownerId }}>
                 {t('admin.owner', { name: info.ownerName })}
               </Link>
             </p>
           )}
         </>
       ) : (
-        <p className="mt-0.5 font-bold">{t('admin.missing')}</p>
+        <h3>{t('admin.missing')}</h3>
       )}
 
-      <ul className="mt-2 space-y-1 text-sm">
+      <ul className="why">
         {group.reports.map((report, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list rendered once per load.
           <li key={index}>
-            <span className="font-bold">{t(REASON_LABEL[report.reason])}</span>
-            <span className="text-ink-soft">
+            <b>{t(REASON_LABEL[report.reason])}</b>
+            <span className="muted">
               {' '}
               · {report.reporterName} · {formatRelative(report.at, new Date(), locale)}
             </span>
-            {report.details && (
-              <span className="block whitespace-pre-line [overflow-wrap:anywhere]">
-                {report.details}
-              </span>
-            )}
+            {report.details && <span className="said">{report.details}</span>}
           </li>
         ))}
       </ul>
 
       {pending ? (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="row">
           <button
             type="button"
             disabled={busy}
-            className="btn btn-danger"
+            className="btn danger s"
             onClick={() => run(pending.action)}
           >
             {busy ? t('reg.working') : t('admin.confirm', { action: pending.label })}
@@ -278,22 +256,22 @@ function ReportCard({
             disabled={busy}
             // biome-ignore lint/a11y/noAutofocus: the safe choice takes focus when the confirmation appears.
             autoFocus
-            className="btn btn-quiet"
+            className="btn line s"
             onClick={() => setPending(null)}
           >
             {t('admin.back')}
           </button>
         </div>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="row">
           {removable &&
             info &&
             (info.removed ? (
-              <span className="self-center text-sm text-ink-soft">{t('admin.alreadyRemoved')}</span>
+              <span className="muted sm">{t('admin.alreadyRemoved')}</span>
             ) : (
               <button
                 type="button"
-                className="btn btn-danger"
+                className="btn danger s"
                 onClick={() => setPending({ action: 'remove', label: t('admin.remove') })}
               >
                 {t('admin.remove')}
@@ -301,13 +279,11 @@ function ReportCard({
             ))}
           {info &&
             (info.ownerSuspended ? (
-              <span className="self-center text-sm text-ink-soft">
-                {t('admin.alreadySuspended')}
-              </span>
+              <span className="muted sm">{t('admin.alreadySuspended')}</span>
             ) : (
               <button
                 type="button"
-                className="btn btn-danger"
+                className="btn danger s"
                 onClick={() =>
                   setPending({
                     action: 'suspend',
@@ -321,7 +297,7 @@ function ReportCard({
           <button
             type="button"
             disabled={busy}
-            className="btn btn-quiet"
+            className="btn line s"
             onClick={() => run('dismiss')}
           >
             {t('admin.dismiss')}

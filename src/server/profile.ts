@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 import { isMediaKey, mediaUrl } from '#/lib/media'
-import { isValidBirthDate, normalizeSocial } from '#/lib/profile'
+import { isValidBirthDate, MAX_NAME, normalizeSocial } from '#/lib/profile'
 import { currentUser, refreshSession, requireUser } from './auth.server'
 import { listColumns } from './event-queries.server'
 import type { EventListItem } from './events'
@@ -18,7 +18,7 @@ export const saveSignupDetails = createServerFn({ method: 'POST' })
     const name = String(input.name ?? '')
       .trim()
       .replace(/\s+/g, ' ')
-      .slice(0, 80)
+      .slice(0, MAX_NAME)
     const gender = GENDERS.find((g) => g === input.gender)
     const dateOfBirth = String(input.dateOfBirth ?? '')
     if (!name) throw new Error('INVALID_NAME')

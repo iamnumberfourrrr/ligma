@@ -3,14 +3,21 @@ import type { Db } from '#/db'
 import {
   auditLog,
   block,
+  book,
+  bookThread,
+  challenge,
   club,
   clubPost,
   event,
   message,
   notification,
+  quote,
   registration,
   report,
   session,
+  swapListing,
+  swapRequest,
+  threadReply,
   user,
 } from '#/db/schema'
 import type { ReportReason, ReportTarget } from '#/lib/moderation'
@@ -99,6 +106,91 @@ export async function describeTarget(db: Db, target: Target): Promise<TargetInfo
       ownerName: row.ownerName,
       title: excerpt(row.body),
       link: { to: 'club', value: row.slug },
+      removed: row.removedAt !== null,
+      ownerSuspended: row.suspendedAt !== null,
+    }
+  }
+  // WIRE(admin): TargetInfo.link has no 'book' or 'challenge' destination, so these carry no link in /admin.
+  // The reading area's content has no page of its own for a moderator to open (a thread
+  // or a listing shows in a sheet), so the label carries the book's title instead.
+  if (
+    target.type === 'book_thread' ||
+    target.type === 'thread_reply' ||
+    target.type === 'quote' ||
+    target.type === 'swap_listing' ||
+    target.type === 'challenge'
+  ) {
+    let row:
+      | {
+          ownerId: string
+          ownerName: string
+          suspendedAt: Date | null
+          title: string
+          removedAt: Date | null
+        }
+      | undefined
+    if (target.type === 'book_thread') {
+      ;[row] = await db
+        .select({
+          ...owner,
+          title: sql<string>`${book.title} || ': ' || ${bookThread.title}`,
+          removedAt: bookThread.removedAt,
+        })
+        .from(bookThread)
+        .innerJoin(user, eq(user.id, bookThread.authorId))
+        .innerJoin(book, eq(book.id, bookThread.bookId))
+        .where(eq(bookThread.id, target.id))
+        .limit(1)
+    } else if (target.type === 'thread_reply') {
+      ;[row] = await db
+        .select({
+          ...owner,
+          title: sql<string>`${bookThread.title} || ': ' || ${threadReply.body}`,
+          removedAt: threadReply.removedAt,
+        })
+        .from(threadReply)
+        .innerJoin(user, eq(user.id, threadReply.authorId))
+        .innerJoin(bookThread, eq(bookThread.id, threadReply.threadId))
+        .where(eq(threadReply.id, target.id))
+        .limit(1)
+    } else if (target.type === 'quote') {
+      ;[row] = await db
+        .select({
+          ...owner,
+          title: sql<string>`${book.title} || ': ' || ${quote.body}`,
+          removedAt: quote.removedAt,
+        })
+        .from(quote)
+        .innerJoin(user, eq(user.id, quote.userId))
+        .innerJoin(book, eq(book.id, quote.bookId))
+        .where(eq(quote.id, target.id))
+        .limit(1)
+    } else if (target.type === 'swap_listing') {
+      ;[row] = await db
+        .select({
+          ...owner,
+          title: sql<string>`${book.title} || coalesce(': ' || ${swapListing.note}, '')`,
+          removedAt: swapListing.removedAt,
+        })
+        .from(swapListing)
+        .innerJoin(user, eq(user.id, swapListing.ownerId))
+        .innerJoin(book, eq(book.id, swapListing.bookId))
+        .where(eq(swapListing.id, target.id))
+        .limit(1)
+    } else {
+      ;[row] = await db
+        .select({ ...owner, title: challenge.title, removedAt: challenge.removedAt })
+        .from(challenge)
+        .innerJoin(user, eq(user.id, challenge.creatorId))
+        .where(eq(challenge.id, target.id))
+        .limit(1)
+    }
+    if (!row) return null
+    return {
+      ownerId: row.ownerId,
+      ownerName: row.ownerName,
+      title: excerpt(row.title),
+      link: null,
       removed: row.removedAt !== null,
       ownerSuspended: row.suspendedAt !== null,
     }
@@ -249,8 +341,8 @@ export async function dismissReports(
 }
 
 /**
- * Takes an event, club or club post down, or deletes a message. It then reads as
- * missing to everyone. An event's host and guests are told. False when there is nothing to remove (already
+ * Takes an event, club, club post, thread, reply, quote, swap listing or challenge down,
+ * or deletes a message. It then reads as missing to everyone. An event's host and guests are told. False when there is nothing to remove (already
  * removed, missing, or a kind that cannot be removed here).
  */
 export async function removeContent(
@@ -273,7 +365,7 @@ export async function removeContent(
         .select({ userId: registration.userId })
         .from(registration)
         .where(and(eq(registration.eventId, target.id), sql`${registration.status} != 'cancelled'`))
-      const people = [...new Set([hostId, ...guests.map((g) => g.userId)])]
+      const people = [...new Set([hostId, ...guests.flatMap((g) => (g.userId ? [g.userId] : []))])]
       // D1 allows 100 bound values per statement; each row binds a handful.
       for (let i = 0; i < people.length; i += 15) {
         await db.insert(notification).values(
@@ -298,6 +390,47 @@ export async function removeContent(
       .set({ removedAt: now })
       .where(and(eq(clubPost.id, target.id), sql`${clubPost.removedAt} is null`))
       .returning({ id: clubPost.id })
+    removed = rows.length > 0
+  } else if (target.type === 'book_thread') {
+    const rows = await db
+      .update(bookThread)
+      .set({ removedAt: now })
+      .where(and(eq(bookThread.id, target.id), sql`${bookThread.removedAt} is null`))
+      .returning({ id: bookThread.id })
+    removed = rows.length > 0
+  } else if (target.type === 'thread_reply') {
+    const rows = await db
+      .update(threadReply)
+      .set({ removedAt: now })
+      .where(and(eq(threadReply.id, target.id), sql`${threadReply.removedAt} is null`))
+      .returning({ id: threadReply.id })
+    removed = rows.length > 0
+  } else if (target.type === 'quote') {
+    const rows = await db
+      .update(quote)
+      .set({ removedAt: now })
+      .where(and(eq(quote.id, target.id), sql`${quote.removedAt} is null`))
+      .returning({ id: quote.id })
+    removed = rows.length > 0
+  } else if (target.type === 'swap_listing') {
+    const rows = await db
+      .update(swapListing)
+      .set({ removedAt: now })
+      .where(and(eq(swapListing.id, target.id), sql`${swapListing.removedAt} is null`))
+      .returning({ id: swapListing.id })
+    removed = rows.length > 0
+    // Nobody is left waiting on a listing that is gone.
+    if (removed) {
+      await db
+        .delete(swapRequest)
+        .where(and(eq(swapRequest.listingId, target.id), eq(swapRequest.status, 'pending')))
+    }
+  } else if (target.type === 'challenge') {
+    const rows = await db
+      .update(challenge)
+      .set({ removedAt: now })
+      .where(and(eq(challenge.id, target.id), sql`${challenge.removedAt} is null`))
+      .returning({ id: challenge.id })
     removed = rows.length > 0
   } else if (target.type === 'message') {
     const rows = await db

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isMediaKey, sniffImageType } from './media'
+import { isMediaKey, isReceiptKey, newReceiptKey, sniffImageType } from './media'
 
 describe('isMediaKey', () => {
   it('accepts issued keys and checks the kind', () => {
@@ -12,6 +12,19 @@ describe('isMediaKey', () => {
     expect(isMediaKey('covers/../qr/x')).toBe(false)
     expect(isMediaKey('other/123e4567-e89b-42d3-a456-426614174000')).toBe(false)
     expect(isMediaKey(null)).toBe(false)
+  })
+})
+
+describe('isReceiptKey', () => {
+  it('accepts a new receipt key, which is not a key /api/media serves', () => {
+    const key = newReceiptKey()
+    expect(isReceiptKey(key)).toBe(true)
+    expect(isMediaKey(key)).toBe(false)
+  })
+  it('rejects public image keys and anything else', () => {
+    expect(isReceiptKey('photos/123e4567-e89b-42d3-a456-426614174000')).toBe(false)
+    expect(isReceiptKey('receipts/../photos/x')).toBe(false)
+    expect(isReceiptKey(null)).toBe(false)
   })
 })
 

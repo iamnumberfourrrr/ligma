@@ -1,0 +1,46 @@
+/* Books, shelf, challenges, swaps and profile: the few rules the shared sheet lacks. */
+@layer components {
+  .quote figcaption .row0 {
+    align-items: center;
+    gap: 6px;
+  }
+  /* Settings: bullet list of what deleting an account removes, and the legal links. */
+  .bul {
+    list-style: disc;
+    padding-left: 20px;
+    margin: 6px 0 12px;
+    display: grid;
+    gap: 4px;
+  }
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin-top: 28px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .legal a {
+    color: var(--pri);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .setf {
+    display: grid;
+    gap: 4px;
+  }
+  /* A leaderboard row whose reader is kept for Supporters. */
+  .lb li.blur .av {
+    filter: grayscale(1);
+  }
+}
+
+/* The quiet "Report" link when it sits inside a line of meta text. Unlayered, so it
+   wins over the shared .report rule whatever the order of the sheets. */
+button.rpt {
+  min-height: 0;
+  padding: 6px 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--soft);
+}

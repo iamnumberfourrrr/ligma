@@ -7,6 +7,7 @@ import {
   mapsUrl,
   slotsLeft,
   spineFor,
+  visibleGroups,
   zonedTime,
 } from './events'
 
@@ -75,5 +76,28 @@ describe('mapsUrl', () => {
 describe('spineFor', () => {
   it('is stable for a key', () => {
     expect(spineFor('doc-sach-cung-thien')).toBe(spineFor('doc-sach-cung-thien'))
+  })
+})
+
+describe('visibleGroups', () => {
+  const groups = [
+    { prompt: 'a', members: [{ id: 'r1' }, { id: 'r2' }] },
+    { prompt: 'b', members: [{ id: 'r3' }] },
+  ]
+  it('shows every group when the guest list is shown', () => {
+    expect(visibleGroups(groups, { guestsShown: true, registrationId: null })).toEqual([
+      { number: 1, ...groups[0] },
+      { number: 2, ...groups[1] },
+    ])
+  })
+  it('shows a confirmed guest only their own group when the list is hidden', () => {
+    expect(visibleGroups(groups, { guestsShown: false, registrationId: 'r3' })).toEqual([
+      { number: 2, ...groups[1] },
+    ])
+  })
+  it('shows nobody else any group when the list is hidden', () => {
+    expect(visibleGroups(groups, { guestsShown: false, registrationId: null })).toBeNull()
+    expect(visibleGroups(groups, { guestsShown: false, registrationId: 'r9' })).toBeNull()
+    expect(visibleGroups([], { guestsShown: true, registrationId: null })).toBeNull()
   })
 })

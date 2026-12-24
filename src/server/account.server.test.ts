@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '#/db'
 import {
+  book,
   club,
   clubMember,
   clubPost,
@@ -11,6 +12,8 @@ import {
   notification,
   registration,
   session,
+  swapListing,
+  swapRequest,
   user,
 } from '#/db/schema'
 import { createTestDb } from '#/test/d1'
@@ -113,7 +116,19 @@ describe('deleteAccount', () => {
       { clubId: soloId, userId: owner, role: 'manager' },
     ])
     await db.insert(clubPost).values({ clubId: sharedId, authorId: owner, body: 'post' })
+    // Someone still asking to join is no member: the club never passes to them, however
+    // early they asked.
+    const [waiting] = await db
+      .insert(club)
+      .values({ ownerId: owner, slug: `c-${++counter}`, name: 'Waiting' })
+      .returning({ id: club.id })
+    const waitingId = waiting?.id as string
+    await db.insert(clubMember).values([
+      { clubId: waitingId, userId: owner, role: 'manager' },
+      { clubId: waitingId, userId: await person(), role: 'member', status: 'pending' },
+    ])
     await deleteAccount(db, owner)
+    expect(await db.select().from(club).where(eq(club.id, waitingId))).toHaveLength(0)
     const [kept] = await db.select().from(club).where(eq(club.id, sharedId))
     expect(kept?.ownerId).toBe(member)
     const [role] = await db.select().from(clubMember).where(eq(clubMember.clubId, sharedId))
@@ -151,5 +166,27 @@ describe('exportAccount', () => {
     expect(data?.eventsHosted).toHaveLength(0)
     expect((await exportAccount(db, host))?.eventsHosted).toHaveLength(1)
     expect(await exportAccount(db, 'nobody')).toBeNull()
+  })
+  it('includes the swap listings a person made and the books they asked for', async () => {
+    const [owner, asker] = [await person(), await person()]
+    const bookId = `book-${++counter}`
+    await db.insert(book).values({
+      id: bookId,
+      slug: bookId,
+      title: 'Lent book',
+      author: 'A',
+      genre: 'world',
+      pages: 100,
+    })
+    const [listing] = await db
+      .insert(swapListing)
+      .values({ ownerId: owner, bookId, kind: 'lend' })
+      .returning({ id: swapListing.id })
+    await db.insert(swapRequest).values({ listingId: listing?.id as string, userId: asker })
+    expect((await exportAccount(db, owner))?.swapListings).toMatchObject([{ book: 'Lent book' }])
+    expect((await exportAccount(db, owner))?.swapRequests).toEqual([])
+    expect((await exportAccount(db, asker))?.swapRequests).toMatchObject([
+      { book: 'Lent book', kind: 'lend', status: 'pending' },
+    ])
   })
 })

@@ -16,6 +16,17 @@ export function isMediaKey(value: unknown, kind?: MediaKind): value is string {
   return typeof value === 'string' && KEY.test(value) && (!kind || value.startsWith(`${kind}/`))
 }
 
+/**
+ * A bank-transfer receipt's key (see /api/receipt). Receipts show bank details, so they
+ * live under their own prefix, which /api/media never serves: the host reads one through
+ * getReceiptImage.
+ */
+const RECEIPT_KEY = /^receipts\/[0-9a-f-]{36}$/
+export const newReceiptKey = (): string => `receipts/${crypto.randomUUID()}`
+export function isReceiptKey(value: unknown): value is string {
+  return typeof value === 'string' && RECEIPT_KEY.test(value)
+}
+
 export function mediaUrl(key: string): string {
   return `/api/media/${key}`
 }

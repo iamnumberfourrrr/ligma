@@ -1,80 +1,205 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
-import { EventDayList, EventRow } from '#/components/event-list'
+import { HrefLink } from '#/components/href-link'
+import { useLogSheet } from '#/components/log-sheet'
+import {
+  DayGroups,
+  EventCover,
+  EventRow,
+  Icon,
+  ProgressCard,
+  Section,
+  Stars,
+  useToast,
+} from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
-import type { RegistrationStatus } from '#/lib/events'
-import { listEvents, listMyEvents } from '#/server/events'
+import { formatName } from '#/lib/catalog'
+import { featureHref, LOOP_STEPS } from '#/lib/feature-map'
+import { hm, shortDate } from '#/lib/format'
+import { dismissGuide, getHome, type HomeData } from '#/server/home'
 
 export const Route = createFileRoute('/')({
-  loader: async () => {
-    const [events, mine] = await Promise.all([listEvents({ data: {} }), listMyEvents()])
-    return { events, mine }
-  },
+  loader: () => getHome(),
   component: Home,
 })
 
-const STATUS_NOTE: Partial<Record<RegistrationStatus, MessageKey>> = {
-  waitlisted: 'reg.waitlisted',
-  pending: 'reg.pending',
+/** Where a visitor's choice to hide the guide is kept; a reader's is on their account. */
+const GUIDE_KEY = 'ligma-guide-dismissed'
+
+/** The deep red band that introduces the app: the six-step loop and the feature map. */
+function Guide({ examples, signedIn }: { examples: HomeData['examples']; signedIn: boolean }) {
+  const { t } = useI18n()
+  const router = useRouter()
+  const toast = useToast()
+  const [hidden, setHidden] = useState(false)
+  // A visitor's choice lives in this browser, so it is only known after hydration.
+  useEffect(() => {
+    if (signedIn) return
+    try {
+      if (localStorage.getItem(GUIDE_KEY)) setHidden(true)
+    } catch {}
+  }, [signedIn])
+  if (hidden) return null
+
+  function hide() {
+    setHidden(true)
+    if (!signedIn) {
+      try {
+        localStorage.setItem(GUIDE_KEY, '1')
+      } catch {}
+      return
+    }
+    dismissGuide()
+      .then(() => router.invalidate())
+      .catch(() => {
+        setHidden(false)
+        toast(t('home.guideFailed'))
+      })
+  }
+
+  return (
+    <section className="guide">
+      <button type="button" className="ib x" aria-label={t('home.guideHide')} onClick={hide}>
+        <Icon name="x" />
+      </button>
+      <h2>{t('home.guideTitle')}</h2>
+      <p>{t('home.guideBody')}</p>
+      <ol className="loop" aria-label={t('home.guideSteps')}>
+        {LOOP_STEPS.map((step, index) => (
+          <li key={step.key}>
+            <HrefLink href={featureHref(step.target, examples, signedIn)}>
+              <b>{index + 1}</b>
+              {t(`home.step.${step.key}` as MessageKey)}
+            </HrefLink>
+          </li>
+        ))}
+      </ol>
+      <Link to="/features" className="btn gilt s">
+        <Icon name="list-details" />
+        {t('nav.featureMap')}
+      </Link>
+    </section>
+  )
 }
 
 function Home() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { user } = Route.useRouteContext()
-  const { events, mine } = Route.useLoaderData()
-  const hasMine = mine.registered.length > 0 || mine.hosting.length > 0
+  const { near, upcoming, mine, examples } = Route.useLoaderData()
+
+  const openLog = useLogSheet()
 
   return (
-    <AppFrame title={t('home.title')} user={user} ad>
-      {user && hasMine && (
-        <section className="mt-6" aria-labelledby="mine">
-          <h2 id="mine" className="px-4 font-serif text-xl font-bold">
-            {t('home.mine')}
-          </h2>
-          {mine.registered.length > 0 && (
-            <>
-              <h3 className="mt-3 px-4 text-sm font-bold text-ink-soft">{t('home.registered')}</h3>
-              <ul>
-                {mine.registered.map((event) => {
-                  const note = STATUS_NOTE[event.status]
-                  return <EventRow key={event.id} event={event} note={note && t(note)} />
-                })}
-              </ul>
-            </>
-          )}
-          {mine.hosting.length > 0 && (
-            <>
-              <h3 className="mt-3 px-4 text-sm font-bold text-ink-soft">{t('home.hosting')}</h3>
-              <ul>
-                {mine.hosting.map((event) => (
-                  <EventRow key={event.id} event={event} />
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      )}
-
+    <AppFrame title={t('home.title')} tab="home">
       {!user && (
-        <p className="mx-4 mt-5 text-sm text-ink-soft">
+        <p className="note">
           {t('home.signedOutHint')}{' '}
-          <Link to="/signin" search={{ redirect: '/' }} className="font-bold text-accent underline">
-            {t('account.signIn')}
+          <Link to="/signin" search={{ redirect: '/' }}>
+            {t('nav.signIn')}
           </Link>
         </p>
       )}
-
-      <section className="mt-7" aria-labelledby="upcoming">
-        <h2 id="upcoming" className="px-4 pb-3 font-serif text-xl font-bold">
-          {t('home.upcoming')}
-        </h2>
-        {events.length > 0 ? (
-          <EventDayList events={events} />
+      {!mine?.guideDismissed && <Guide examples={examples} signedIn={Boolean(user)} />}
+      {mine && (
+        <Section title={t('shelf.reading')} link={<Link to="/profile">{t('noun.shelf')}</Link>}>
+          <p className="streak">
+            <Icon name="flame" />
+            <b>{t('home.streak', { n: mine.streak })}</b>
+            <span className="muted sm">
+              · {t('home.booksYear', { done: mine.booksThisYear, goal: mine.yearlyGoal })}
+            </span>
+          </p>
+          {mine.reading.length === 0 ? (
+            <p className="muted">{t('home.nothingReading')}</p>
+          ) : (
+            mine.reading.map((entry) => (
+              <ProgressCard key={entry.book.id} progress={entry} onLog={openLog} />
+            ))
+          )}
+        </Section>
+      )}
+      <Section title={t('home.near')} link={<Link to="/discover">{t('ui.seeAll')}</Link>}>
+        {near.length === 0 ? (
+          <p className="muted">{t('home.nearEmpty')}</p>
         ) : (
-          <p className="px-4 text-ink-soft">{t('discover.empty')}</p>
+          <div className="rail">
+            {near.map((event) => (
+              <Link key={event.slug} to="/e/$slug" params={{ slug: event.slug }} className="feat">
+                <EventCover event={event} size="lg" />
+                <span className="fm">
+                  <b>
+                    {shortDate(event.startsAt, locale, event.timezone)} ·{' '}
+                    {hm(event.startsAt, event.timezone)}
+                  </b>
+                  <span>
+                    {formatName(event.format, locale)} ·{' '}
+                    {event.capacity === null
+                      ? t('ui.spotsUnlimited', { taken: event.taken })
+                      : t('ui.spots', { taken: event.taken, total: event.capacity })}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
         )}
-      </section>
+      </Section>
+      {mine && mine.tickets.length > 0 && (
+        <Section title={t('home.tickets')}>
+          {mine.tickets.map((event) => (
+            <EventRow key={event.slug} event={event} />
+          ))}
+        </Section>
+      )}
+      {mine && mine.hosting.length > 0 && (
+        <Section title={t('home.hosting')}>
+          {mine.hosting.map(({ row, pending }) => (
+            <div className="hostrow" key={row.slug}>
+              <EventRow event={row} />
+              <Link to="/e/$slug/manage" params={{ slug: row.slug }} className="btn s line">
+                <Icon name="adjustments" />
+                {t('ui.manage')}
+                {pending > 0 && (
+                  <span className="cnt">
+                    {pending}
+                    <span className="sr-only">
+                      {' '}
+                      {t('home.pendingGuests', { n: pending }).replace(/^\d+\s*/, '')}
+                    </span>
+                  </span>
+                )}
+              </Link>
+            </div>
+          ))}
+        </Section>
+      )}
+      {mine && mine.toReview.length > 0 && (
+        <Section title={t('home.toReview')}>
+          {mine.toReview.map((event) => (
+            <Link key={event.slug} to="/e/$slug" params={{ slug: event.slug }} className="card rv">
+              <EventCover event={event} size="xs" />
+              <div className="grow">
+                <b>{event.title}</b>
+                <p className="muted sm">
+                  {event.hostLabel} · {shortDate(event.startsAt, locale, event.timezone)}
+                </p>
+              </div>
+              <Stars value={0} />
+            </Link>
+          ))}
+        </Section>
+      )}
+      {mine && mine.followed.length > 0 && (
+        <Section title={t('home.followed')}>
+          {mine.followed.map((event) => (
+            <EventRow key={event.slug} event={event} />
+          ))}
+        </Section>
+      )}
+      <Section title={t('ui.upcoming')}>
+        <DayGroups events={upcoming} />
+      </Section>
     </AppFrame>
   )
 }

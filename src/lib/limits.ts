@@ -17,6 +17,9 @@ export const LIMITS = {
   createEvent: { window: DAY, max: 10, maxNew: 2 },
   createClub: { window: DAY, max: 3, maxNew: 1 },
   clubPost: { window: DAY, max: 20, maxNew: 5 },
+  /** Light club writes: join, follow, like, vote, answer a request, edit a pinned note. */
+  clubAction: { window: MINUTE, max: 60, maxNew: 20 },
+  clubPoll: { window: DAY, max: 10, maxNew: 3 },
   register: { window: HOUR, max: 30, maxNew: 10 },
   reserveSlot: { window: HOUR, max: 30, maxNew: 5 },
   searchPeople: { window: MINUTE, max: 40, maxNew: 20 },
@@ -26,6 +29,12 @@ export type LimitedAction = keyof typeof LIMITS
 
 /** Sign-in codes sent to one address, whoever asks: stops using the app to flood an inbox. */
 export const OTP_PER_EMAIL = { window: HOUR, max: 5 }
+
+/**
+ * Emails sent to one address somebody typed (a host's invitation, a guest's ticket link),
+ * whoever asks: the same guard as OTP_PER_EMAIL, for mail that is not a sign-in code.
+ */
+export const EMAIL_PER_ADDRESS = { window: HOUR, max: 5 }
 
 export const NEW_ACCOUNT_MS = DAY * 1000
 

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import type { Db } from '#/db'
+import { EMAIL_PER_ADDRESS } from '#/lib/limits'
 
 export type Consumed = { allowed: boolean; retryAfter: number }
 
@@ -35,6 +36,15 @@ export async function consume(
     allowed,
     retryAfter: allowed ? 0 : Math.max(1, Math.ceil((row.window_start + windowMs - now) / 1000)),
   }
+}
+
+/**
+ * Counts one email to an address somebody typed and says whether it may be sent. The
+ * count is per address, whoever asks, so the app cannot be used to flood an inbox.
+ */
+export async function mayEmailAddress(db: Db, address: string, now?: number): Promise<boolean> {
+  return (await consume(db, `mailTo:${address.trim().toLowerCase()}`, EMAIL_PER_ADDRESS, now))
+    .allowed
 }
 
 /** Deletes counters whose window ended before `before` (milliseconds). */

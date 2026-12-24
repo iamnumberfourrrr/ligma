@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
+import { UiProvider } from '#/components/ui/overlay'
 import { I18nProvider } from '#/i18n'
 import { DEFAULT_LOCALE, type Locale } from '#/i18n/messages'
 import { loadAppContext } from '#/lib/app-context'
@@ -22,7 +23,9 @@ export const Route = createRootRoute({
     // The legal pages and account settings stay reachable: someone may want to read the
     // terms, or delete the account, before finishing.
     const open = ['/onboarding', '/privacy', '/terms', '/settings/account']
-    if (app.user && !app.user.profileComplete && !open.includes(location.pathname)) {
+    // A ticket link must open for anyone, signed in or not.
+    const ticket = location.pathname.startsWith('/t/')
+    if (app.user && !app.user.profileComplete && !ticket && !open.includes(location.pathname)) {
       throw redirect({ to: '/onboarding', search: { redirect: location.href } })
     }
     return app
@@ -34,7 +37,7 @@ export const Route = createRootRoute({
       { title: 'Ligma' },
       { name: 'description', content: 'Buổi đọc sách và câu lạc bộ sách quanh bạn.' },
       { name: 'theme-color', content: '#f6f3ec', media: '(prefers-color-scheme: light)' },
-      { name: 'theme-color', content: '#1c130d', media: '(prefers-color-scheme: dark)' },
+      { name: 'theme-color', content: '#15120f', media: '(prefers-color-scheme: dark)' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-title', content: 'Ligma' },
     ],
@@ -56,7 +59,9 @@ function RootComponent() {
   useEffect(installClientErrorReporting, [])
   return (
     <I18nProvider locale={locale}>
-      <Outlet />
+      <UiProvider>
+        <Outlet />
+      </UiProvider>
     </I18nProvider>
   )
 }
@@ -71,7 +76,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-dvh bg-ground font-sans text-base text-ink antialiased">
+      <body>
         {children}
         {import.meta.env.DEV && (
           <TanStackDevtools

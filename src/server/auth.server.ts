@@ -1,8 +1,10 @@
 import { env } from 'cloudflare:workers'
 import { getRequest } from '@tanstack/react-start/server'
 import { getAuth } from '#/lib/auth'
+import { hueFor } from '#/lib/catalog'
 import { NEW_ACCOUNT_MS } from '#/lib/limits'
 import { isAdminEmail } from '#/lib/moderation'
+import type { OrgPlan, Plan } from '#/lib/plans'
 
 export type SessionUser = {
   id: string
@@ -17,6 +19,13 @@ export type SessionUser = {
   isAdmin: boolean
   /** A moderator suspended this account: it can read but not act. */
   suspended: boolean
+  /** Reader plan and organiser plan; see isSupporter and isPro in src/lib/plans.ts. */
+  plan: Plan
+  orgPlan: OrgPlan
+  /** Home city, or null before one is chosen. */
+  city: string | null
+  /** Avatar colour (0-359). */
+  hue: number
 }
 
 /** The signed-in user for this request, or null. */
@@ -33,6 +42,10 @@ export async function currentUser(): Promise<SessionUser | null> {
     isNew: Date.now() - new Date(user.createdAt).getTime() < NEW_ACCOUNT_MS,
     isAdmin: isAdminEmail(user.email, env.ADMIN_EMAILS),
     suspended: Boolean(user.suspendedAt),
+    plan: user.plan === 'supporter' ? 'supporter' : 'free',
+    orgPlan: user.orgPlan === 'pro' ? 'pro' : 'free',
+    city: user.city ?? null,
+    hue: user.avatarHue ?? hueFor(user.name || user.email),
   }
 }
 
