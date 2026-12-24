@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { AppFrame } from '#/components/app-frame'
-import { EventDayList, EventRow } from '#/components/event-list'
+import { DayGroups, EventRow, Section } from '#/components/ui'
 import { useI18n } from '#/i18n'
-import type { MessageKey } from '#/i18n/messages'
-import type { RegistrationStatus } from '#/lib/events'
+import { eventRowVM } from '#/lib/event-list'
+import type { GuestState } from '#/lib/events'
 import { listEvents, listMyEvents } from '#/server/events'
 
 export const Route = createFileRoute('/')({
@@ -14,67 +14,63 @@ export const Route = createFileRoute('/')({
   component: Home,
 })
 
-const STATUS_NOTE: Partial<Record<RegistrationStatus, MessageKey>> = {
-  waitlisted: 'reg.waitlisted',
-  pending: 'reg.pending',
+const STATE: Record<string, GuestState> = {
+  confirmed: 'going',
+  pending: 'pending',
+  waitlisted: 'wait',
 }
 
+/**
+ * TODO(home): the reference's home (V.home, lines 729-756): intro guide band, "Reading"
+ * with streak and progress cards, the "Around you this week" rail, tickets, hosting with
+ * Manage buttons, "Waiting for your review", "From clubs you follow", then Upcoming.
+ */
 function Home() {
   const { t } = useI18n()
   const { user } = Route.useRouteContext()
   const { events, mine } = Route.useLoaderData()
-  const hasMine = mine.registered.length > 0 || mine.hosting.length > 0
 
   return (
-    <AppFrame title={t('home.title')} user={user} ad>
-      {user && hasMine && (
-        <section className="mt-6" aria-labelledby="mine">
-          <h2 id="mine" className="px-4 font-serif text-xl font-bold">
-            {t('home.mine')}
-          </h2>
-          {mine.registered.length > 0 && (
-            <>
-              <h3 className="mt-3 px-4 text-sm font-bold text-ink-soft">{t('home.registered')}</h3>
-              <ul>
-                {mine.registered.map((event) => {
-                  const note = STATUS_NOTE[event.status]
-                  return <EventRow key={event.id} event={event} note={note && t(note)} />
-                })}
-              </ul>
-            </>
-          )}
-          {mine.hosting.length > 0 && (
-            <>
-              <h3 className="mt-3 px-4 text-sm font-bold text-ink-soft">{t('home.hosting')}</h3>
-              <ul>
-                {mine.hosting.map((event) => (
-                  <EventRow key={event.id} event={event} />
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      )}
-
+    <AppFrame title={t('home.title')} tab="home">
       {!user && (
-        <p className="mx-4 mt-5 text-sm text-ink-soft">
+        <p className="note">
           {t('home.signedOutHint')}{' '}
-          <Link to="/signin" search={{ redirect: '/' }} className="font-bold text-accent underline">
-            {t('account.signIn')}
+          <Link to="/signin" search={{ redirect: '/' }}>
+            {t('nav.signIn')}
           </Link>
         </p>
       )}
-
-      <section className="mt-7" aria-labelledby="upcoming">
-        <h2 id="upcoming" className="px-4 pb-3 font-serif text-xl font-bold">
-          {t('home.upcoming')}
-        </h2>
-        {events.length > 0 ? (
-          <EventDayList events={events} />
-        ) : (
-          <p className="px-4 text-ink-soft">{t('discover.empty')}</p>
-        )}
-      </section>
+      {user && mine.registered.length > 0 && (
+        <Section title={t('home.registered')}>
+          {mine.registered.map((event) => {
+            const state = STATE[event.status]
+            return (
+              <EventRow
+                key={event.id}
+                event={{
+                  ...eventRowVM(event),
+                  my: state ? { state, paymentState: 'free' } : null,
+                }}
+              />
+            )
+          })}
+        </Section>
+      )}
+      {user && mine.hosting.length > 0 && (
+        <Section title={t('home.hosting')}>
+          {mine.hosting.map((event) => (
+            <div className="hostrow" key={event.id}>
+              <EventRow event={eventRowVM(event)} />
+              <Link to="/e/$slug/manage" params={{ slug: event.slug }} className="btn s line">
+                {t('ui.manage')}
+              </Link>
+            </div>
+          ))}
+        </Section>
+      )}
+      <Section title={t('ui.upcoming')} link={<Link to="/discover">{t('ui.seeAll')}</Link>}>
+        <DayGroups events={events.map(eventRowVM)} empty={t('discover.empty')} />
+      </Section>
     </AppFrame>
   )
 }

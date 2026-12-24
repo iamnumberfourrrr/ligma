@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
-import { AppFrame } from '#/components/app-frame'
+import { AppFrame, NeedSignIn } from '#/components/app-frame'
 import { Avatar } from '#/components/avatar'
 import { PencilIcon } from '#/components/icons'
 import { useI18n } from '#/i18n'
@@ -19,16 +19,12 @@ function ChatPage() {
   const empty = people.length + events.length + clubs.length === 0
 
   return (
-    <AppFrame title={t('chat.title')} user={user}>
+    // TODO(chat): the reference's list (V.chat, lines 1263-1269): kind chips, one list by recency.
+    <AppFrame title={t('chat.title')} tab="chat">
       {!user ? (
-        <div className="px-4 pt-6">
-          <p className="max-w-[45ch] text-lg leading-relaxed">{t('chat.signedOut')}</p>
-          <Link to="/signin" search={{ redirect: '/chat' }} className="btn btn-primary mt-6">
-            {t('account.signIn')}
-          </Link>
-        </div>
+        <NeedSignIn>{t('chat.signedOut')}</NeedSignIn>
       ) : (
-        <>
+        <div className="-mx-4">
           <div className="px-4 pt-2">
             <Link to="/chat/new" className="btn btn-quiet w-full">
               <PencilIcon className="size-5" />
@@ -39,7 +35,7 @@ function ChatPage() {
           <ChatSection title={t('chat.people')} items={people} />
           <ChatSection title={t('chat.events')} items={events} />
           <ChatSection title={t('chat.clubs')} items={clubs} />
-        </>
+        </div>
       )}
     </AppFrame>
   )

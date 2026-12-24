@@ -1,9 +1,11 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { AppFrame } from '#/components/app-frame'
+import { AppFrame, NeedSignIn, refreshNavBadges } from '#/components/app-frame'
+import { Empty, Icon } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
-import { formatRelative } from '#/lib/format'
+import { NOTIFICATION_LOOK } from '#/lib/catalog'
+import { ago } from '#/lib/format'
 import {
   listNotifications,
   markNotificationsRead,
@@ -15,7 +17,8 @@ export const Route = createFileRoute('/notifications')({
   component: NotificationsPage,
 })
 
-const TEXT: Record<NotificationItem['type'], MessageKey> = {
+/** Text for the types that are built from an event and an actor; the rest carry `body`. */
+const TEXT: Partial<Record<NotificationItem['type'], MessageKey>> = {
   welcome: 'notif.welcome',
   new_registration: 'notif.newRegistration',
   registration_cancelled: 'notif.registrationCancelled',
@@ -34,6 +37,20 @@ const FOR_HOST: ReadonlySet<NotificationItem['type']> = new Set([
   'registration_cancelled',
 ])
 
+/** Where a notification leads: its own link, or its event. */
+function linkOf(item: NotificationItem): string {
+  if (item.link?.startsWith('/')) return item.link
+  if (item.event && item.type !== 'event_removed') {
+    return FOR_HOST.has(item.type) ? `/e/${item.event.slug}/manage` : `/e/${item.event.slug}`
+  }
+  return '/discover'
+}
+
+/**
+ * TODO(notifications): the reference's screen (V.notifications, lines 1251-1257): "New"
+ * and "Earlier" sections, a "Mark all read" action in the top bar, and reading one
+ * notification when it is opened rather than all on arrival.
+ */
 function NotificationsPage() {
   const items = Route.useLoaderData()
   const { user } = Route.useRouteContext()
@@ -42,35 +59,34 @@ function NotificationsPage() {
 
   // Opening the tab is what reads them. The list keeps its "new" marks until the next visit.
   useEffect(() => {
-    if (hasUnread) void markNotificationsRead().catch(() => {})
+    if (hasUnread) {
+      void markNotificationsRead()
+        .then(refreshNavBadges)
+        .catch(() => {})
+    }
   }, [hasUnread])
 
   return (
-    <AppFrame title={t('notif.title')} user={user}>
+    <AppFrame title={t('notif.title')} tab="notifications">
       {!user ? (
-        <div className="px-4 pt-6">
-          <p className="max-w-[45ch] text-lg leading-relaxed">{t('notif.signedOut')}</p>
-          <Link
-            to="/signin"
-            search={{ redirect: '/notifications' }}
-            className="btn btn-primary mt-6"
-          >
-            {t('account.signIn')}
-          </Link>
-        </div>
+        <NeedSignIn>{t('notif.signedOut')}</NeedSignIn>
       ) : items.length === 0 ? (
-        <div className="px-4 pt-6">
-          <p className="max-w-[45ch] text-lg leading-relaxed">{t('notif.empty')}</p>
-          <Link to="/discover" className="btn btn-quiet mt-6">
-            {t('soon.back')}
-          </Link>
-        </div>
+        <Empty
+          icon="bell"
+          action={
+            <Link to="/discover" className="btn line">
+              {t('soon.back')}
+            </Link>
+          }
+        >
+          {t('notif.empty')}
+        </Empty>
       ) : (
-        <ul className="pt-1">
+        <div>
           {items.map((item) => (
             <NotificationRow key={item.id} item={item} />
           ))}
-        </ul>
+        </div>
       )}
     </AppFrame>
   )
@@ -78,49 +94,36 @@ function NotificationsPage() {
 
 function NotificationRow({ item }: { item: NotificationItem }) {
   const { t, locale } = useI18n()
-  const body = (
-    <>
-      <span
-        aria-hidden="true"
-        className={`mt-2 size-2 shrink-0 rounded-full ${item.read ? 'bg-transparent' : 'bg-accent'}`}
-      />
-      <span className="min-w-0 flex-1">
-        <span className={`block leading-snug ${item.read ? '' : 'font-bold'}`}>
+  const router = useRouter()
+  const look = NOTIFICATION_LOOK[item.type]
+  const key = TEXT[item.type]
+  const text =
+    item.body ??
+    (key ? t(key, { name: item.actor?.name ?? '', event: item.event?.title ?? '' }) : '')
+  const href = linkOf(item)
+  return (
+    <a
+      href={href}
+      className={item.read ? 'li note2' : 'li note2 un'}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return
+        event.preventDefault()
+        router.history.push(href)
+      }}
+    >
+      <span className={`ni ${look?.tone ?? ''}`}>
+        <Icon name={look?.icon ?? 'bell'} />
+      </span>
+      <span className="grow">
+        <span className="sm">
           {!item.read && <span className="sr-only">{t('notif.new')} </span>}
-          {t(TEXT[item.type], {
-            name: item.actor?.name ?? '',
-            event: item.event?.title ?? '',
-          })}
+          {text}
         </span>
-        <time
-          dateTime={item.createdAt.toISOString()}
-          className="mt-0.5 block text-sm text-ink-soft"
-        >
-          {Date.now() - item.createdAt.getTime() < 60_000
-            ? t('notif.justNow')
-            : formatRelative(item.createdAt, new Date(), locale)}
+        <time dateTime={item.createdAt.toISOString()} className="muted sm d">
+          {ago(item.createdAt, locale)}
         </time>
       </span>
-    </>
-  )
-  const className = 'flex gap-3 rounded-lg px-4 py-3 transition-colors hover:bg-sunken'
-  return (
-    <li>
-      {item.event && item.type !== 'event_removed' ? (
-        FOR_HOST.has(item.type) ? (
-          <Link to="/e/$slug/manage" params={{ slug: item.event.slug }} className={className}>
-            {body}
-          </Link>
-        ) : (
-          <Link to="/e/$slug" params={{ slug: item.event.slug }} className={className}>
-            {body}
-          </Link>
-        )
-      ) : (
-        <Link to="/discover" className={className}>
-          {body}
-        </Link>
-      )}
-    </li>
+      {!item.read && <span className="dot" />}
+    </a>
   )
 }

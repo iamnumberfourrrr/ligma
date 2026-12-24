@@ -25,6 +25,11 @@ const TYPE_LABEL: Record<ReportTarget, MessageKey> = {
   club: 'admin.typeClub',
   club_post: 'admin.typePost',
   message: 'admin.typeMessage',
+  book_thread: 'admin.typeThread',
+  thread_reply: 'admin.typeReply',
+  quote: 'admin.typeQuote',
+  swap_listing: 'admin.typeSwap',
+  challenge: 'admin.typeChallenge',
 }
 
 const REASON_LABEL: Record<ReportReason, MessageKey> = {
@@ -44,15 +49,16 @@ const ACTION_LABEL: Record<string, MessageKey> = {
 
 function AdminPage() {
   const queue = Route.useLoaderData()
-  const { user } = Route.useRouteContext()
   const { t } = useI18n()
   return (
-    <AppFrame title={t('admin.title')} user={user}>
-      {queue ? (
-        <Queue queue={queue} />
-      ) : (
-        <p className="max-w-[45ch] px-4 pt-6 text-lg leading-relaxed">{t('admin.noAccess')}</p>
-      )}
+    <AppFrame title={t('admin.title')} back="/profile" noAd>
+      <div className="-mx-4">
+        {queue ? (
+          <Queue queue={queue} />
+        ) : (
+          <p className="max-w-[45ch] px-4 pt-6 text-lg leading-relaxed">{t('admin.noAccess')}</p>
+        )}
+      </div>
     </AppFrame>
   )
 }

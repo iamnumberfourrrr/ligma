@@ -1,122 +1,277 @@
-type IconProps = { className?: string; filled?: boolean }
+/**
+ * The app's icons: Tabler, one stroke weight. Use `<Icon name="map-pin" />`; the names
+ * are listed in src/lib/icon-names.ts. An icon inherits the text colour and, by default,
+ * the text size (1.25em), like the icon font in the design reference.
+ */
+import type { Icon as TablerIcon } from '@tabler/icons-react'
+import {
+  IconAd,
+  IconAdjustments,
+  IconAlarm,
+  IconAlertTriangle,
+  IconArrowsExchange,
+  IconArrowsShuffle,
+  IconAward,
+  IconBan,
+  IconBell,
+  IconBook,
+  IconBookmark,
+  IconBookmarkFilled,
+  IconBookmarks,
+  IconBooks,
+  IconCalendar,
+  IconCalendarEvent,
+  IconCalendarOff,
+  IconCalendarPlus,
+  IconCamera,
+  IconCash,
+  IconChartBar,
+  IconChartPie,
+  IconCheck,
+  IconCheckbox,
+  IconChevronLeft,
+  IconChevronRight,
+  IconCircle,
+  IconCircleCheck,
+  IconCirclePlus,
+  IconClock,
+  IconClockCheck,
+  IconCompass,
+  IconConfetti,
+  IconCopy,
+  IconCreditCard,
+  IconCrown,
+  IconDeviceMobile,
+  IconDots,
+  IconDownload,
+  IconExternalLink,
+  IconEye,
+  IconEyeOff,
+  IconFeather,
+  IconFlag,
+  IconFlame,
+  IconGift,
+  IconHandFinger,
+  IconHeart,
+  IconHeartFilled,
+  IconHelpCircle,
+  IconHome,
+  IconHourglass,
+  IconIdBadge2,
+  IconInfoCircle,
+  IconLanguage,
+  IconLayoutGrid,
+  IconLink,
+  IconList,
+  IconListDetails,
+  IconLock,
+  IconLogout,
+  IconMail,
+  IconMapPin,
+  IconMedal,
+  IconMessage,
+  IconMessageCircle,
+  IconMessagePlus,
+  IconMessages,
+  IconMicrophone2,
+  IconMinus,
+  IconMoodEmpty,
+  IconMoodKid,
+  IconPalette,
+  IconPencil,
+  IconPhoto,
+  IconPin,
+  IconPlug,
+  IconPlus,
+  IconQrcode,
+  IconQuote,
+  IconReceipt,
+  IconRefresh,
+  IconRepeat,
+  IconRosette,
+  IconScan,
+  IconSearch,
+  IconSend,
+  IconSettings,
+  IconShare,
+  IconShieldCheck,
+  IconSparkles,
+  IconSpeakerphone,
+  IconStar,
+  IconStarFilled,
+  IconTicket,
+  IconTrash,
+  IconTrophy,
+  IconUpload,
+  IconUser,
+  IconUserCheck,
+  IconUserPlus,
+  IconUsers,
+  IconUsersGroup,
+  IconVideo,
+  IconWorld,
+  IconWriting,
+  IconX,
+} from '@tabler/icons-react'
+import type { IconName } from '#/lib/icon-names'
 
-/** One stroke weight and one 24px grid for every icon in the app. */
-function Icon({ className, children, filled }: IconProps & { children: React.ReactNode }) {
+const ICONS: Record<IconName, TablerIcon> = {
+  ad: IconAd,
+  adjustments: IconAdjustments,
+  alarm: IconAlarm,
+  'alert-triangle': IconAlertTriangle,
+  'arrows-exchange': IconArrowsExchange,
+  'arrows-shuffle': IconArrowsShuffle,
+  award: IconAward,
+  ban: IconBan,
+  bell: IconBell,
+  book: IconBook,
+  bookmark: IconBookmark,
+  'bookmark-filled': IconBookmarkFilled,
+  bookmarks: IconBookmarks,
+  books: IconBooks,
+  calendar: IconCalendar,
+  'calendar-event': IconCalendarEvent,
+  'calendar-off': IconCalendarOff,
+  'calendar-plus': IconCalendarPlus,
+  camera: IconCamera,
+  cash: IconCash,
+  'chart-bar': IconChartBar,
+  'chart-pie': IconChartPie,
+  check: IconCheck,
+  checkbox: IconCheckbox,
+  'chevron-left': IconChevronLeft,
+  'chevron-right': IconChevronRight,
+  circle: IconCircle,
+  'circle-check': IconCircleCheck,
+  'circle-plus': IconCirclePlus,
+  clock: IconClock,
+  'clock-check': IconClockCheck,
+  compass: IconCompass,
+  confetti: IconConfetti,
+  copy: IconCopy,
+  'credit-card': IconCreditCard,
+  crown: IconCrown,
+  'device-mobile': IconDeviceMobile,
+  dots: IconDots,
+  download: IconDownload,
+  'external-link': IconExternalLink,
+  eye: IconEye,
+  'eye-off': IconEyeOff,
+  feather: IconFeather,
+  flag: IconFlag,
+  flame: IconFlame,
+  gift: IconGift,
+  'hand-finger': IconHandFinger,
+  heart: IconHeart,
+  'heart-filled': IconHeartFilled,
+  'help-circle': IconHelpCircle,
+  home: IconHome,
+  hourglass: IconHourglass,
+  'id-badge-2': IconIdBadge2,
+  'info-circle': IconInfoCircle,
+  language: IconLanguage,
+  'layout-grid': IconLayoutGrid,
+  link: IconLink,
+  list: IconList,
+  'list-details': IconListDetails,
+  lock: IconLock,
+  logout: IconLogout,
+  mail: IconMail,
+  'map-pin': IconMapPin,
+  medal: IconMedal,
+  message: IconMessage,
+  'message-circle': IconMessageCircle,
+  'message-plus': IconMessagePlus,
+  messages: IconMessages,
+  'microphone-2': IconMicrophone2,
+  minus: IconMinus,
+  'mood-empty': IconMoodEmpty,
+  'mood-kid': IconMoodKid,
+  palette: IconPalette,
+  pencil: IconPencil,
+  photo: IconPhoto,
+  pin: IconPin,
+  plug: IconPlug,
+  plus: IconPlus,
+  qrcode: IconQrcode,
+  quote: IconQuote,
+  receipt: IconReceipt,
+  refresh: IconRefresh,
+  repeat: IconRepeat,
+  rosette: IconRosette,
+  scan: IconScan,
+  search: IconSearch,
+  send: IconSend,
+  settings: IconSettings,
+  share: IconShare,
+  'shield-check': IconShieldCheck,
+  sparkles: IconSparkles,
+  speakerphone: IconSpeakerphone,
+  star: IconStar,
+  'star-filled': IconStarFilled,
+  ticket: IconTicket,
+  trash: IconTrash,
+  trophy: IconTrophy,
+  upload: IconUpload,
+  user: IconUser,
+  'user-check': IconUserCheck,
+  'user-plus': IconUserPlus,
+  users: IconUsers,
+  'users-group': IconUsersGroup,
+  video: IconVideo,
+  world: IconWorld,
+  writing: IconWriting,
+  x: IconX,
+}
+
+export type { IconName }
+
+export function Icon({
+  name,
+  size = '1.25em',
+  className,
+  label,
+}: {
+  name: IconName
+  /** Any CSS length, or a number of pixels. */
+  size?: number | string
+  className?: string
+  /** Set only when the icon stands alone and carries meaning; otherwise it is decorative. */
+  label?: string
+}) {
+  const Drawn = ICONS[name]
   return (
-    <svg
-      className={className}
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill={filled ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
+    <Drawn
+      size={size}
+      stroke={1.75}
+      className={className ? `ic ${className}` : 'ic'}
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      role={label ? 'img' : undefined}
+    />
   )
 }
 
-export const HomeIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />
-  </Icon>
+// Named icons used by screens written before the icon set moved to Tabler.
+type LegacyProps = { className?: string; filled?: boolean }
+const legacy = (name: IconName) => (props: LegacyProps) => (
+  <Icon name={name} size={24} className={props.className} />
 )
-export const CompassIcon = (p: IconProps) => (
-  <Icon {...p} filled={false}>
-    <circle cx="12" cy="12" r="8.5" fill={p.filled ? 'currentColor' : 'none'} />
-    <path
-      d="m15.5 8.5-2 5-5 2 2-5z"
-      stroke={p.filled ? 'var(--ground)' : 'currentColor'}
-      fill={p.filled ? 'var(--ground)' : 'none'}
-    />
-  </Icon>
-)
-export const PlusIcon = (p: IconProps) => (
-  <Icon {...p} filled={false}>
-    <circle cx="12" cy="12" r="8.5" fill={p.filled ? 'currentColor' : 'none'} />
-    <path d="M12 8.5v7M8.5 12h7" stroke={p.filled ? 'var(--ground)' : 'currentColor'} />
-  </Icon>
-)
-export const BellIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z" />
-    <path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" />
-  </Icon>
-)
-export const ChatIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M12 4.5c4.4 0 8 3 8 6.8s-3.600 6.800-8 6.800c-.9 0-1.800-.1-2.600-.4L5 19.500l1-3.400c-1.300-1.200-2-2.900-2-4.800 0-3.800 3.600-6.800 8-6.800z" />
-  </Icon>
-)
-export const SearchIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="11" cy="11" r="6.5" />
-    <path d="m16 16 4 4" />
-  </Icon>
-)
-export const ClockIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="12" cy="12" r="8.500" />
-    <path d="M12 7.5V12l3 2" />
-  </Icon>
-)
-export const PinIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M12 21s6.500-5.600 6.500-10.500a6.500 6.500 0 0 0-13 0C5.500 15.400 12 21 12 21z" />
-    <circle cx="12" cy="10.5" r="2.200" />
-  </Icon>
-)
-export const BackIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M14.500 5.500 8 12l6.500 6.500" />
-  </Icon>
-)
-export const ShareIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M12 15V4.500M8 8l4-3.500L16 8M6 12.500V18a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-5.500" />
-  </Icon>
-)
-export const CloseIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="m7 7 10 10M17 7 7 17" />
-  </Icon>
-)
-export const TicketIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h13A1.500 1.500 0 0 1 20 8.500V10a2 2 0 0 0 0 4v1.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 15.500V14a2 2 0 0 0 0-4z" />
-  </Icon>
-)
-export const PeopleIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="9" cy="9" r="3" />
-    <path d="M3.500 18.500c.6-2.900 2.800-4.500 5.500-4.500s4.900 1.600 5.500 4.500M15.500 6.300a3 3 0 0 1 0 5.400M17 14.300c1.900.5 3.100 1.900 3.500 4.200" />
-  </Icon>
-)
-export const UserIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="12" cy="9" r="3.500" />
-    <path d="M5 19.500c.8-3.200 3.500-5 7-5s6.200 1.800 7 5" />
-  </Icon>
-)
-export const ImageIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
-    <circle cx="9" cy="10" r="1.5" />
-    <path d="m5 18 5-5 3.5 3.5L16 14l3.5 3.5" />
-  </Icon>
-)
-export const PencilIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z" />
-    <path d="m14.5 7.5 3 3" />
-  </Icon>
-)
-export const ChevronIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="m9 5 7 7-7 7" />
-  </Icon>
-)
+export const HomeIcon = legacy('home')
+export const CompassIcon = legacy('compass')
+export const PlusIcon = legacy('circle-plus')
+export const BellIcon = legacy('bell')
+export const ChatIcon = legacy('message-circle')
+export const BackIcon = legacy('chevron-left')
+export const ClockIcon = legacy('clock')
+export const PinIcon = legacy('map-pin')
+export const SearchIcon = legacy('search')
+export const CloseIcon = legacy('x')
+export const ImageIcon = legacy('photo')
+export const PencilIcon = legacy('pencil')
+export const ShareIcon = legacy('share')
+export const TicketIcon = legacy('ticket')
+export const PeopleIcon = legacy('users')
+export const UserIcon = legacy('user')
+export const ChevronIcon = legacy('chevron-right')

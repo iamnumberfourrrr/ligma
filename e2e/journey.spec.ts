@@ -39,7 +39,7 @@ test('a signed-out visitor gets the pages and the security headers', async ({ pa
 
 test('a host signs up and publishes an event', async ({ browser }) => {
   host = await signIn(browser, HOST_EMAIL, 'Chủ Nhà')
-  await host.page.goto('/create')
+  await host.page.goto('/create/event')
   await host.page.locator('#event-title').fill(TITLE)
   await host.page.locator('#event-startsAt').fill(eveningIn(3))
   await host.page.locator('#event-locationName').fill('Quán sách thử')

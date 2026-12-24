@@ -1,11 +1,11 @@
-import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { AppFrame } from '#/components/app-frame'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { AppFrame, NeedSignIn } from '#/components/app-frame'
 import { EMPTY_EVENT_FORM, EventForm } from '#/components/event-form'
 import { useI18n } from '#/i18n'
 import { listManagedClubs } from '#/server/clubs'
 import { createEvent } from '#/server/events'
 
-export const Route = createFileRoute('/create')({
+export const Route = createFileRoute('/create/event')({
   validateSearch: (search: Record<string, unknown>): { club?: string } =>
     typeof search.club === 'string' && search.club ? { club: search.club.slice(0, 64) } : {},
   loader: () => listManagedClubs(),
@@ -16,16 +16,14 @@ function CreatePage() {
   const { user } = Route.useRouteContext()
   const { t } = useI18n()
   return (
-    <AppFrame title={t('create.title')} user={user}>
+    // TODO(create): replace the form with the reference's session form (V.create, lines 1031-1087).
+    <AppFrame title={t('label.createEvent')} back="/create" tab="create" noAd>
       {user ? (
-        <CreateForm />
-      ) : (
-        <div className="px-4 pt-6">
-          <p className="max-w-[45ch] text-lg leading-relaxed">{t('create.signedOut')}</p>
-          <Link to="/signin" search={{ redirect: '/create' }} className="btn btn-primary mt-6">
-            {t('create.signIn')}
-          </Link>
+        <div className="-mx-4">
+          <CreateForm />
         </div>
+      ) : (
+        <NeedSignIn action={t('create.signIn')}>{t('create.signedOut')}</NeedSignIn>
       )}
     </AppFrame>
   )

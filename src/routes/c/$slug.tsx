@@ -48,7 +48,7 @@ function ClubPage() {
     return (
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-6">
         <h1 className="font-serif text-2xl font-bold">{t('club.notFound')}</h1>
-        <Link to="/discover/clubs" className="btn btn-primary mt-6 self-start">
+        <Link to="/discover" search={{ tab: 'clubs' }} className="btn btn-primary mt-6 self-start">
           {t('club.browse')}
         </Link>
       </main>
@@ -91,7 +91,8 @@ function ClubView({ club }: { club: ClubDetail }) {
           />
         )}
         <Link
-          to="/discover/clubs"
+          to="/discover"
+          search={{ tab: 'clubs' }}
           aria-label={t('event.back')}
           className="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-2 grid size-11 place-items-center rounded-full bg-surface text-ink shadow-sm"
         >
@@ -310,7 +311,7 @@ function EventsTab({ club, canCreate }: { club: ClubDetail; canCreate: boolean }
     <div>
       {canCreate && (
         <div className="px-4 pb-3">
-          <Link to="/create" search={{ club: club.id }} className="btn btn-quiet w-full">
+          <Link to="/create/event" search={{ club: club.id }} className="btn btn-quiet w-full">
             {t('club.createEvent')}
           </Link>
         </div>

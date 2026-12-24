@@ -4,6 +4,7 @@ import { Avatar } from '#/components/avatar'
 import { BackIcon } from '#/components/icons'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
+import { MANAGE_TABS, type ManageTab, tabSearch } from '#/lib/tabs'
 import { cancelEvent } from '#/server/events'
 import {
   getManagedEvent,
@@ -15,6 +16,8 @@ import {
 } from '#/server/host'
 
 export const Route = createFileRoute('/e/$slug_/manage')({
+  validateSearch: (search: Record<string, unknown>): { tab?: ManageTab } =>
+    tabSearch(MANAGE_TABS, search.tab),
   loader: ({ params }) => getManagedEvent({ data: { slug: params.slug } }),
   component: ManagePage,
 })
