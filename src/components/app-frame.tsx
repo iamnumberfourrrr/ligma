@@ -195,7 +195,8 @@ export function AppFrame({
               <Icon name="chevron-left" />
             </button>
           )}
-          <h1>{title}</h1>
+          {/* A page without a frame title brings its own h1; the spacer keeps the layout. */}
+          {title ? <h1>{title}</h1> : <span className="grow" />}
           {right}
           {!bare && (
             <>

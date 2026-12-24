@@ -39,38 +39,71 @@ test('a signed-out visitor gets the pages and the security headers', async ({ pa
 
 test('a host signs up and publishes an event', async ({ browser }) => {
   host = await signIn(browser, HOST_EMAIL, 'Chủ Nhà')
-  await host.page.goto('/create/event')
-  await host.page.locator('#event-title').fill(TITLE)
-  await host.page.locator('#event-startsAt').fill(eveningIn(3))
-  await host.page.locator('#event-locationName').fill('Quán sách thử')
-  await host.page.locator('#event-capacity').fill('1')
-  await host.page.getByRole('button', { name: 'Đăng sự kiện' }).click()
-  await host.page.waitForURL(/\/e\/[^/]+$/)
-  eventPath = new URL(host.page.url()).pathname
-  await expect(host.page.getByRole('heading', { level: 1 })).toHaveText(TITLE)
+  const { page } = host
+  await page.goto('/create/event')
+  await page.getByLabel('Tên buổi đọc').fill(TITLE)
+  const [date, time] = eveningIn(3).split('T')
+  await page.getByLabel('Ngày', { exact: true }).fill(date ?? '')
+  await page.getByLabel('Bắt đầu', { exact: true }).fill(time ?? '')
+  await page.getByLabel('Địa điểm', { exact: true }).fill('Quán sách thử')
+  // Two seats is the smallest session the form accepts.
+  await page.getByLabel('Sức chứa').fill('2')
+  // The host keeps the guest list to themselves; the visitor steps below rely on it.
+  await page.getByRole('checkbox', { name: 'Hiện danh sách người tham gia' }).uncheck()
+  await page.getByRole('button', { name: 'Đăng buổi đọc' }).click()
+  // Publishing lands on the host's manage screen for the new event.
+  await page.waitForURL(/\/e\/[^/]+\/manage$/)
+  eventPath = new URL(page.url()).pathname.replace(/\/manage$/, '')
+  await page.goto(eventPath)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE)
+  await expect(page.getByText('Quán sách thử')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Quản lý sự kiện' })).toBeVisible()
 })
 
-test('a signed-out visitor sees the event but not who is going', async ({ page }) => {
+test('a signed-out visitor sees the event before anyone has registered', async ({ page }) => {
   await page.goto(eventPath)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE)
   await expect(page.getByText('Chưa có ai đăng ký')).toBeVisible()
 })
 
-test('a guest registers and takes the only seat', async ({ browser }) => {
+test('a guest registers and takes the only seats', async ({ browser }) => {
   guest = await signIn(browser, GUEST_EMAIL, 'Khách Mời')
-  await guest.page.goto(eventPath)
-  await guest.page.getByRole('button', { name: 'Đăng ký tham gia' }).click()
-  await expect(guest.page.getByText('Bạn đã có chỗ')).toBeVisible()
-  await expect(guest.page.getByText('Đã xác nhận 1/1')).toBeVisible()
+  const { page } = guest
+  await page.goto(eventPath)
+  await page.getByRole('button', { name: 'Đăng ký', exact: true }).click()
+  // The registration sheet: one free ticket type, two seats, no payment step.
+  await page.getByRole('button', { name: 'Thêm', exact: true }).click()
+  await page.getByRole('button', { name: 'Xác nhận đăng ký' }).click()
+  await expect(page.getByText('Bạn đã có chỗ!')).toBeVisible()
+  await page.getByRole('button', { name: 'Xong', exact: true }).click()
+  await expect(page.getByText('Đã xác nhận 2/2')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Xem vé' })).toBeVisible()
+})
+
+test('a signed-out visitor sees a full event but not who is going', async ({ page }) => {
+  await page.goto(eventPath)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE)
+  await expect(page.getByText('Đã xác nhận 2/2')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tham gia danh sách chờ' })).toBeVisible()
+  // The host hid the guest list: no names, on screen or in the data sent with the page.
+  await expect(page.getByText('Người tổ chức ẩn danh sách khách')).toBeVisible()
+  await expect(page.getByText('Khách Mời')).toHaveCount(0)
+  expect(await page.content()).not.toContain('Khách Mời')
 })
 
 test('host and guest chat in real time', async () => {
-  await host.page.goto(eventPath)
-  await host.page.getByRole('button', { name: 'Trò chuyện của sự kiện' }).click()
-  await host.page.waitForURL(/\/chat\/[^/]+$/)
-  const live = guest.page.waitForEvent('websocket')
-  await guest.page.goto(new URL(host.page.url()).pathname)
-  await live
+  // The guest opens the event's chat from their registration; the host finds it in their list.
+  const guestLive = guest.page.waitForEvent('websocket')
+  await guest.page.getByRole('button', { name: 'Nhóm chat sự kiện' }).click()
+  await guest.page.waitForURL(/\/chat\/[^/]+$/)
+  await guestLive
+  const chatPath = new URL(guest.page.url()).pathname
+
+  const hostLive = host.page.waitForEvent('websocket')
+  await host.page.goto('/chat')
+  await host.page.getByRole('link', { name: new RegExp(TITLE) }).click()
+  await host.page.waitForURL((url) => url.pathname === chatPath)
+  await hostLive
 
   await host.page.locator('#message').fill('Chào mừng bạn đến buổi đọc')
   await host.page.keyboard.press('Enter')
@@ -84,6 +117,48 @@ test('host and guest chat in real time', async () => {
   await guest.page.getByRole('button', { name: /Cảm ơn, hẹn gặp!/ }).click()
   await guest.page.getByRole('button', { name: 'Xoá tin nhắn' }).click()
   await expect(host.page.getByText('Cảm ơn, hẹn gặp!')).toHaveCount(0)
+})
+
+test('a reader shelves a book, logs pages and sees the streak', async () => {
+  const { page } = host
+  await page.goto('/b/nha-gia-kim')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nhà giả kim')
+  await page
+    .getByRole('group', { name: 'Tủ sách' })
+    .getByRole('button', { name: 'Đang đọc' })
+    .click()
+  await expect(page.getByText('Trang 0/228')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Ghi nhận đọc' }).click()
+  await page.getByLabel('Đọc tới trang').fill('40')
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click()
+  await expect(page.getByText('Đã lưu: trang 40/228 · chuỗi 1 ngày')).toBeVisible()
+  await expect(page.getByText('Trang 40/228')).toBeVisible()
+
+  await page.goto('/profile')
+  await expect(page.locator('.kpi', { hasText: 'Chuỗi ngày' }).locator('b')).toHaveText('1')
+  await expect(page.locator('.kpi', { hasText: 'Trang tháng này' }).locator('b')).toHaveText('40')
+  await expect(page.getByRole('heading', { name: 'Đang đọc · 1' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Nhà giả kim' })).toBeVisible()
+  await expect(page.getByText('Trang 40/228 · 18%')).toBeVisible()
+})
+
+test('the swap and challenge tabs of Discover open', async () => {
+  const { page } = host
+  const failed = 'Có lỗi xảy ra. Thử lại nhé.'
+
+  await page.goto('/discover?tab=swap')
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Trao đổi')
+  await expect(page.getByRole('link', { name: 'Đăng sách cho mượn, đổi hoặc tặng' })).toBeVisible()
+  // The list has loaded (nothing is on offer in a new database) and did not fail.
+  await expect(page.getByRole('heading', { name: 'Đang có' })).toBeVisible()
+  await expect(page.getByText(failed)).toHaveCount(0)
+
+  await page.goto('/discover?tab=challenges')
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Thử thách')
+  await expect(page.getByRole('link', { name: 'Tạo thử thách' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tất cả thử thách' })).toBeVisible()
+  await expect(page.getByText(failed)).toHaveCount(0)
 })
 
 test('the guest reports the event and the moderator takes it down', async () => {
@@ -112,7 +187,7 @@ test('the guest downloads their data and deletes their account', async () => {
   await guest.page.getByRole('button', { name: 'Xoá tài khoản…' }).click()
   const confirm = guest.page.getByRole('button', { name: 'Xoá vĩnh viễn' })
   await expect(confirm).toBeDisabled()
-  await guest.page.locator('#confirm-email').fill(GUEST_EMAIL)
+  await guest.page.getByLabel('Nhập email của bạn để xác nhận').fill(GUEST_EMAIL)
   await confirm.click()
   await guest.page.waitForURL((url) => url.pathname === '/')
   await guest.page.goto('/settings/account')
