@@ -687,6 +687,12 @@ export const registration = sqliteTable(
     checkedInAt: integer('checked_in_at', { mode: 'timestamp_ms' }),
     /** Set by the host after the event ends (HST-02). */
     noShow: integer('no_show', { mode: 'boolean' }).notNull().default(false),
+    /**
+     * When a guest without an account was emailed their reminder, or it was decided
+     * against. Accounts get theirs through the notification table instead.
+     */
+    reminderEmailedAt: integer('reminder_emailed_at', { mode: 'timestamp_ms' }),
+    reminderAttempts: integer('reminder_attempts').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

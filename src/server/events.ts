@@ -13,6 +13,7 @@ import {
 import { type GuestState, guestState, type RegistrationStatus, visibleGroups } from '#/lib/events'
 import { isReceiptKey } from '#/lib/media'
 import { initialPayment, normalizeCode, orderTotal, parseGuest, sourceOf } from '#/lib/registration'
+import { eventPreviewable } from '#/lib/share-meta'
 import { slugify } from '#/lib/slug'
 import type { PaymentState } from '#/lib/view-models'
 import { currentUser, requireUser } from './auth.server'
@@ -215,6 +216,8 @@ export type EventDetail = {
   cancellationPolicy: string | null
   visibility: 'public' | 'unlisted'
   status: 'draft' | 'published' | 'cancelled'
+  /** Link previews may show its details (see src/lib/share-meta.ts). */
+  previewable: boolean
   ended: boolean
   book: { id: string; slug: string; title: string; author: string; pages: number } | null
   pageFrom: number | null
@@ -307,6 +310,7 @@ export const getEvent = createServerFn({ method: 'GET' })
         hostHue: user.avatarHue,
         hostResponseMinutes: user.hostResponseMinutes,
         hostOnTimePercent: user.hostOnTimePercent,
+        hostSuspendedAt: user.suspendedAt,
         taken: confirmedCount,
         waitlisted: waitingCount,
         pending: sql<number>`(
@@ -578,6 +582,11 @@ export const getEvent = createServerFn({ method: 'GET' })
       cancellationPolicy: e.cancellationPolicy,
       visibility: e.visibility,
       status: e.status as EventDetail['status'],
+      previewable: eventPreviewable({
+        visibility: e.visibility,
+        status: e.status,
+        hostSuspended: row.hostSuspendedAt !== null,
+      }),
       ended,
       book: bookRows[0] ?? null,
       pageFrom: e.pageFrom,
