@@ -30,6 +30,7 @@ import { eventRowVM } from '#/lib/event-list'
 import { calendarUrl, fits, mapsUrl } from '#/lib/events'
 import { fullDate, hm, money, priceText } from '#/lib/format'
 import { type Source, sourceOf } from '#/lib/registration'
+import { eventMeta, missingMeta } from '#/lib/share-meta'
 import { openChat } from '#/server/chat'
 import { recordEventView, setClubFollowed, submitFeedback } from '#/server/event-page'
 import { cancelRegistration, type EventDetail, getEvent } from '#/server/events'
@@ -41,14 +42,8 @@ export const Route = createFileRoute('/e/$slug')({
       ? { src: sourceOf(search.src) }
       : {},
   loader: ({ params }) => getEvent({ data: { slug: params.slug } }),
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.title} · Ligma` },
-          { property: 'og:title', content: loaderData.title },
-          { property: 'og:type', content: 'website' },
-        ]
-      : [],
+  head: ({ loaderData, match }) => ({
+    meta: loaderData ? eventMeta(loaderData, match.context, match.search.src) : missingMeta(),
   }),
   component: EventPage,
 })

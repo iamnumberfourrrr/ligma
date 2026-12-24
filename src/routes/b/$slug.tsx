@@ -28,6 +28,7 @@ import { genreName } from '#/lib/catalog'
 import { hidesThread } from '#/lib/events'
 import { ago, pct } from '#/lib/format'
 import { averageText, MAX_QUOTE } from '#/lib/reading'
+import { bookMeta, missingMeta } from '#/lib/share-meta'
 import { BOOK_TABS, type BookTab, tabSearch } from '#/lib/tabs'
 import { type BookPage as BookData, getBookPage } from '#/server/books'
 import { setRating, setShelf } from '#/server/shelf'
@@ -37,8 +38,8 @@ export const Route = createFileRoute('/b/$slug')({
   validateSearch: (search: Record<string, unknown>): { tab?: BookTab } =>
     tabSearch(BOOK_TABS, search.tab),
   loader: ({ params }) => getBookPage({ data: { slug: params.slug } }),
-  head: ({ loaderData }) => ({
-    meta: loaderData ? [{ title: `${loaderData.title} · Ligma` }] : [],
+  head: ({ loaderData, match }) => ({
+    meta: loaderData ? bookMeta(loaderData, match.context) : missingMeta(),
   }),
   component: BookPage,
 })

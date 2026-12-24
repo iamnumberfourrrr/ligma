@@ -9,7 +9,12 @@ import { sendEmail } from '#/lib/email'
 import { describeError, isClientDisconnect, logError } from '#/lib/error-report'
 import { withSecurityHeaders } from '#/lib/security-headers'
 import { handleChatSocket } from '#/server/chat-socket.server'
-import { pruneExpired, queueReminders, sendPendingEmails } from '#/server/jobs.server'
+import {
+  pruneExpired,
+  queueReminders,
+  sendGuestReminders,
+  sendPendingEmails,
+} from '#/server/jobs.server'
 
 const handle = createStartHandler(defaultStreamHandler)
 
@@ -63,10 +68,11 @@ const entry = createServerEntry({
  */
 async function scheduled(): Promise<void> {
   const db = getDb()
+  const mail = { send: sendEmail, appUrl: env.BETTER_AUTH_URL.replace(/\/$/, '') }
   const jobs: Record<string, () => Promise<unknown>> = {
     reminders: () => queueReminders(db),
-    emails: () =>
-      sendPendingEmails(db, { send: sendEmail, appUrl: env.BETTER_AUTH_URL.replace(/\/$/, '') }),
+    emails: () => sendPendingEmails(db, mail),
+    guestReminders: () => sendGuestReminders(db, mail),
     prune: () => pruneExpired(db),
   }
   for (const [name, job] of Object.entries(jobs)) {

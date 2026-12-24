@@ -31,6 +31,11 @@ export type EmailContext = {
   actorName: string | null
   /** Site address without a trailing slash, e.g. https://ligma.vn */
   appUrl: string
+  /**
+   * Set for a guest who registered without an account: the email links to their ticket,
+   * where they can also cancel, instead of to settings they do not have.
+   */
+  guest?: { ticketToken: string | null }
 }
 
 const LINES: Record<EmailedType, { vi: string; en: string; link: boolean }> = {
@@ -91,7 +96,14 @@ export function notificationEmail(ctx: EmailContext): { subject: string; text: s
       ...(where ? [where] : []),
     ]
   }
-  const link = line.link ? [`${ctx.appUrl}/e/${ctx.eventSlug}`] : []
+  const page = ctx.guest?.ticketToken ? `t/${ctx.guest.ticketToken}` : `e/${ctx.eventSlug}`
+  const link = line.link ? [`${ctx.appUrl}/${page}`] : []
+  const footer = ctx.guest
+    ? [
+        'Bạn nhận email này vì đã đăng ký bằng địa chỉ này. Nếu không đến được, hãy huỷ chỗ ở liên kết trên.',
+        'You get this email because you registered with this address. If you cannot come, cancel your place at the link above.',
+      ]
+    : [`Tắt email này / Turn these emails off: ${ctx.appUrl}/settings/account`]
   const text = [
     fill(line.vi, 'Người tổ chức'),
     ...details('vi'),
@@ -100,7 +112,7 @@ export function notificationEmail(ctx: EmailContext): { subject: string; text: s
     ...details('en'),
     ...(link.length ? ['', ...link] : []),
     '',
-    `Tắt email này / Turn these emails off: ${ctx.appUrl}/settings/account`,
+    ...footer,
   ].join('\n')
   return { subject: SUBJECT[ctx.type].replaceAll('{event}', ctx.eventTitle), text }
 }
