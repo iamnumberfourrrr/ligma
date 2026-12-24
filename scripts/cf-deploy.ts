@@ -14,7 +14,7 @@
  *   EMAIL_FROM     sender for emails, e.g. "Ligma <hello@ligma.vn>"
  *   BETTER_AUTH_SECRET, RESEND_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
  *   TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY, ADMIN_EMAILS  optional secrets
- *   D1_LOCATION    where a new database is placed (default apac)
+ *   D1_LOCATION    where a new database and image bucket are placed (default apac)
  */
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -62,6 +62,12 @@ function wranglerOutput(args: string[]): string | null {
 
 const wrangler = (args: string[]) => run('bunx', ['wrangler', ...args])
 
+/**
+ * Region for new resources. Without it, R2 places a bucket near whoever runs the deploy,
+ * which for a GitHub runner is the United States, far from the readers.
+ */
+const location = () => process.env.D1_LOCATION?.trim() || 'apac'
+
 function ensureDatabase(name: string): string {
   const list = () => {
     const out = wranglerOutput(['d1', 'list', '--json'])
@@ -77,7 +83,7 @@ function ensureDatabase(name: string): string {
     console.log(`Database ${name} exists.`)
     return existing
   }
-  wrangler(['d1', 'create', name, '--location', process.env.D1_LOCATION?.trim() || 'apac'])
+  wrangler(['d1', 'create', name, '--location', location()])
   const created = list()
   if (!created) throw new Error(`Database ${name} was created but is not listed yet. Run again.`)
   return created
@@ -89,7 +95,7 @@ function ensureBucket(name: string) {
     return
   }
   try {
-    wrangler(['r2', 'bucket', 'create', name])
+    wrangler(['r2', 'bucket', 'create', name, '--location', location()])
   } catch (error) {
     throw new Error(
       `${(error as Error).message}\nIf R2 has never been used on this account, open R2 in the Cloudflare dashboard once to switch it on, then run again.`,

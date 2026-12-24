@@ -394,7 +394,7 @@ One-time setup per target:
 | Secret | `TURNSTILE_SECRET_KEY` | Optional, the widget's secret key. The check is on only when both are set |
 | Secret | `ADMIN_EMAILS` | Emails of the people who review reports at `/admin`, comma-separated. Without it nobody can |
 | Secret | `BETTER_AUTH_SECRET` | Optional. Left out, one is generated on the first deploy and kept. |
-| Variable | `D1_LOCATION` | Optional. Where a new database is placed; default `apac`. |
+| Variable | `D1_LOCATION` | Optional. Where a new database and image bucket are placed; default `apac`. |
 
 5. **Run it:** **Actions > Deploy > Run workflow**, pick the target.
 
