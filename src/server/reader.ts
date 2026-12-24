@@ -7,7 +7,8 @@ import { isSupporter } from '#/lib/plans'
 import { currentStreak, lastMonths, paceStats, pagesByMonth } from '#/lib/reading'
 import type { BookVM, SwapRowVM } from '#/lib/view-models'
 import { refreshSession, requireUser } from './auth.server'
-import { bookColumns, booksThisYear, limitReading } from './shelf.server'
+import { bookColumns } from './catalogue.server'
+import { booksThisYear, limitReading } from './shelf.server'
 import { swapRows } from './swaps.server'
 
 const { user, book, shelfEntry, readingLog, quote, userBadge, swapListing } = schema

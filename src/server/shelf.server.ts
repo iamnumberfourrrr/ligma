@@ -9,18 +9,6 @@ import { consume } from './rate-limit.server'
 
 const { book, shelfEntry, readingLog, user, quote } = schema
 
-/** The columns of a book that every list and card of this area draws (BookVM). */
-export const bookColumns = {
-  id: book.id,
-  slug: book.slug,
-  title: book.title,
-  author: book.author,
-  genre: book.genre,
-  pages: book.pages,
-  year: book.year,
-  theme: book.theme,
-}
-
 /**
  * The shelf and the reading log: the one place that writes shelf_entry and reading_log,
  * and from there keeps the streak, reader points, badges and challenges in step.
@@ -122,7 +110,7 @@ export async function setShelfStatus(
   now = Date.now(),
 ): Promise<ShelfResult | null> {
   const [target] = await db
-    .select({ id: book.id, pages: book.pages })
+    .select({ id: book.id, pages: book.pages, removedAt: book.removedAt })
     .from(book)
     .where(eq(book.id, bookId))
     .limit(1)
@@ -140,6 +128,8 @@ export async function setShelfStatus(
   const was = entry?.status ?? null
   const page = status === 'done' ? target.pages : (entry?.page ?? 0)
   const finished = status === 'done' && was !== 'done'
+  // A book taken down stays with the readers who have it, but nobody new can shelve it.
+  if (!entry && target.removedAt) return null
   // The date of the first finish stays, so finishing again is not paid twice.
   const finishedAt = entry?.finishedAt ?? (finished ? new Date(now) : null)
   if (entry) {

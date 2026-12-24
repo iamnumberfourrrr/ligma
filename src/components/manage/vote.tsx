@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { NewBookButton, useBooksWithAdded } from '#/components/new-book'
 import { Bar, BookCover, Empty, Icon, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { addPollOption, closeEventPoll, createEventPoll } from '#/server/manage'
@@ -9,9 +10,8 @@ export function Vote({ data }: TabProps) {
   const toast = useToast()
   const { busy, run } = useRun()
   const { event, poll } = data
-  const left = data.books.filter(
-    (book) => !poll?.options.some((option) => option.bookId === book.id),
-  )
+  const [books, keepBook] = useBooksWithAdded(data.books, ({ id, title }) => ({ id, title }))
+  const left = books.filter((book) => !poll?.options.some((option) => option.bookId === book.id))
   const [bookId, setBookId] = useState('')
   const chosen = left.some((book) => book.id === bookId) ? bookId : (left[0]?.id ?? '')
 
@@ -112,6 +112,12 @@ export function Vote({ data }: TabProps) {
               </button>
             </form>
           )}
+          <NewBookButton
+            onDone={(book) => {
+              keepBook(book)
+              setBookId(book.id)
+            }}
+          />
           <button type="button" className="btn line wide" disabled={busy !== null} onClick={close}>
             <Icon name="lock" />
             {t('manage.v.close')}

@@ -26,6 +26,8 @@ export type BookVM = {
   pages: number
   year: number | null
   theme: ThemeId
+  /** R2 key of a cover photo; shown instead of the cloth. */
+  coverKey: string | null
 }
 
 /** The signed-in reader's shelf entry for a book. */
@@ -103,7 +105,7 @@ export type SwapRowVM = {
   id: string
   kind: 'lend' | 'swap' | 'give'
   status: 'open' | 'lent' | 'given'
-  book: Pick<BookVM, 'slug' | 'title' | 'author' | 'theme'>
+  book: Pick<BookVM, 'slug' | 'title' | 'author' | 'theme' | 'coverKey'>
   ownerName: string
   city: string | null
   condition: string | null
@@ -116,6 +118,6 @@ export type SwapRowVM = {
 }
 
 export type ProgressVM = {
-  book: Pick<BookVM, 'id' | 'slug' | 'title' | 'author' | 'theme' | 'pages'>
+  book: Pick<BookVM, 'id' | 'slug' | 'title' | 'author' | 'theme' | 'pages' | 'coverKey'>
   page: number
 }

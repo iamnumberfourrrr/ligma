@@ -1,5 +1,6 @@
 import { Link, useRouteContext, useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { NewBookForm } from '#/components/new-book'
 import { Bar, BookCover, Chip, Icon, StarPicker, useSheet, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { announceReadingChanged, clampPage } from '#/lib/reading'
@@ -39,26 +40,35 @@ export function useLogSheet(): (bookId?: string) => void {
   )
 }
 
-/** Opens the "Add a book" sheet: search the catalogue, add as Want to read or Reading. */
-export function useAddBookSheet(): () => void {
+/**
+ * Opens the "Add a book" sheet: search the catalogue, add as Want to read or Reading.
+ * `onReading` runs after a book is added as Reading.
+ */
+export function useAddBookSheet(): (onReading?: (bookId: string) => void) => void {
   const sheet = useSheet()
   const router = useRouter()
   const { t } = useI18n()
   const { user } = useRouteContext({ from: '__root__' })
-  return useCallback(() => {
-    if (!user) {
-      void router.navigate({ to: '/signin', search: { redirect: router.state.location.href } })
-      return
-    }
-    sheet.open(() => <AddBookSheet />, t('book.addTitle'))
-  }, [sheet, router, user, t])
+  return useCallback(
+    (onReading?: (bookId: string) => void) => {
+      if (!user) {
+        void router.navigate({ to: '/signin', search: { redirect: router.state.location.href } })
+        return
+      }
+      sheet.open(() => <AddBookSheet onReading={onReading} />, t('book.addTitle'))
+    },
+    [sheet, router, user, t],
+  )
 }
 
 function LogSheet({ bookId, close }: { bookId?: string; close: () => void }) {
   const { t } = useI18n()
   const toast = useToast()
   const refresh = useReadingRefresh()
-  const addBook = useAddBookSheet()
+  const openAddBook = useAddBookSheet()
+  const openLog = useLogSheet()
+  // Picking up a new book from here comes straight back to log its first pages.
+  const addBook = () => openAddBook(openLog)
   const [data, setData] = useState<{ reading: ProgressVM[]; streak: number } | null>(null)
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState(bookId)
@@ -192,6 +202,9 @@ function LogSheet({ bookId, close }: { bookId?: string; close: () => void }) {
             {p.book.title}
           </Chip>
         ))}
+        <Chip icon="plus" onClick={addBook}>
+          {t('book.addShort')}
+        </Chip>
       </div>
       <form
         onSubmit={(e) => {
@@ -256,7 +269,7 @@ function LogSheet({ bookId, close }: { bookId?: string; close: () => void }) {
   )
 }
 
-function AddBookSheet() {
+function AddBookSheet({ onReading }: { onReading?: (bookId: string) => void }) {
   const { t } = useI18n()
   const toast = useToast()
   const refresh = useReadingRefresh()
@@ -264,6 +277,8 @@ function AddBookSheet() {
   const [books, setBooks] = useState<BookVM[] | null>(null)
   const [failed, setFailed] = useState(false)
   const latest = useRef(0)
+  // The form for a book the catalogue lacks takes the sheet over until it is done.
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     const call = ++latest.current
@@ -289,9 +304,26 @@ function AddBookSheet() {
       setBooks((list) => list?.filter((b) => b.id !== book.id) ?? null)
       toast(t('book.movedTo', { shelf: t(`shelf.${status}`) }))
       refresh()
+      if (status === 'reading') onReading?.(book.id)
     } catch {
       toast(t('ui.error'))
     }
+  }
+
+  if (creating) {
+    return (
+      <NewBookForm
+        initialTitle={query.trim()}
+        onCancel={() => setCreating(false)}
+        onDone={(book) => {
+          // Back to the list with just that book, to choose a shelf for it.
+          latest.current++
+          setBooks([book])
+          setFailed(false)
+          setCreating(false)
+        }}
+      />
+    )
   }
 
   return (
@@ -335,6 +367,10 @@ function AddBookSheet() {
           ))
         )}
       </div>
+      <button type="button" className="lnk newbook" onClick={() => setCreating(true)}>
+        <Icon name="circle-plus" />
+        {t('book.new.open')}
+      </button>
     </>
   )
 }

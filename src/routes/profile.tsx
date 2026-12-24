@@ -176,7 +176,7 @@ function Shelf({ reader }: { reader: ReaderProfile }) {
 
   return (
     <>
-      <button type="button" className="btn line wide" onClick={addBook}>
+      <button type="button" className="btn line wide" onClick={() => addBook()}>
         <Icon name="plus" />
         {t('book.addTitle')}
       </button>

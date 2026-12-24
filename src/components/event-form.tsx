@@ -22,6 +22,7 @@ import { zonedTime } from '#/lib/events'
 import { shortDate } from '#/lib/format'
 import { BANKS } from '#/lib/vietqr'
 import type { EventFormOptions, SaveEventResult } from '#/server/events'
+import { NewBookButton, useBooksWithAdded } from './new-book'
 
 const ERROR_TEXT: Record<EventFormField, Partial<Record<EventFormError, MessageKey>>> = {
   title: { required: 'create.event.errorTitle', tooLong: 'create.event.errorTitleLong' },
@@ -107,7 +108,12 @@ export function EventForm({
   const clear = (field: EventFormField) =>
     setErrors((current) => (field in current ? { ...current, [field]: undefined } : current))
 
-  const book = options.books.find((item) => item.id === form.bookId) ?? null
+  const [books, keepBook] = useBooksWithAdded(options.books, ({ id, title, pages }) => ({
+    id,
+    title,
+    pages,
+  }))
+  const book = books.find((item) => item.id === form.bookId) ?? null
   const paid = form.tickets.some((ticket) => /[1-9]/.test(ticket.price))
   const needBank = paid && (!options.bank || editBank)
   const check = costCheck(form.cost, form.tickets)
@@ -135,8 +141,7 @@ export function EventForm({
     ) : null
   }
 
-  function pickBook(id: string) {
-    const chosen = options.books.find((item) => item.id === id) ?? null
+  function pickBook(chosen: { id: string; pages: number } | null) {
     setForm((current) => ({
       ...current,
       bookId: chosen?.id ?? null,
@@ -269,10 +274,10 @@ export function EventForm({
             <select
               className="in"
               value={form.bookId ?? ''}
-              onChange={(e) => pickBook(e.target.value)}
+              onChange={(e) => pickBook(books.find((item) => item.id === e.target.value) ?? null)}
             >
               <option value="">{t('create.event.noBook')}</option>
-              {options.books.map((item) => (
+              {books.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.title}
                 </option>
@@ -280,6 +285,12 @@ export function EventForm({
             </select>
           </Field>
         </div>
+        <NewBookButton
+          onDone={(added) => {
+            keepBook(added)
+            pickBook(added)
+          }}
+        />
         {book && (
           <>
             <div className="g2">

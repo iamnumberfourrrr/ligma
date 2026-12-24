@@ -295,7 +295,7 @@ export async function exportAccount(db: Db, userId: string, now: Date = new Date
       .from(block)
       .where(eq(block.blockerId, userId)),
   ])
-  const [shelf, logs, threads, replies, quotes, swaps, asked, challenges, feedback, badges] =
+  const [shelf, logs, threads, replies, quotes, swaps, asked, challenges, feedback, badges, added] =
     await Promise.all([
       db
         .select({
@@ -376,6 +376,10 @@ export async function exportAccount(db: Db, userId: string, now: Date = new Date
         .select({ badge: userBadge.badge, earnedAt: userBadge.createdAt })
         .from(userBadge)
         .where(eq(userBadge.userId, userId)),
+      db
+        .select({ title: book.title, author: book.author, createdAt: book.createdAt })
+        .from(book)
+        .where(eq(book.addedBy, userId)),
     ])
   return {
     exportedAt: now,
@@ -390,6 +394,7 @@ export async function exportAccount(db: Db, userId: string, now: Date = new Date
     challenges,
     eventFeedback: feedback,
     badges,
+    booksAdded: added,
     eventsHosted: hosted,
     registrations,
     clubs,

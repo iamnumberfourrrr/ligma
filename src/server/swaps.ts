@@ -5,11 +5,12 @@ import { CITIES } from '#/lib/catalog'
 import { POINTS } from '#/lib/plans'
 import type { BookVM, PersonVM, SwapRowVM } from '#/lib/view-models'
 import { currentUser, requireUser } from './auth.server'
+import { bookColumns, listed } from './catalogue.server'
 import { upcoming } from './event-queries.server'
 import { blockedAmong } from './moderation.server'
 import { notifyText } from './notify.server'
 import { awardBadge, awardPointsCapped } from './points.server'
-import { bookColumns, limitReading } from './shelf.server'
+import { limitReading } from './shelf.server'
 import { LEND_DAYS, requestedBy, swapRows } from './swaps.server'
 
 const { swapListing, swapRequest, book, user, event, shelfEntry } = schema
@@ -330,7 +331,7 @@ export const getSwapFormOptions = createServerFn({ method: 'GET' }).handler(
     const me = await requireUser()
     const db = getDb()
     const [books, done, events] = await Promise.all([
-      db.select(bookColumns).from(book).orderBy(asc(book.title)).limit(500),
+      db.select(bookColumns).from(book).where(listed()).orderBy(asc(book.title)).limit(500),
       db
         .select({ bookId: shelfEntry.bookId })
         .from(shelfEntry)
@@ -395,7 +396,7 @@ export const createSwap = createServerFn({ method: 'POST' })
     const [target] = await db
       .select({ id: book.id })
       .from(book)
-      .where(or(eq(book.id, data.bookId), eq(book.slug, data.bookId)))
+      .where(and(listed(), or(eq(book.id, data.bookId), eq(book.slug, data.bookId))))
       .limit(1)
     if (!target) throw new Error('NOT_FOUND')
     if (data.pickupEventId) {

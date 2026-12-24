@@ -133,6 +133,7 @@ export const getHome = createServerFn({ method: 'GET' }).handler(async (): Promi
           title: book.title,
           author: book.author,
           theme: book.theme,
+          coverKey: book.coverKey,
           pages: book.pages,
         })
         .from(shelfEntry)

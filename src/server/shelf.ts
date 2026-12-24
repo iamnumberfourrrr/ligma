@@ -1,12 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, desc, eq, notInArray, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
+import { foldText } from '#/lib/book-entry'
 import { todayKey } from '#/lib/format'
 import { currentStreak } from '#/lib/reading'
 import type { BookVM, ProgressVM } from '#/lib/view-models'
 import { requireUser } from './auth.server'
+import { bookColumns, listed } from './catalogue.server'
 import {
-  bookColumns,
   type LogResult,
   limitReading,
   logReading,
@@ -110,6 +111,7 @@ export const searchCatalogue = createServerFn({ method: 'GET' })
     const me = await requireUser()
     const db = getDb()
     const pattern = likePattern(data.q)
+    const folded = foldText(data.q)
     const mine = db
       .select({ id: shelfEntry.bookId })
       .from(shelfEntry)
@@ -119,11 +121,14 @@ export const searchCatalogue = createServerFn({ method: 'GET' })
       .from(book)
       .where(
         and(
+          listed(),
           notInArray(book.id, mine),
           data.q
             ? or(
                 sql`${book.title} like ${pattern} escape '\\'`,
                 sql`${book.author} like ${pattern} escape '\\'`,
+                // "so do" finds "Số đỏ": the key holds title and author without marks.
+                folded ? sql`${book.matchKey} like ${`%${folded}%`}` : undefined,
               )
             : undefined,
         ),
@@ -138,7 +143,7 @@ export const listBookOptions = createServerFn({ method: 'GET' }).handler(
     const me = await requireUser()
     const db = getDb()
     const [books, shelf] = await Promise.all([
-      db.select(bookColumns).from(book).orderBy(asc(book.title)).limit(500),
+      db.select(bookColumns).from(book).where(listed()).orderBy(asc(book.title)).limit(500),
       db
         .select({ bookId: shelfEntry.bookId, status: shelfEntry.status, page: shelfEntry.page })
         .from(shelfEntry)
