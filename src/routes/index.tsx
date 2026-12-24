@@ -1,7 +1,8 @@
-import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
 import { HrefLink } from '#/components/href-link'
+import { useLogSheet } from '#/components/log-sheet'
 import {
   DayGroups,
   EventCover,
@@ -85,16 +86,10 @@ function Guide({ examples, signedIn }: { examples: HomeData['examples']; signedI
 
 function Home() {
   const { t, locale } = useI18n()
-  const navigate = useNavigate()
   const { user } = Route.useRouteContext()
   const { near, upcoming, mine, examples } = Route.useLoaderData()
 
-  // WIRE(book): replace with `const openLog = useLogSheet()` from '#/components/log-sheet'
-  // (returns `(bookId?: string) => void`). Until then the button opens the book's page.
-  const openLog = (bookId: string) => {
-    const slug = mine?.reading.find((entry) => entry.book.id === bookId)?.book.slug
-    if (slug) void navigate({ to: '/b/$slug', params: { slug } })
-  }
+  const openLog = useLogSheet()
 
   return (
     <AppFrame title={t('home.title')} tab="home">

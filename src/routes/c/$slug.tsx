@@ -430,7 +430,6 @@ function AdminCard({ club }: { club: ClubDetail }) {
           <Icon name="circle-plus" />
           {t('club.newSession')}
         </Link>
-        {/* WIRE(challenge): /create/challenge reads `club` from the search to preselect this club. */}
         <a href={`/create/challenge?club=${encodeURIComponent(club.id)}`} className="btn s line">
           <Icon name="trophy" />
           {t('club.newChallenge')}

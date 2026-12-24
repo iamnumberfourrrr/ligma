@@ -17,7 +17,7 @@ import { slugify } from '#/lib/slug'
 import type { PaymentState } from '#/lib/view-models'
 import { currentUser, requireUser } from './auth.server'
 import { disconnectFromShared } from './chat-socket.server'
-import { managesClub } from './club-queries.server'
+import { managesClub, notifyClubFollowers } from './club-queries.server'
 import {
   cancelEventRow,
   notifyGuests,
@@ -1105,7 +1105,7 @@ export const createEvent = createServerFn({ method: 'POST' })
       `/e/${slug}/manage`,
       { eventId: id },
     )
-    // WIRE(club): when draft.clubId is set, call notifyClubFollowers(draft.clubId, id) here.
+    if (draft.clubId) await notifyClubFollowers(draft.clubId, id)
     return { ok: true, slug }
   })
 

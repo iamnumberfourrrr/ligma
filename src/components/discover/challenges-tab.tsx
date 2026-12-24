@@ -6,7 +6,6 @@ import { READING_CHANGED } from '#/lib/reading'
 import type { ChallengeCardVM } from '#/lib/view-models'
 import { listChallenges } from '#/server/challenges'
 
-// WIRE(discover): mount <ChallengesTab /> for /discover?tab=challenges in src/routes/discover.tsx.
 /** Discover > Challenges: create, the ones you joined, and all the rest. Fetches its own data. */
 export function ChallengesTab() {
   const { t } = useI18n()

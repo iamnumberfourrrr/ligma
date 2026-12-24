@@ -60,7 +60,6 @@ export const listChallenges = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-// WIRE(club): the club page can list these and link to /create/challenge?club=<club id>.
 /** Running challenges of one club, for the club's page. */
 export const listClubChallenges = createServerFn({ method: 'GET' })
   .validator((input: { clubId: string }) => ({ clubId: idOf(input.clubId) }))

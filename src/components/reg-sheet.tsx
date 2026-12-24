@@ -9,6 +9,7 @@ import { clampQuantity, orderTotal } from '#/lib/registration'
 import { openChat } from '#/server/chat'
 import { checkDiscountCode, setClubFollowed } from '#/server/event-page'
 import { type EventDetail, type RegisterResult, registerForEvent } from '#/server/events'
+import { setShelf } from '#/server/shelf'
 
 type Step = 'info' | 'ticket' | 'pay' | 'done'
 
@@ -399,16 +400,21 @@ export function RegSheet({
         </a>
       )}
       {event.book && signedIn && !event.bookOnShelf && (
-        // WIRE(book): add the book to the shelf as "reading" in place, with the book area's shelf action.
-        <Link
-          to="/b/$slug"
-          params={{ slug: event.book.slug }}
+        <button
+          type="button"
           className="btn line s"
-          onClick={onClose}
+          onClick={() => {
+            const bookId = event.book?.id
+            if (!bookId) return
+            void setShelf({ data: { bookId, status: 'reading' } })
+              .then(() => toast(t('event.done.bookAdded')))
+              .catch(() => toast(t('ui.error')))
+            onClose()
+          }}
         >
           <Icon name="books" />
           {t('event.done.addBook', { title: event.book.title })}
-        </Link>
+        </button>
       )}
       <div className="row c">
         <a

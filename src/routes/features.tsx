@@ -30,8 +30,6 @@ function Features() {
       {FEATURE_GROUPS.map((group) => (
         <Section key={group.key} title={t(`features.group.${group.key}` as MessageKey)}>
           {group.rows.map((row) => (
-            // WIRE(manage): the "Approve guests" row adds `filter=pending` next to `tab=guests`;
-            // the manage screen should preselect its pending filter from that search param.
             <HrefLink
               key={row.key}
               href={featureHref(row.target, examples, Boolean(user))}

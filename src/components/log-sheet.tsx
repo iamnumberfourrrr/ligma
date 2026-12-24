@@ -15,7 +15,6 @@ export function useReadingRefresh(): () => void {
   }, [router])
 }
 
-// WIRE(home): pass useLogSheet() as onLog to the home screen's <ProgressCard> rows; WIRE(club): same for a club's book of the month.
 /**
  * Opens the "Log reading" sheet, on `bookId` when given. Signed-out visitors are sent to
  * sign in instead.

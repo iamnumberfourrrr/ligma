@@ -236,7 +236,6 @@ export const submitFeedback = createServerFn({ method: 'POST' })
   })
 
 /** Follows or unfollows a club's calendar from an event page. Returns the new state. */
-// WIRE(club): the club area owns following; point the event page at its export and drop this.
 export const setClubFollowed = createServerFn({ method: 'POST' })
   .validator((input: { clubId: string; following: boolean }) => ({
     clubId: String(input.clubId).slice(0, 64),

@@ -160,6 +160,7 @@ const vi = {
   'event.done.inHintGuest': 'Vé ở dưới và đã gửi vào email của bạn.',
   'event.done.ticketLink': 'Mở liên kết vé của bạn',
   'event.done.addBook': 'Thêm "{title}" vào tủ sách',
+  'event.done.bookAdded': 'Đã thêm vào Đang đọc',
   'event.done.follow': 'Theo dõi {name}',
   'event.done.accountNote': 'Tạo tài khoản để theo dõi CLB, lưu tủ sách và nhận nhắc lịch.',
 } as const
@@ -322,6 +323,7 @@ const en: Record<keyof typeof vi, string> = {
   'event.done.inHintGuest': 'Your ticket is below and in your email.',
   'event.done.ticketLink': 'Open your ticket link',
   'event.done.addBook': 'Add "{title}" to your shelf',
+  'event.done.bookAdded': 'Added to Reading',
   'event.done.follow': 'Follow {name}',
   'event.done.accountNote': 'Create an account to follow clubs, keep a shelf and get reminders.',
 }

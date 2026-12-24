@@ -9,7 +9,6 @@ import { listSwaps, type SwapLists } from '#/server/swaps'
 
 type Kind = 'all' | 'lend' | 'swap' | 'give'
 
-// WIRE(discover): mount <SwapTab /> for /discover?tab=swap in src/routes/discover.tsx.
 /**
  * Discover > Swap: list a book, filter by kind and city, your listings, your requests
  * and what is on offer. Fetches its own data; a row opens the listing's sheet.

@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
+import { ChallengesTab } from '#/components/discover/challenges-tab'
+import { SwapTab } from '#/components/discover/swap-tab'
 import { BookRow, Chip, Chips, ClubRow, DayGroups, Icon, Section, Tabs } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
@@ -269,10 +271,8 @@ function Discover() {
           </div>
         </>
       )}
-      {/* WIRE(challenge): render <ChallengesTab /> from '#/components/discover/challenges-tab' here. */}
-      {tab === 'challenges' && <div data-tab="challenges" />}
-      {/* WIRE(swap): render <SwapTab /> from '#/components/discover/swap-tab' here; it can read the shared `city` chip from Route.useSearch(). */}
-      {tab === 'swap' && <div data-tab="swap" />}
+      {tab === 'challenges' && <ChallengesTab />}
+      {tab === 'swap' && <SwapTab />}
     </AppFrame>
   )
 }
