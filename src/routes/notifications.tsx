@@ -1,19 +1,22 @@
-import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
 import { AppFrame, NeedSignIn, refreshNavBadges } from '#/components/app-frame'
-import { Empty, Icon } from '#/components/ui'
+import { Icon, Section } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
 import { NOTIFICATION_LOOK } from '#/lib/catalog'
 import { ago } from '#/lib/format'
+import { notificationLink, splitNotifications } from '#/lib/notifications'
 import {
   listNotifications,
+  markNotificationRead,
   markNotificationsRead,
   type NotificationItem,
 } from '#/server/notifications'
 
 export const Route = createFileRoute('/notifications')({
   loader: () => listNotifications(),
+  staleTime: 0,
   component: NotificationsPage,
 })
 
@@ -31,85 +34,101 @@ const TEXT: Partial<Record<NotificationItem['type'], MessageKey>> = {
   event_reminder: 'notif.eventReminder',
 }
 
-/** Notifications a host receives open the guest list; the rest open the event. */
-const FOR_HOST: ReadonlySet<NotificationItem['type']> = new Set([
-  'new_registration',
-  'registration_cancelled',
-])
-
-/** Where a notification leads: its own link, or its event. */
-function linkOf(item: NotificationItem): string {
-  if (item.link?.startsWith('/')) return item.link
-  if (item.event && item.type !== 'event_removed') {
-    return FOR_HOST.has(item.type) ? `/e/${item.event.slug}/manage` : `/e/${item.event.slug}`
-  }
-  return '/discover'
-}
-
-/**
- * TODO(notifications): the reference's screen (V.notifications, lines 1251-1257): "New"
- * and "Earlier" sections, a "Mark all read" action in the top bar, and reading one
- * notification when it is opened rather than all on arrival.
- */
 function NotificationsPage() {
-  const items = Route.useLoaderData()
+  const loaded = Route.useLoaderData()
   const { user } = Route.useRouteContext()
   const { t } = useI18n()
-  const hasUnread = items.some((item) => !item.read)
+  const router = useRouter()
+  /** Ids read on this screen since it loaded, so a row settles before the reload lands. */
+  const [readHere, setReadHere] = useState<ReadonlySet<string>>(new Set())
+  const [allRead, setAllRead] = useState(false)
 
-  // Opening the tab is what reads them. The list keeps its "new" marks until the next visit.
-  useEffect(() => {
-    if (hasUnread) {
-      void markNotificationsRead()
-        .then(refreshNavBadges)
-        .catch(() => {})
+  const items = loaded.map((item) =>
+    allRead || readHere.has(item.id) ? { ...item, read: true } : item,
+  )
+  const { fresh, earlier } = splitNotifications(items)
+
+  async function readAll() {
+    setAllRead(true)
+    try {
+      await markNotificationsRead()
+      refreshNavBadges()
+      await router.invalidate()
+    } catch {
+      setAllRead(false)
     }
-  }, [hasUnread])
+  }
+
+  async function open(item: NotificationItem) {
+    const link = notificationLink(item)
+    if (!item.read) {
+      setReadHere((current) => new Set(current).add(item.id))
+      try {
+        await markNotificationRead({ data: { id: item.id } })
+        refreshNavBadges()
+      } catch {
+        // The row stays unread on the server; opening it still works.
+      }
+    }
+    if (link) router.history.push(link)
+    else void router.invalidate()
+  }
+
+  // On a phone the top bar has no room for it beside the title, so it moves to the heading.
+  const readAllButton = (place: 'top' | 'sec') => (
+    <button type="button" className={`lang rdall-${place}`} onClick={readAll}>
+      {t('notif.readAll')}
+    </button>
+  )
 
   return (
-    <AppFrame title={t('notif.title')} tab="notifications">
+    <AppFrame
+      title={t('notif.title')}
+      tab="notifications"
+      right={user && fresh.length > 0 ? readAllButton('top') : undefined}
+    >
       {!user ? (
         <NeedSignIn>{t('notif.signedOut')}</NeedSignIn>
-      ) : items.length === 0 ? (
-        <Empty
-          icon="bell"
-          action={
-            <Link to="/discover" className="btn line">
-              {t('soon.back')}
-            </Link>
-          }
-        >
-          {t('notif.empty')}
-        </Empty>
       ) : (
-        <div>
-          {items.map((item) => (
-            <NotificationRow key={item.id} item={item} />
-          ))}
-        </div>
+        <>
+          {fresh.length > 0 && (
+            <Section title={t('notif.groupNew')} link={readAllButton('sec')}>
+              {fresh.map((item) => (
+                <NotificationRow key={item.id} item={item} onOpen={open} />
+              ))}
+            </Section>
+          )}
+          <Section title={t('notif.groupEarlier')}>
+            {earlier.length === 0 ? (
+              <p className="muted">{items.length === 0 ? t('notif.empty') : '—'}</p>
+            ) : (
+              earlier.map((item) => <NotificationRow key={item.id} item={item} onOpen={open} />)
+            )}
+          </Section>
+        </>
       )}
     </AppFrame>
   )
 }
 
-function NotificationRow({ item }: { item: NotificationItem }) {
+function NotificationRow({
+  item,
+  onOpen,
+}: {
+  item: NotificationItem
+  onOpen: (item: NotificationItem) => void
+}) {
   const { t, locale } = useI18n()
-  const router = useRouter()
   const look = NOTIFICATION_LOOK[item.type]
   const key = TEXT[item.type]
   const text =
     item.body ??
     (key ? t(key, { name: item.actor?.name ?? '', event: item.event?.title ?? '' }) : '')
-  const href = linkOf(item)
   return (
-    <a
-      href={href}
+    <button
+      type="button"
       className={item.read ? 'li note2' : 'li note2 un'}
-      onClick={(event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey) return
-        event.preventDefault()
-        router.history.push(href)
-      }}
+      onClick={() => onOpen(item)}
     >
       <span className={`ni ${look?.tone ?? ''}`}>
         <Icon name={look?.icon ?? 'bell'} />
@@ -124,6 +143,6 @@ function NotificationRow({ item }: { item: NotificationItem }) {
         </time>
       </span>
       {!item.read && <span className="dot" />}
-    </a>
+    </button>
   )
 }

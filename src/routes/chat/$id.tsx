@@ -1,13 +1,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { Avatar } from '#/components/avatar'
-import { BackIcon } from '#/components/icons'
-import { ReportButton } from '#/components/report-button'
+import { AppFrame, Missing, NeedSignIn, refreshNavBadges } from '#/components/app-frame'
+import { Avatar, Chips, Icon, useSheet, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
-import { MAX_MESSAGE_LENGTH } from '#/lib/chat'
+import { groupByDay, MAX_MESSAGE_LENGTH, MAX_PIN_LENGTH, QUICK_REPLIES } from '#/lib/chat'
 import { useChatSocket } from '#/lib/chat-socket'
-import { formatTime } from '#/lib/format'
+import { dayLabel, hm, zoned } from '#/lib/format'
+import { REPORT_REASONS, type ReportReason } from '#/lib/moderation'
 import {
   type ChatMessage,
   type ChatThread,
@@ -16,7 +16,9 @@ import {
   getNewMessages,
   getOlderMessages,
   sendMessage,
+  setPinnedNote,
 } from '#/server/chat'
+import { reportContent } from '#/server/moderation'
 
 export const Route = createFileRoute('/chat/$id')({
   loader: ({ params }) => getChat({ data: { id: params.id } }),
@@ -25,25 +27,22 @@ export const Route = createFileRoute('/chat/$id')({
   component: ChatThreadPage,
 })
 
-const KIND_LABEL: Record<ChatThread['kind'], MessageKey> = {
-  direct: 'chat.kindDirect',
-  group: 'chat.kindGroup',
-  event: 'chat.kindEvent',
-  club: 'chat.kindClub',
-}
-
 function ChatThreadPage() {
   const thread = Route.useLoaderData()
+  const { user } = Route.useRouteContext()
   const { t } = useI18n()
+  if (!user) {
+    return (
+      <AppFrame title={t('chat.title')} back="/chat" tab="chat">
+        <NeedSignIn>{t('chat.signedOutThread')}</NeedSignIn>
+      </AppFrame>
+    )
+  }
   if (!thread) {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-6">
-        <h1 className="font-serif text-2xl font-bold">{t('chat.notFound')}</h1>
-        <p className="mt-2 text-ink-soft">{t('chat.notFoundHint')}</p>
-        <Link to="/chat" className="btn btn-primary mt-6 self-start">
-          {t('chat.backToChats')}
-        </Link>
-      </main>
+      <AppFrame title={t('chat.title')} back="/chat" tab="chat">
+        <Missing>{t('chat.notFoundHint')}</Missing>
+      </AppFrame>
     )
   }
   return <ThreadView key={thread.id} thread={thread} />
@@ -58,17 +57,22 @@ function merge(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
 
 function ThreadView({ thread }: { thread: ChatThread }) {
   const { t, locale } = useI18n()
+  const toast = useToast()
+  const sheet = useSheet()
   const [messages, setMessages] = useState(thread.messages)
+  const [pin, setPin] = useState(thread.pinnedNote)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
-  const [failed, setFailed] = useState(false)
   const [hasMore, setHasMore] = useState(thread.hasMore)
   const [loadingOlder, setLoadingOlder] = useState(false)
-  /** The message whose actions (delete, report) are showing. */
-  const [selected, setSelected] = useState<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
   const latest = useRef(0)
   latest.current = messages.at(-1)?.at ?? 0
+
+  // Opening the thread read it on the server: let the nav badge catch up.
+  useEffect(() => {
+    refreshNavBadges()
+  }, [])
 
   // New messages and deletions arrive over a WebSocket. Each time it opens (first
   // connect, or after the network dropped) one fetch picks up what was missed.
@@ -102,12 +106,11 @@ function ThreadView({ thread }: { thread: ChatThread }) {
   }
 
   async function remove(id: string) {
-    setSelected(null)
     try {
       await deleteMessage({ data: { messageId: id } })
       setMessages((current) => current.filter((m) => m.id !== id))
     } catch {
-      setFailed(true)
+      toast(t('chat.errorDelete'))
     }
   }
 
@@ -117,196 +120,362 @@ function ThreadView({ thread }: { thread: ChatThread }) {
     end.current?.scrollIntoView({ block: 'end' })
   }, [newest])
 
-  async function send() {
-    const body = draft.trim()
+  async function send(text: string) {
+    const body = text.trim()
     if (!body || sending) return
     setSending(true)
-    setFailed(false)
     try {
       const sent = await sendMessage({ data: { id: thread.id, body } })
       setMessages((current) => merge(current, [sent]))
-      setDraft('')
-    } catch {
-      setFailed(true)
+      if (text === draft) setDraft('')
+    } catch (error) {
+      const code = error instanceof Error ? error.message : ''
+      toast(
+        t(
+          code === 'BLOCKED'
+            ? 'chat.errorBlocked'
+            : code === 'RATE_LIMITED'
+              ? 'chat.errorSlowDown'
+              : 'chat.errorSend',
+        ),
+      )
     } finally {
       setSending(false)
     }
   }
 
+  const openActions = (message: ChatMessage) =>
+    sheet.open(
+      (close) => (
+        <MessageActions
+          message={message}
+          mine={message.sender.id === thread.meId}
+          canModerate={thread.canModerate}
+          onDelete={() => {
+            close()
+            void remove(message.id)
+          }}
+          onClose={close}
+        />
+      ),
+      t('chat.messageActions'),
+    )
+
+  const openPin = () =>
+    sheet.open(
+      (close) => (
+        <PinForm
+          chatId={thread.id}
+          note={pin ?? ''}
+          onSaved={(note) => {
+            setPin(note)
+            close()
+          }}
+        />
+      ),
+      t('chat.pinTitle'),
+    )
+
   const title = thread.title || t('chat.untitled')
-  const heading = (
-    <span className="min-w-0">
-      <span className="block truncate font-bold">{title}</span>
-      <span className="block text-xs text-ink-soft">{t(KIND_LABEL[thread.kind])}</span>
-    </span>
-  )
-  const linkClass = 'flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-1 hover:bg-sunken'
+  const direct = thread.kind === 'direct'
+  const quick = QUICK_REPLIES[direct ? 'direct' : 'shared'][locale]
+  const days = groupByDay(messages, (at) => zoned(at).key)
+  const info = t('chat.open')
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-      <header className="sticky top-0 z-10 flex items-center gap-1 border-b border-line bg-ground px-2 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1">
-        <Link
-          to="/chat"
-          aria-label={t('chat.backToChats')}
-          className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-sunken"
-        >
-          <BackIcon />
-        </Link>
-        <h1 className="flex min-w-0 flex-1 text-base">
-          {thread.link?.to === 'event' ? (
-            <Link to="/e/$slug" params={{ slug: thread.link.value }} className={linkClass}>
-              {heading}
-            </Link>
-          ) : thread.link?.to === 'club' ? (
-            <Link to="/c/$slug" params={{ slug: thread.link.value }} className={linkClass}>
-              {heading}
-            </Link>
-          ) : thread.link?.to === 'user' ? (
-            <Link to="/u/$id" params={{ id: thread.link.value }} className={linkClass}>
-              {heading}
-            </Link>
-          ) : (
-            <span className="flex min-h-11 items-center px-1">{heading}</span>
+    <AppFrame
+      title={title}
+      back="/chat"
+      tab="chat"
+      hideNav
+      noAd
+      right={
+        thread.link?.to === 'event' ? (
+          <Link to="/e/$slug" params={{ slug: thread.link.value }} className="ib" aria-label={info}>
+            <Icon name="info-circle" />
+          </Link>
+        ) : thread.link?.to === 'club' ? (
+          <Link to="/c/$slug" params={{ slug: thread.link.value }} className="ib" aria-label={info}>
+            <Icon name="info-circle" />
+          </Link>
+        ) : thread.link?.to === 'user' ? (
+          <Link to="/u/$id" params={{ id: thread.link.value }} className="ib" aria-label={info}>
+            <Icon name="info-circle" />
+          </Link>
+        ) : undefined
+      }
+    >
+      {pin ? (
+        <p className="pin">
+          <Icon name="pin" />
+          <span className="grow">{pin}</span>
+          {thread.canPin && (
+            <button type="button" className="ib" aria-label={t('chat.pinEdit')} onClick={openPin}>
+              <Icon name="pencil" />
+            </button>
           )}
-        </h1>
-      </header>
+        </p>
+      ) : (
+        thread.canPin && (
+          <button type="button" className="btn s line" onClick={openPin}>
+            <Icon name="pin" />
+            {t('chat.pinAdd')}
+          </button>
+        )
+      )}
+      {direct && thread.replyMinutes !== null && thread.replyMinutes <= 60 && (
+        <p className="muted sm center">{t('chat.repliesFast')}</p>
+      )}
 
-      <main className="flex flex-1 flex-col justify-end px-4 py-4">
+      {hasMore && (
+        <p className="center">
+          <button type="button" className="btn s line" disabled={loadingOlder} onClick={loadOlder}>
+            {t('chat.loadOlder')}
+          </button>
+        </p>
+      )}
+      <div className="msgs" id="msgs" role="log" aria-label={t('chat.messagesLabel')}>
         {messages.length === 0 ? (
-          <p className="mx-auto max-w-[40ch] py-10 text-center text-ink-soft">
-            {t('chat.threadEmpty')}
-          </p>
+          <p className="muted center">{t('chat.hello')}</p>
         ) : (
-          <>
-            {hasMore && (
-              <button
-                type="button"
-                disabled={loadingOlder}
-                onClick={loadOlder}
-                className="btn btn-quiet mb-2 self-center"
-              >
-                {loadingOlder ? t('reg.working') : t('chat.loadOlder')}
-              </button>
-            )}
-            <ol aria-label={t('chat.messagesLabel')} aria-live="polite" className="flex flex-col">
-              {messages.map((message, index) => {
+          days.map((day) => (
+            <DayRun key={day.key} at={day.at}>
+              {day.messages.map((message) => {
                 const mine = message.sender.id === thread.meId
-                const previous = messages[index - 1]
-                const startsRun =
-                  !previous ||
-                  previous.sender.id !== message.sender.id ||
-                  message.at - previous.at > 5 * 60_000
-                const showName = startsRun && !mine && thread.kind !== 'direct'
                 return (
-                  <li
-                    key={message.id}
-                    className={`flex max-w-[85%] gap-2 ${mine ? 'self-end' : 'self-start'} ${startsRun ? 'mt-3' : 'mt-1'}`}
-                  >
-                    {!mine && thread.kind !== 'direct' && (
-                      <span className="w-8 shrink-0">
-                        {startsRun && (
-                          <Avatar
-                            name={message.sender.name}
-                            image={message.sender.image}
-                            className="size-8 text-sm"
-                          />
-                        )}
-                      </span>
+                  <div key={message.id} className={mine ? 'msg mine' : 'msg'}>
+                    {!mine && (
+                      <Avatar
+                        name={message.sender.name}
+                        hue={message.sender.hue}
+                        image={message.sender.image}
+                        size="sm"
+                      />
                     )}
-                    <div className={`min-w-0 ${mine ? 'text-right' : ''}`}>
-                      {showName && (
-                        <p className="mb-0.5 text-xs font-bold text-ink-soft">
-                          {message.sender.name}
-                        </p>
-                      )}
-                      <button
-                        type="button"
-                        aria-expanded={selected === message.id}
-                        onClick={() => setSelected(selected === message.id ? null : message.id)}
-                        className={`inline-block rounded-2xl px-3.5 py-2 text-left leading-snug whitespace-pre-line [overflow-wrap:anywhere] ${
-                          mine ? 'bg-primary text-primary-ink' : 'border border-line bg-surface'
-                        }`}
-                      >
-                        {mine && <span className="sr-only">{t('chat.you')}: </span>}
-                        {message.body}
-                      </button>
-                      {selected === message.id && (
-                        <div className={`flex gap-4 ${mine ? 'justify-end' : ''}`}>
-                          {(mine || thread.canModerate) && (
-                            <button
-                              type="button"
-                              onClick={() => remove(message.id)}
-                              className="min-h-11 text-sm font-bold text-danger underline"
-                            >
-                              {t('chat.delete')}
-                            </button>
-                          )}
-                          {!mine && (
-                            <ReportButton
-                              targetType="message"
-                              targetId={message.id}
-                              label={t('report.message')}
-                            />
-                          )}
-                        </div>
-                      )}
-                      {startsRun && (
-                        <time
-                          dateTime={new Date(message.at).toISOString()}
-                          className="mt-0.5 block text-xs text-ink-soft tabular-nums"
-                        >
-                          {formatTime(new Date(message.at), 'Asia/Ho_Chi_Minh', locale)}
-                        </time>
-                      )}
-                    </div>
-                  </li>
+                    <button
+                      type="button"
+                      className="bb"
+                      aria-haspopup="dialog"
+                      onClick={() => openActions(message)}
+                    >
+                      {!direct && !mine && <b className="sm">{message.sender.name}</b>}
+                      {mine && <span className="sr-only">{t('chat.you')}: </span>}
+                      <span className="tx">{message.body}</span>
+                      <span className="tm">{hm(message.at)}</span>
+                    </button>
+                  </div>
                 )
               })}
-            </ol>
-          </>
+            </DayRun>
+          ))
         )}
         <div ref={end} />
-      </main>
+      </div>
 
       <form
-        className="sticky bottom-0 border-t border-line bg-surface px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="compose"
         onSubmit={(e) => {
           e.preventDefault()
-          void send()
+          void send(draft)
         }}
       >
-        <div className="flex items-end gap-2">
-          <label htmlFor="message" className="sr-only">
-            {t('chat.messageLabel')}
-          </label>
-          <textarea
+        {connection === 'offline' && (
+          <p role="status" className="muted sm center">
+            {t('chat.reconnecting')}
+          </p>
+        )}
+        <div className="qr2">
+          {quick.map((text) => (
+            <button
+              key={text}
+              type="button"
+              className="chip"
+              disabled={sending}
+              onClick={() => void send(text)}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+        <div className="cbox">
+          <input
+            className="in"
             id="message"
-            rows={1}
+            name="tx"
+            autoComplete="off"
             maxLength={MAX_MESSAGE_LENGTH}
             value={draft}
-            placeholder={t('chat.messagePlaceholder')}
             onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter sends; Shift+Enter makes a new line. Composing Vietnamese with an IME must not send.
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                void send()
-              }
-            }}
-            aria-describedby="message-error"
-            className="field-input max-h-32 min-h-12 flex-1 resize-none [field-sizing:content]"
+            placeholder={t('chat.placeholder')}
+            aria-label={t('chat.placeholder')}
           />
-          <button type="submit" disabled={sending || !draft.trim()} className="btn btn-primary">
-            {t('chat.send')}
+          <button
+            type="submit"
+            className="btn"
+            aria-label={t('chat.send')}
+            disabled={sending || !draft.trim()}
+          >
+            <Icon name="send" />
           </button>
         </div>
-        <p id="message-error" role="alert" className="text-sm font-medium text-danger">
-          {failed ? t('chat.errorSend') : ''}
-        </p>
-        <p role="status" className="text-sm text-ink-soft">
-          {connection === 'offline' ? t('chat.reconnecting') : ''}
-        </p>
       </form>
-    </div>
+    </AppFrame>
+  )
+}
+
+/** One day's messages under its date line. */
+function DayRun({ at, children }: { at: number; children: React.ReactNode }) {
+  const { locale } = useI18n()
+  const [label, weekday] = dayLabel(at, locale)
+  return (
+    <>
+      <p className="dsep">
+        <time dateTime={new Date(at).toISOString()}>
+          {label} · {weekday}
+        </time>
+      </p>
+      {children}
+    </>
+  )
+}
+
+const REASON_LABEL: Record<ReportReason, MessageKey> = {
+  spam: 'report.reasonSpam',
+  harassment: 'report.reasonHarassment',
+  inappropriate: 'report.reasonInappropriate',
+  scam: 'report.reasonScam',
+  other: 'report.reasonOther',
+}
+
+/** The sheet behind a bubble: delete your own message, or report someone else's. */
+function MessageActions({
+  message,
+  mine,
+  canModerate,
+  onDelete,
+  onClose,
+}: {
+  message: ChatMessage
+  mine: boolean
+  canModerate: boolean
+  onDelete: () => void
+  onClose: () => void
+}) {
+  const { t } = useI18n()
+  const toast = useToast()
+  const [reason, setReason] = useState<ReportReason>('spam')
+  const [reporting, setReporting] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  async function report() {
+    setBusy(true)
+    try {
+      await reportContent({
+        data: { targetType: 'message', targetId: message.id, reason, details: '' },
+      })
+      toast(t('report.sentTitle'))
+      onClose()
+    } catch {
+      toast(t('report.failed'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <h2 className="sht">{mine ? t('chat.yourMessage') : message.sender.name}</h2>
+      <p className="quoted">{message.body}</p>
+      {reporting ? (
+        <>
+          <p className="muted sm">{t('report.why')}</p>
+          <Chips
+            mini
+            label={t('report.why')}
+            items={REPORT_REASONS.map((id) => ({ id, label: t(REASON_LABEL[id]) }))}
+            value={reason}
+            onChange={setReason}
+          />
+          <button type="button" className="btn wide" disabled={busy} onClick={report}>
+            <Icon name="flag" />
+            {t('report.send')}
+          </button>
+        </>
+      ) : (
+        <>
+          {(mine || canModerate) && (
+            <button type="button" className="btn danger wide" onClick={onDelete}>
+              <Icon name="trash" />
+              {t('chat.delete')}
+            </button>
+          )}
+          {!mine && (
+            <button type="button" className="btn line wide" onClick={() => setReporting(true)}>
+              <Icon name="flag" />
+              {t('report.message')}
+            </button>
+          )}
+        </>
+      )}
+      <button type="button" className="btn line wide" onClick={onClose}>
+        {t('ui.close')}
+      </button>
+    </>
+  )
+}
+
+/** The host's or admin's form for the note pinned at the top of the chat. */
+function PinForm({
+  chatId,
+  note,
+  onSaved,
+}: {
+  chatId: string
+  note: string
+  onSaved: (note: string | null) => void
+}) {
+  const { t } = useI18n()
+  const toast = useToast()
+  const [value, setValue] = useState(note)
+  const [busy, setBusy] = useState(false)
+
+  async function save(next: string) {
+    setBusy(true)
+    try {
+      const saved = await setPinnedNote({ data: { id: chatId, note: next } })
+      onSaved(saved.pinnedNote)
+    } catch {
+      toast(t('ui.error'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void save(value)
+      }}
+    >
+      <h2 className="sht">{t('chat.pinTitle')}</h2>
+      <label className="f">
+        {t('chat.pinLabel')}
+        <input
+          className="in"
+          value={value}
+          maxLength={MAX_PIN_LENGTH}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={t('chat.pinPlaceholder')}
+        />
+      </label>
+      <button type="submit" className="btn wide" disabled={busy}>
+        <Icon name="pin" />
+        {t('ui.save')}
+      </button>
+      {note && (
+        <button type="button" className="btn line wide" disabled={busy} onClick={() => save('')}>
+          {t('chat.pinRemove')}
+        </button>
+      )}
+    </form>
   )
 }

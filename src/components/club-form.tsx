@@ -1,116 +1,224 @@
 import { useState } from 'react'
 import { useI18n } from '#/i18n'
-import type { ClubInput } from '#/server/clubs'
-import { ImageField } from './image-field'
+import type { MessageKey } from '#/i18n/messages'
+import { CITIES, clubInitials, GENRES, genreName, ONLINE, THEMES, themeName } from '#/lib/catalog'
+import { CLUB_LINE_MAX, CLUB_NAME_MAX, CLUB_TEXT_MAX, type ClubInput, parsePerks } from '#/lib/club'
+import { Icon } from './icons'
+import { Toggle } from './ui/atoms'
+import { useToast } from './ui/overlay'
 
-/** Name, description, avatar and cover of a club; shared by create and edit. */
+const ERROR: Record<string, MessageKey> = {
+  INVALID_NAME: 'club.form.errorName',
+  INVALID_PRICE: 'club.form.errorPrice',
+  RATE_LIMITED: 'club.form.errorLimit',
+  PROFILE_INCOMPLETE: 'club.form.errorProfile',
+}
+
+/**
+ * The club form of the reference: a live preview of the club's tile on its cloth, the
+ * cloth swatches, then name, genre, city, book, description, schedule, venue, rules,
+ * the paid tier and whether joining needs approval. Shared by create and edit.
+ */
 export function ClubForm({
   initial,
-  submitLabel,
+  books,
+  mode,
   onSubmit,
 }: {
   initial: ClubInput
-  submitLabel: string
+  books: readonly { id: string; title: string }[]
+  mode: 'create' | 'edit'
   onSubmit: (club: ClubInput) => Promise<void>
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const toast = useToast()
   const [form, setForm] = useState(initial)
-  const [uploading, setUploading] = useState(0)
+  const [perksText, setPerksText] = useState(initial.perks.join('\n'))
   const [busy, setBusy] = useState(false)
-  const [nameMissing, setNameMissing] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const track = (active: boolean) => setUploading((n) => n + (active ? 1 : -1))
+  const set = <K extends keyof ClubInput>(key: K, value: ClubInput[K]) =>
+    setForm((current) => ({ ...current, [key]: value }))
 
   async function submit() {
-    setFailed(false)
     if (!form.name.trim()) {
-      setNameMissing(true)
-      document.getElementById('club-name')?.focus()
+      document.getElementById('cl-name')?.focus()
       return
     }
     setBusy(true)
     try {
-      await onSubmit(form)
-    } catch {
-      setFailed(true)
+      await onSubmit({ ...form, perks: parsePerks(perksText) })
+    } catch (error) {
+      const code = error instanceof Error ? error.message : ''
+      toast(t(ERROR[code] ?? 'ui.error'))
       setBusy(false)
     }
   }
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void submit()
-      }}
-    >
-      <div>
-        <label htmlFor="club-name" className="block text-sm font-bold">
-          {t('club.name')}
-        </label>
-        <input
-          id="club-name"
-          required
-          maxLength={80}
-          value={form.name}
-          onChange={(e) => {
-            setForm({ ...form, name: e.target.value })
-            setNameMissing(false)
-          }}
-          aria-invalid={nameMissing ? true : undefined}
-          aria-describedby="club-name-error"
-          className="field-input mt-1.5"
-        />
-        <p id="club-name-error" role="alert" className="mt-1 text-sm text-danger">
-          {nameMissing ? t('club.errorName') : ''}
-        </p>
+    <>
+      <div className="pvw">
+        <span className={`cb big c-${form.theme}`} aria-hidden="true">
+          {clubInitials(form.name || t('club.form.previewInitials'))}
+        </span>
+        <div>
+          <p className="muted sm">{t('club.form.preview')}</p>
+          <b>{form.name || t('club.form.previewName')}</b>
+          <p className="muted sm">
+            {form.city} · {genreName(form.genre, locale)}
+          </p>
+        </div>
       </div>
-
-      <div>
-        <label htmlFor="club-description" className="block text-sm font-bold">
-          {t('club.description')}
-        </label>
-        <p id="club-description-hint" className="mt-0.5 text-sm text-ink-soft">
-          {t('club.descriptionHint')}
-        </p>
-        <textarea
-          id="club-description"
-          maxLength={1000}
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          aria-describedby="club-description-hint"
-          className="field-input mt-1.5"
-        />
+      {/* biome-ignore lint/a11y/useSemanticElements: a row of swatches, not a form group with a legend. */}
+      <div className="sws" role="group" aria-label={t('club.form.cloth')}>
+        {THEMES.map((theme) => (
+          <button
+            key={theme.id}
+            type="button"
+            className={`swt c-${theme.id}`}
+            aria-pressed={form.theme === theme.id}
+            aria-label={themeName(theme.id, locale)}
+            title={themeName(theme.id, locale)}
+            onClick={() => set('theme', theme.id)}
+          />
+        ))}
       </div>
-
-      <ImageField
-        kind="avatars"
-        shape="round"
-        label={t('club.avatar')}
-        value={form.avatarKey}
-        onChange={(avatarKey) => setForm((f) => ({ ...f, avatarKey }))}
-        onBusyChange={track}
-      />
-      <ImageField
-        kind="covers"
-        shape="wide"
-        label={t('club.cover')}
-        hint={t('club.coverHint')}
-        value={form.coverKey}
-        onChange={(coverKey) => setForm((f) => ({ ...f, coverKey }))}
-        onBusyChange={track}
-      />
-
-      <div>
-        <button type="submit" disabled={busy || uploading > 0} className="btn btn-primary w-full">
-          {busy ? t('onboard.saving') : submitLabel}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <label className="f">
+          {t('club.form.name')}
+          <input
+            className="in"
+            id="cl-name"
+            required
+            maxLength={CLUB_NAME_MAX}
+            value={form.name}
+            onChange={(e) => set('name', e.target.value)}
+            placeholder="Hội Đọc Sáng Sớm"
+          />
+        </label>
+        <div className="g2">
+          <label className="f">
+            {t('club.form.genre')}
+            <select
+              className="in"
+              value={form.genre}
+              onChange={(e) =>
+                set('genre', GENRES.find((g) => g.id === e.target.value)?.id ?? form.genre)
+              }
+            >
+              {GENRES.map((genre) => (
+                <option key={genre.id} value={genre.id}>
+                  {genreName(genre.id, locale)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="f">
+            {t('club.form.city')}
+            <select className="in" value={form.city} onChange={(e) => set('city', e.target.value)}>
+              {[...CITIES, ONLINE].map((city) => (
+                <option key={city}>{city}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className="f">
+          {t(mode === 'create' ? 'club.form.firstBook' : 'club.form.currentBook')}
+          <select
+            className="in"
+            value={form.currentBookId ?? ''}
+            onChange={(e) => set('currentBookId', e.target.value || null)}
+          >
+            <option value="">{t('club.form.chooseLater')}</option>
+            {books.map((book) => (
+              <option key={book.id} value={book.id}>
+                {book.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="f">
+          {t('club.form.about')}
+          <textarea
+            className="in"
+            maxLength={CLUB_TEXT_MAX}
+            value={form.description}
+            onChange={(e) => set('description', e.target.value)}
+          />
+        </label>
+        <label className="f">
+          {t('club.form.schedule')}
+          <input
+            className="in"
+            maxLength={CLUB_LINE_MAX}
+            value={form.schedule}
+            onChange={(e) => set('schedule', e.target.value)}
+            placeholder="Thứ Bảy tuần 2 và 4, 19:30"
+          />
+        </label>
+        <label className="f">
+          {t('club.form.venue')}
+          <input
+            className="in"
+            maxLength={CLUB_LINE_MAX}
+            value={form.venue}
+            onChange={(e) => set('venue', e.target.value)}
+          />
+        </label>
+        <label className="f">
+          {t('club.form.rules')}
+          <input
+            className="in"
+            maxLength={CLUB_LINE_MAX * 2}
+            value={form.rules}
+            onChange={(e) => set('rules', e.target.value)}
+            placeholder="Muốn nói về đoạn sau thì báo spoiler"
+          />
+        </label>
+        <Toggle
+          label={t('club.form.paid')}
+          hint={t('club.form.paidHint')}
+          checked={form.paid}
+          onChange={(paid) => set('paid', paid)}
+        />
+        {form.paid && (
+          <>
+            <label className="f">
+              {t('club.form.price')}
+              <input
+                className="in"
+                type="number"
+                inputMode="numeric"
+                min={10000}
+                step={10000}
+                value={form.priceVnd || ''}
+                onChange={(e) => set('priceVnd', Number(e.target.value) || 0)}
+              />
+            </label>
+            <label className="f">
+              {t('club.form.perks')}
+              <textarea
+                className="in"
+                value={perksText}
+                onChange={(e) => setPerksText(e.target.value)}
+              />
+            </label>
+          </>
+        )}
+        <Toggle
+          label={t('club.form.approval')}
+          hint={t('club.form.approvalHint')}
+          checked={form.joinApproval}
+          onChange={(joinApproval) => set('joinApproval', joinApproval)}
+        />
+        <button type="submit" className="btn wide big" disabled={busy}>
+          <Icon name={mode === 'create' ? 'users-group' : 'check'} />
+          {t(mode === 'create' ? 'label.createClub' : 'club.form.save')}
         </button>
-        <p role="alert" className="mt-1.5 text-sm text-danger">
-          {failed ? t('onboard.errorSave') : ''}
-        </p>
-      </div>
-    </form>
+      </form>
+    </>
   )
 }

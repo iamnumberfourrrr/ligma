@@ -17,6 +17,9 @@ export const LIMITS = {
   createEvent: { window: DAY, max: 10, maxNew: 2 },
   createClub: { window: DAY, max: 3, maxNew: 1 },
   clubPost: { window: DAY, max: 20, maxNew: 5 },
+  /** Light club writes: join, follow, like, vote, answer a request, edit a pinned note. */
+  clubAction: { window: MINUTE, max: 60, maxNew: 20 },
+  clubPoll: { window: DAY, max: 10, maxNew: 3 },
   register: { window: HOUR, max: 30, maxNew: 10 },
   reserveSlot: { window: HOUR, max: 30, maxNew: 5 },
   searchPeople: { window: MINUTE, max: 40, maxNew: 20 },
