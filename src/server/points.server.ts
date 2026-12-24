@@ -2,6 +2,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { type Db, getDb, schema } from '#/db'
 import { BADGES, type BadgeId } from '#/lib/catalog'
 import { notifyText } from './notify.server'
+import { consume } from './rate-limit.server'
 
 /**
  * Reader points, badges and challenge progress: the one place that writes
@@ -19,6 +20,25 @@ export async function awardPoints(userId: string, points: number, db: Db = getDb
     .update(schema.user)
     .set({ readerPoints: sql`max(0, ${schema.user.readerPoints} + ${Math.round(points)})` })
     .where(eq(schema.user.id, userId))
+}
+
+/**
+ * Adds points for something a person can repeat at will (replying, lending the same book
+ * to the same friend again): each cap is `max` paid uses of `key` per `window` seconds,
+ * and the points are given only while every cap has room. Returns whether they were.
+ */
+export async function awardPointsCapped(
+  userId: string,
+  points: number,
+  caps: { key: string; window: number; max: number }[],
+  db: Db = getDb(),
+): Promise<boolean> {
+  let allowed = true
+  for (const cap of caps) {
+    if (!(await consume(db, `pts-${cap.key}`, cap)).allowed) allowed = false
+  }
+  if (allowed) await awardPoints(userId, points, db)
+  return allowed
 }
 
 /**

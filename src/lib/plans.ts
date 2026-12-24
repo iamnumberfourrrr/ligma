@@ -45,3 +45,6 @@ export const POINTS = {
   lend: 20,
   challengeDone: 100,
 } as const
+
+/** Replies a day that earn POINTS.reply; the rest are welcome and earn nothing. */
+export const PAID_REPLIES_PER_DAY = 10

@@ -68,7 +68,8 @@ function ChallengeView({ challenge }: { challenge: ChallengeDetail }) {
     if (busy) return
     setBusy(true)
     try {
-      await leaveChallenge({ data: { id: challenge.id } })
+      const left = await leaveChallenge({ data: { id: challenge.id } })
+      if (!left.ok) toast(t('challenge.leaveDone'))
       refresh()
     } catch {
       toast(t('ui.error'))

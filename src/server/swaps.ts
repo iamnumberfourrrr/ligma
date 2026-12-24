@@ -8,7 +8,7 @@ import { currentUser, requireUser } from './auth.server'
 import { upcoming } from './event-queries.server'
 import { blockedAmong } from './moderation.server'
 import { notifyText } from './notify.server'
-import { awardBadge, awardPoints } from './points.server'
+import { awardBadge, awardPointsCapped } from './points.server'
 import { bookColumns, limitReading } from './shelf.server'
 import { LEND_DAYS, requestedBy, swapRows } from './swaps.server'
 
@@ -265,7 +265,13 @@ export const acceptSwapRequest = createServerFn({ method: 'POST' })
       .update(swapRequest)
       .set({ status: 'no' })
       .where(and(eq(swapRequest.listingId, listing.id), ne(swapRequest.id, request.id)))
-    await awardPoints(me.id, POINTS.lend)
+    // A book handed back and lent out again, or passed to and fro between two people,
+    // earns once a day per listing and per pair, and a few times a day in all.
+    await awardPointsCapped(me.id, POINTS.lend, [
+      { key: `lend-listing:${listing.id}`, window: 86_400, max: 1 },
+      { key: `lend-pair:${me.id}:${data.userId}`, window: 86_400, max: 1 },
+      { key: `lend:${me.id}`, window: 86_400, max: 3 },
+    ])
     if (lend) await awardBadge(me.id, 'lender')
     await notifyText(
       data.userId,

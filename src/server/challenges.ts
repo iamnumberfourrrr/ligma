@@ -241,16 +241,27 @@ export const joinChallenge = createServerFn({ method: 'POST' })
     return { ok: true }
   })
 
+/**
+ * Leaves a challenge. A completed one stays: the row is the record that its reward was
+ * paid, and deleting it would let leaving and joining again earn the reward twice.
+ * `ok` is false when the challenge was kept for that reason.
+ */
 export const leaveChallenge = createServerFn({ method: 'POST' })
   .validator((input: { id: string }) => ({ id: idOf(input.id) }))
-  .handler(async ({ data }): Promise<{ ok: true }> => {
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
     const me = await requireUser()
-    await getDb()
-      .delete(challengeParticipant)
-      .where(
-        and(eq(challengeParticipant.challengeId, data.id), eq(challengeParticipant.userId, me.id)),
-      )
-    return { ok: true }
+    const db = getDb()
+    const mine = and(
+      eq(challengeParticipant.challengeId, data.id),
+      eq(challengeParticipant.userId, me.id),
+    )
+    await db.delete(challengeParticipant).where(and(mine, isNull(challengeParticipant.completedAt)))
+    const [kept] = await db
+      .select({ id: challengeParticipant.id })
+      .from(challengeParticipant)
+      .where(mine)
+      .limit(1)
+    return { ok: !kept }
   })
 
 export type ChallengeInput = {

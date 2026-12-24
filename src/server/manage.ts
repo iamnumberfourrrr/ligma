@@ -4,6 +4,7 @@ import { and, asc, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm'
 import { type Db, getDb, schema } from '#/db'
 import type { ThemeId } from '#/lib/catalog'
 import { sendEmail } from '#/lib/email'
+import { MAX_CAPACITY } from '#/lib/event-form'
 import { type RegistrationStatus, ticketCode } from '#/lib/events'
 import {
   BLAST_AUDIENCES,
@@ -26,7 +27,7 @@ import { parseDiscountCode } from '#/lib/registration'
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser, type SessionUser } from './auth.server'
 import { cancelEventRow, notifyGuests } from './event-changes.server'
-import { RATE_LIMITED } from './limits.server'
+import { enforceLimit, RATE_LIMITED } from './limits.server'
 import {
   blastEmailOf,
   checkInByScan,
@@ -1048,16 +1049,23 @@ export const createEventPoll = createServerFn({ method: 'POST' })
     const { me, db, target } = await guard(data.eventId)
     const current = await currentPoll(db, target)
     if (current?.open) return { ok: true }
-    if (target.clubId && !(await isClubAdmin(db, me.id, target.clubId))) {
-      throw new Error('NOT_CLUB_ADMIN')
+    if (target.clubId) {
+      if (!(await isClubAdmin(db, me.id, target.clubId))) throw new Error('NOT_CLUB_ADMIN')
+      // The same allowance as a vote started from the club page.
+      await enforceLimit(me, 'clubPoll')
+      await db.insert(poll).values({ clubId: target.clubId, question: data.question })
+      return { ok: true }
     }
-    await db
-      .insert(poll)
-      .values(
-        target.clubId
-          ? { clubId: target.clubId, question: data.question }
-          : { eventId: target.id, question: data.question },
-      )
+    // An event has one vote of its own. Starting again reopens it with its options and
+    // its votes, so a first vote, and the points for it, happens once per guest.
+    if (current) {
+      await db
+        .update(poll)
+        .set({ open: true, closedAt: null, winnerBookId: null, question: data.question })
+        .where(eq(poll.id, current.id))
+    } else {
+      await db.insert(poll).values({ eventId: target.id, question: data.question })
+    }
     return { ok: true }
   })
 
@@ -1186,19 +1194,20 @@ export const voteEventPoll = createServerFn({ method: 'POST' })
           .limit(1)
         if (!mine) return { ok: false, reason: 'notGuest' }
       }
-      const [before] = await db
-        .select({ id: pollVote.id })
-        .from(pollVote)
-        .where(and(eq(pollVote.pollId, row.id), eq(pollVote.userId, me.id)))
-        .limit(1)
-      await db
+      // The insert decides who voted first, so two requests at once earn the points once.
+      const first = await db
         .insert(pollVote)
         .values({ pollId: row.id, optionId: data.optionId, userId: me.id })
-        .onConflictDoUpdate({
-          target: [pollVote.pollId, pollVote.userId],
-          set: { optionId: data.optionId },
-        })
-      if (!before) await awardPoints(me.id, POINTS.vote, db)
+        .onConflictDoNothing()
+        .returning({ id: pollVote.id })
+      if (first.length > 0) {
+        await awardPoints(me.id, POINTS.vote, db)
+      } else {
+        await db
+          .update(pollVote)
+          .set({ optionId: data.optionId })
+          .where(and(eq(pollVote.pollId, row.id), eq(pollVote.userId, me.id)))
+      }
       return { ok: true }
     },
   )
@@ -1227,7 +1236,7 @@ export const updateEventSettings = createServerFn({ method: 'POST' })
       capacity:
         input.capacity === undefined
           ? undefined
-          : Math.max(1, Math.min(100_000, Math.floor(Number(input.capacity)) || 1)),
+          : Math.max(1, Math.min(MAX_CAPACITY, Math.floor(Number(input.capacity)) || 1)),
       slug: input.slug === undefined ? undefined : slugify(String(input.slug), 60),
     }),
   )

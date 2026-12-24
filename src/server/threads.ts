@@ -1,12 +1,12 @@
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
-import { POINTS } from '#/lib/plans'
+import { PAID_REPLIES_PER_DAY, POINTS } from '#/lib/plans'
 import { MAX_QUOTE, MAX_REPLY, MAX_THREAD_TITLE, threadRange } from '#/lib/reading'
 import type { PersonVM } from '#/lib/view-models'
 import { requireUser } from './auth.server'
 import { notifyMany } from './notify.server'
-import { awardPoints } from './points.server'
+import { awardPoints, awardPointsCapped } from './points.server'
 import { limitReading, quoteBadge } from './shelf.server'
 
 const { book, bookThread, threadReply, quote, quoteLike, quoteSave, user } = schema
@@ -142,7 +142,10 @@ export const replyToThread = createServerFn({ method: 'POST' })
       .values({ threadId: thread.id, authorId: me.id, body: data.body })
       .returning({ id: threadReply.id })
     if (!created) throw new Error('CREATE_FAILED')
-    await awardPoints(me.id, POINTS.reply)
+    // Replies can be posted far faster than they are worth: ten a day earn points.
+    await awardPointsCapped(me.id, POINTS.reply, [
+      { key: `reply:${me.id}`, window: 86_400, max: PAID_REPLIES_PER_DAY },
+    ])
     const earlier = await db
       .selectDistinct({ userId: threadReply.authorId })
       .from(threadReply)
