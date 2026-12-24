@@ -1,5 +1,13 @@
 /* Books, shelf, challenges, swaps and profile: the few rules the shared sheet lacks. */
 @layer components {
+  /* "Can't find it? Add a new book", under a book picker. */
+  .newbook {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: 14px;
+  }
   .quote figcaption .row0 {
     align-items: center;
     gap: 6px;

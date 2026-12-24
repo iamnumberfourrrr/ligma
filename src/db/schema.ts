@@ -188,9 +188,20 @@ export const book = sqliteTable(
     /** Cloth colour of the cover. */
     theme: text('theme', { enum: THEME_IDS }).notNull().default('oxblood'),
     description: text('description'),
+    /** R2 key of an uploaded cover photo; null draws the title on the cloth. */
+    coverKey: text('cover_key'),
+    /** Who added it; null for the starting catalogue. */
+    addedBy: text('added_by').references(() => user.id, { onDelete: 'set null' }),
+    /**
+     * Title and author folded to plain letters (bookMatchKey in src/lib/book-entry.ts), so
+     * a book is in the catalogue once. Null once taken down, which frees it to be added again.
+     */
+    matchKey: text('match_key'),
+    /** Set when a moderator takes it down: it can no longer be found or picked. */
+    removedAt: integer('removed_at', { mode: 'timestamp_ms' }),
     createdAt: createdAt(),
   },
-  (t) => [index('book_genre_idx').on(t.genre)],
+  (t) => [index('book_genre_idx').on(t.genre), uniqueIndex('book_match_key_idx').on(t.matchKey)],
 )
 
 /** One book on one person's shelf. */
@@ -1145,6 +1156,7 @@ export const REPORT_TARGETS = [
   'quote',
   'swap_listing',
   'challenge',
+  'book',
 ] as const
 export const REPORT_REASONS = ['spam', 'harassment', 'inappropriate', 'scam', 'other'] as const
 

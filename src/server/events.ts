@@ -17,6 +17,7 @@ import { eventPreviewable } from '#/lib/share-meta'
 import { slugify } from '#/lib/slug'
 import type { PaymentState } from '#/lib/view-models'
 import { currentUser, requireUser } from './auth.server'
+import { listed } from './catalogue.server'
 import { disconnectFromShared } from './chat-socket.server'
 import { managesClub, notifyClubFollowers } from './club-queries.server'
 import {
@@ -1057,6 +1058,7 @@ export const getEventFormOptions = createServerFn({ method: 'GET' }).handler(
       db
         .select({ id: book.id, title: book.title, pages: book.pages })
         .from(book)
+        .where(listed())
         .orderBy(asc(book.title))
         .limit(500),
       db
@@ -1100,7 +1102,7 @@ async function bookPages(bookId: string | null): Promise<number | null | undefin
   const [row] = await getDb()
     .select({ pages: book.pages })
     .from(book)
-    .where(eq(book.id, bookId))
+    .where(and(eq(book.id, bookId), listed()))
     .limit(1)
   // Undefined: no such book.
   return row?.pages

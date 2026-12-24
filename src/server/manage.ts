@@ -25,6 +25,7 @@ import { blastQuota, isPro, POINTS } from '#/lib/plans'
 import { parseDiscountCode } from '#/lib/registration'
 import { slugify } from '#/lib/slug'
 import { currentUser, requireUser, type SessionUser } from './auth.server'
+import { listed } from './catalogue.server'
 import { cancelEventRow, notifyGuests } from './event-changes.server'
 import { enforceLimit, RATE_LIMITED } from './limits.server'
 import {
@@ -110,6 +111,7 @@ export type ManagePoll = {
     title: string
     author: string
     theme: ThemeId
+    coverKey: string | null
     votes: number
   }[]
 }
@@ -311,7 +313,12 @@ export const getManageData = createServerFn({ method: 'GET' })
         .innerJoin(eventGroup, eq(eventGroup.id, eventGroupMember.groupId))
         .where(eq(eventGroup.eventId, target.id)),
       currentPoll(db, target),
-      db.select({ id: book.id, title: book.title }).from(book).orderBy(asc(book.title)).limit(500),
+      db
+        .select({ id: book.id, title: book.title })
+        .from(book)
+        .where(listed())
+        .orderBy(asc(book.title))
+        .limit(500),
       db
         .select({
           id: eventFeedback.id,
@@ -355,6 +362,7 @@ export const getManageData = createServerFn({ method: 'GET' })
           title: book.title,
           author: book.author,
           theme: book.theme,
+          coverKey: book.coverKey,
           votes: sql<number>`(select count(*) from poll_vote v where v.option_id = ${pollOption.id})`,
         })
         .from(pollOption)
@@ -1055,7 +1063,7 @@ export const addPollOption = createServerFn({ method: 'POST' })
     const [found] = await db
       .select({ id: book.id })
       .from(book)
-      .where(eq(book.id, data.bookId))
+      .where(and(eq(book.id, data.bookId), listed()))
       .limit(1)
     if (!found) throw new Error('BOOK_NOT_FOUND')
     const [last] = await db

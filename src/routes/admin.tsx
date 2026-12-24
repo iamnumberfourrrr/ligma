@@ -31,6 +31,7 @@ const TYPE_LABEL: Record<ReportTarget, MessageKey> = {
   quote: 'admin.typeQuote',
   swap_listing: 'admin.typeSwap',
   challenge: 'admin.typeChallenge',
+  book: 'admin.typeBook',
 }
 
 const REASON_LABEL: Record<ReportReason, MessageKey> = {
@@ -207,6 +208,10 @@ function ReportCard({
                 </Link>
               ) : info.link.to === 'club' ? (
                 <Link to="/c/$slug" params={{ slug: info.link.value }}>
+                  {t('admin.view')}
+                </Link>
+              ) : info.link.to === 'book' ? (
+                <Link to="/b/$slug" params={{ slug: info.link.value }}>
                   {t('admin.view')}
                 </Link>
               ) : (

@@ -154,6 +154,9 @@ function BookView({ book }: { book: BookData }) {
         </>
       )}
       {tab === 'reviews' && <Reviews book={book} />}
+      {book.reportable && (
+        <ReportButton targetType="book" targetId={book.id} label={t('book.reportBook')} />
+      )}
     </AppFrame>
   )
 }

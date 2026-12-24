@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { Fragment, type ReactNode, useEffect, useState } from 'react'
 import { AppFrame, Missing } from '#/components/app-frame'
+import { NewBookButton } from '#/components/new-book'
 import { OpenChatButton } from '#/components/open-chat-button'
 import { ReportButton } from '#/components/report-button'
 import {
@@ -567,8 +568,11 @@ function BookTab({
 
 type BookChoice = { id: string; title: string; author: string }
 
-/** The catalogue, fetched when an admin form first needs it. */
-function useBookChoices(enabled: boolean): BookChoice[] | null {
+/**
+ * The catalogue, fetched when an admin form first needs it, and a way to keep a book
+ * just added to it.
+ */
+function useBookChoices(enabled: boolean): [BookChoice[] | null, (book: BookChoice) => void] {
   const [books, setBooks] = useState<BookChoice[] | null>(null)
   useEffect(() => {
     if (!enabled || books) return
@@ -582,7 +586,9 @@ function useBookChoices(enabled: boolean): BookChoice[] | null {
       stale = true
     }
   }, [enabled, books])
-  return books
+  const keep = ({ id, title, author }: BookChoice) =>
+    setBooks((list) => [{ id, title, author }, ...(list ?? []).filter((book) => book.id !== id)])
+  return [books, keep]
 }
 
 /** An admin adds one more book to the open vote. */
@@ -591,7 +597,7 @@ function AddOption({ pollId, taken }: { pollId: string; taken: string[] }) {
   const act = useAct()
   const [open, setOpen] = useState(false)
   const [bookId, setBookId] = useState('')
-  const books = useBookChoices(open)
+  const [books, keepBook] = useBookChoices(open)
   if (!open) {
     return (
       <button type="button" className="btn s line" onClick={() => setOpen(true)}>
@@ -630,6 +636,12 @@ function AddOption({ pollId, taken }: { pollId: string; taken: string[] }) {
       <button type="submit" className="btn s" disabled={!bookId}>
         {t('club.add')}
       </button>
+      <NewBookButton
+        onDone={(book) => {
+          keepBook(book)
+          if (!taken.includes(book.id)) setBookId(book.id)
+        }}
+      />
     </form>
   )
 }
@@ -642,7 +654,7 @@ function NewPoll({ clubId }: { clubId: string }) {
   const [question, setQuestion] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
-  const books = useBookChoices(open)
+  const [books, keepBook] = useBookChoices(open)
   if (!open) {
     return (
       <button type="button" className="btn line wide pollnew" onClick={() => setOpen(true)}>
@@ -710,6 +722,12 @@ function NewPoll({ clubId }: { clubId: string }) {
           ))
         )}
       </div>
+      <NewBookButton
+        onDone={(book) => {
+          keepBook(book)
+          if (!picked.includes(book.id)) toggle(book.id)
+        }}
+      />
       <div className="row">
         <button type="submit" className="btn s" disabled={busy || picked.length < 2}>
           {t('club.openPoll')}
