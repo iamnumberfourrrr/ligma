@@ -13,6 +13,10 @@
 /fonts/*
   Cache-Control: public, max-age=2592000
 
+# Pictures for link previews (scripts/share-images.ts).
+/share/*
+  Cache-Control: public, max-age=86400
+
 /icon*
   Cache-Control: public, max-age=86400
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { GUEST_EMAIL, HOST_EMAIL } from './config'
+import { BASE_URL, GUEST_EMAIL, HOST_EMAIL } from './config'
 import { eveningIn, type Person, signIn } from './helpers'
 
 /**
@@ -58,6 +58,20 @@ test('a host signs up and publishes an event', async ({ browser }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE)
   await expect(page.getByText('Quán sách thử')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Quản lý sự kiện' })).toBeVisible()
+})
+
+test('a shared link carries its preview in the served page', async ({ request }) => {
+  const html = await (await request.get(`${eventPath}?src=zalo`)).text()
+  const content = (key: string) =>
+    html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1]
+  expect(content('og:title')).toBe(TITLE)
+  expect(content('og:description')).toMatch(/, \d{2}:\d{2} · Quán sách thử/)
+  expect(content('og:locale')).toBe('vi_VN')
+  expect(content('og:url')).toBe(`${BASE_URL}${eventPath}?src=zalo`)
+  expect(content('twitter:card')).toBe('summary_large_image')
+  const image = await request.get(content('og:image') ?? '')
+  expect(image.status()).toBe(200)
+  expect(image.headers()['content-type']).toBe('image/png')
 })
 
 test('a signed-out visitor sees the event before anyone has registered', async ({ page }) => {

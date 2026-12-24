@@ -26,6 +26,7 @@ import { POLL_OPTIONS_MAX, POLL_QUESTION_MAX, POST_MAX } from '#/lib/club'
 import { ago, bankText, money, num } from '#/lib/format'
 import { uploadImage } from '#/lib/image-upload'
 import { mediaUrl } from '#/lib/media'
+import { clubMeta, missingMeta } from '#/lib/share-meta'
 import { CLUB_TABS, type ClubTab, tabSearch } from '#/lib/tabs'
 import { vietQrPayload } from '#/lib/vietqr'
 import { listBooks } from '#/server/books'
@@ -51,8 +52,8 @@ import {
 export const Route = createFileRoute('/c/$slug')({
   validateSearch: (search: Record<string, unknown>) => tabSearch(CLUB_TABS, search.tab),
   loader: ({ params }) => getClub({ data: { slug: params.slug } }),
-  head: ({ loaderData }) => ({
-    meta: loaderData ? [{ title: `${loaderData.name} · Ligma` }] : [],
+  head: ({ loaderData, match }) => ({
+    meta: loaderData ? clubMeta(loaderData, match.context) : missingMeta(),
   }),
   component: ClubPage,
 })
