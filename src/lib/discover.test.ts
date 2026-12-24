@@ -150,6 +150,7 @@ describe('clubs and books', () => {
       pages: 100,
       year: null,
       theme: 'ink',
+      coverKey: null,
       readers: 0,
       upcomingEvents: 0,
     })

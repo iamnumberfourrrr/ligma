@@ -34,6 +34,7 @@ const vi = {
   'admin.typeQuote': 'Trích dẫn',
   'admin.typeSwap': 'Sách trao đổi',
   'admin.typeChallenge': 'Thử thách',
+  'admin.typeBook': 'Sách trong danh mục',
 } as const
 
 const en: Record<keyof typeof vi, string> = {
@@ -72,6 +73,7 @@ const en: Record<keyof typeof vi, string> = {
   'admin.typeQuote': 'Quote',
   'admin.typeSwap': 'Swap listing',
   'admin.typeChallenge': 'Challenge',
+  'admin.typeBook': 'Catalogue book',
 }
 
 export default { vi, en }

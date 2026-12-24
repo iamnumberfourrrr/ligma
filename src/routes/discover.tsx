@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
 import { ChallengesTab } from '#/components/discover/challenges-tab'
 import { SwapTab } from '#/components/discover/swap-tab'
+import { NewBookButton } from '#/components/new-book'
 import { BookRow, Chip, Chips, ClubRow, DayGroups, Icon, Section, Tabs } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import type { MessageKey } from '#/i18n/messages'
@@ -261,6 +262,11 @@ function Discover() {
             />
           </label>
           {genreChips}
+          <NewBookButton
+            className="btn line wide"
+            initialTitle={text.trim()}
+            onDone={(book) => void router.navigate({ to: '/b/$slug', params: { slug: book.slug } })}
+          />
           <div aria-live="polite">
             <p className="muted sm count">
               {t('discover.booksCount', { n: shownBooks.length })} · {t('discover.booksNote')}

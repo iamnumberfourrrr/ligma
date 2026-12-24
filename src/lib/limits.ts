@@ -20,6 +20,8 @@ export const LIMITS = {
   /** Light club writes: join, follow, like, vote, answer a request, edit a pinned note. */
   clubAction: { window: MINUTE, max: 60, maxNew: 20 },
   clubPoll: { window: DAY, max: 10, maxNew: 3 },
+  /** Books added to the shared catalogue. Finding a duplicate does not count. */
+  addBook: { window: DAY, max: 10, maxNew: 3 },
   register: { window: HOUR, max: 30, maxNew: 10 },
   reserveSlot: { window: HOUR, max: 30, maxNew: 5 },
   searchPeople: { window: MINUTE, max: 40, maxNew: 20 },

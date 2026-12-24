@@ -5,6 +5,7 @@ import type { MessageKey } from '#/i18n/messages'
 import { CITIES, clubInitials, GENRES, genreName, ONLINE, THEMES, themeName } from '#/lib/catalog'
 import { CLUB_LINE_MAX, CLUB_NAME_MAX, CLUB_TEXT_MAX, type ClubInput, parsePerks } from '#/lib/club'
 import { Icon } from './icons'
+import { NewBookButton, useBooksWithAdded } from './new-book'
 import { Toggle } from './ui/atoms'
 import { useToast } from './ui/overlay'
 
@@ -32,6 +33,7 @@ export function ClubForm({
   onSubmit: (club: ClubInput) => Promise<void>
 }) {
   const { t, locale } = useI18n()
+  const [choices, keepBook] = useBooksWithAdded(books, ({ id, title }) => ({ id, title }))
   const toast = useToast()
   const [form, setForm] = useState(initial)
   const [perksText, setPerksText] = useState(initial.perks.join('\n'))
@@ -134,13 +136,19 @@ export function ClubForm({
             onChange={(e) => set('currentBookId', e.target.value || null)}
           >
             <option value="">{t('club.form.chooseLater')}</option>
-            {books.map((book) => (
+            {choices.map((book) => (
               <option key={book.id} value={book.id}>
                 {book.title}
               </option>
             ))}
           </select>
         </label>
+        <NewBookButton
+          onDone={(book) => {
+            keepBook(book)
+            set('currentBookId', book.id)
+          }}
+        />
         <label className="f">
           {t('club.form.about')}
           <textarea

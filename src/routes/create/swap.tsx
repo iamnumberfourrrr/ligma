@@ -1,6 +1,7 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
+import { NewBookButton, useBooksWithAdded } from '#/components/new-book'
 import { BookCover, Form, Icon, Seg, Tag, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { CITIES, type City, SWAP_KIND_LOOK } from '#/lib/catalog'
@@ -26,7 +27,7 @@ function NewSwap() {
   const search = Route.useSearch()
   const router = useRouter()
   const toast = useToast()
-  const { books } = options
+  const [books, keepBook] = useBooksWithAdded(options.books, (book) => ({ ...book, done: false }))
   // ?book= takes an id or a slug; otherwise a book the person has finished comes first.
   const initial =
     books.find((b) => b.id === search.book || b.slug === search.book) ??
@@ -107,6 +108,12 @@ function NewSwap() {
             ))}
           </select>
         </label>
+        <NewBookButton
+          onDone={(added) => {
+            keepBook(added)
+            setBookId(added.id)
+          }}
+        />
         <Seg
           wide
           label={t('swap.kindLabel')}

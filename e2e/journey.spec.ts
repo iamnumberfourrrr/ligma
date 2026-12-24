@@ -167,6 +167,43 @@ test('a reader shelves a book, logs pages and sees the streak', async () => {
   await expect(page.getByText('Trang 40/228 · 18%')).toBeVisible()
 })
 
+test('a reader adds a book the catalogue lacks and picks it for a session', async () => {
+  const { page } = host
+  await visit(page, '/create/event')
+  await page.getByLabel('Tên buổi đọc').fill('Buổi đọc giữ nguyên')
+  await page.getByRole('button', { name: 'Không thấy sách? Thêm sách mới' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Thêm sách mới' })
+  const fill = async (title: string, author: string) => {
+    await sheet.getByLabel('Tên sách').fill(title)
+    await sheet.getByLabel('Tác giả').fill(author)
+    await sheet.getByLabel('Số trang').fill('312')
+    await sheet.getByLabel('Thể loại').selectOption('vn')
+    await sheet.getByRole('button', { name: 'Thêm sách', exact: true }).click()
+  }
+
+  // Close to one that is there: the reader is asked first.
+  await fill('Sapiens', 'Yuval Noah Harari')
+  await expect(sheet.getByText('Có phải cuốn này không?')).toBeVisible()
+  await sheet.getByRole('button', { name: 'Quay lại sửa' }).click()
+
+  await fill('Mắt biếc', 'Nguyễn Nhật Ánh')
+  await expect(sheet).toHaveCount(0)
+  // Chosen in the form underneath, which kept what was typed and was not submitted.
+  const picker = page.locator('select', { has: page.locator('option', { hasText: 'Mắt biếc' }) })
+  await expect(picker.locator('option:checked')).toHaveText('Mắt biếc')
+  await expect(page.getByLabel('Tên buổi đọc')).toHaveValue('Buổi đọc giữ nguyên')
+  await expect(page).toHaveURL(/\/create\/event/)
+
+  // Everyone can find it, typed without marks too, and shelve it.
+  await visit(guest.page, '/profile')
+  await guest.page.getByRole('button', { name: 'Thêm sách vào tủ' }).click()
+  await guest.page.getByLabel('Tên sách hoặc tác giả').fill('mat biec')
+  await expect(guest.page.getByRole('dialog').locator('b', { hasText: 'Mắt biếc' })).toBeVisible()
+  await visit(guest.page, '/b/mat-biec')
+  await expect(guest.page.getByRole('heading', { level: 1 })).toHaveText('Mắt biếc')
+  await expect(guest.page.getByRole('button', { name: 'Báo cáo cuốn sách này' })).toBeVisible()
+})
+
 test('the swap and challenge tabs of Discover open', async () => {
   const { page } = host
   const failed = 'Có lỗi xảy ra. Thử lại nhé.'

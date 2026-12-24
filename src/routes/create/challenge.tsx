@@ -1,6 +1,7 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppFrame } from '#/components/app-frame'
+import { NewBookButton, useBooksWithAdded } from '#/components/new-book'
 import { Form, Icon, useToast } from '#/components/ui'
 import { useI18n } from '#/i18n'
 import { THEMES, type ThemeId, themeName } from '#/lib/catalog'
@@ -33,7 +34,12 @@ function dayAhead(days: number): string {
 
 function NewChallenge() {
   const { t, locale } = useI18n()
-  const { books, clubs } = Route.useLoaderData()
+  const { books: catalogue, clubs } = Route.useLoaderData()
+  const [books, keepBook] = useBooksWithAdded(catalogue, (book) => ({
+    ...book,
+    done: false,
+    myPage: null,
+  }))
   const search = Route.useSearch()
   const router = useRouter()
   const toast = useToast()
@@ -120,16 +126,24 @@ function NewChallenge() {
           </select>
         </label>
         {kind === 'finish' ? (
-          <label className="f">
-            {t('create.challenge.book')}
-            <select className="in" value={bookId} onChange={(e) => setBookId(e.target.value)}>
-              {books.map((book) => (
-                <option key={book.id} value={book.id}>
-                  {book.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <>
+            <label className="f">
+              {t('create.challenge.book')}
+              <select className="in" value={bookId} onChange={(e) => setBookId(e.target.value)}>
+                {books.map((book) => (
+                  <option key={book.id} value={book.id}>
+                    {book.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <NewBookButton
+              onDone={(added) => {
+                keepBook(added)
+                setBookId(added.id)
+              }}
+            />
+          </>
         ) : (
           <label className="f">
             {t('create.challenge.target')} ({t(kind === 'books' ? 'unit.books' : 'unit.days')})

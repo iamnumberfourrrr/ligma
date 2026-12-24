@@ -35,6 +35,7 @@ export async function swapRows(
       title: book.title,
       author: book.author,
       theme: book.theme,
+      coverKey: book.coverKey,
       ownerName: user.name,
       borrowerName: borrower.name,
       pending: sql<number>`(
@@ -61,7 +62,13 @@ export async function swapRows(
       kind: row.kind,
       status: row.status,
       ownerId: row.ownerId,
-      book: { slug: row.slug, title: row.title, author: row.author, theme: row.theme },
+      book: {
+        slug: row.slug,
+        title: row.title,
+        author: row.author,
+        theme: row.theme,
+        coverKey: row.coverKey,
+      },
       ownerName: row.ownerName,
       city: row.city,
       condition: row.condition,

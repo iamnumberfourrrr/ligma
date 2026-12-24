@@ -44,7 +44,7 @@ export function BookCover({
   size,
   className,
 }: {
-  book: { title: string; author?: string | null; theme: ThemeId }
+  book: { title: string; author?: string | null; theme: ThemeId; coverKey: string | null }
   size?: CoverSize
   className?: string
 }) {
@@ -53,6 +53,7 @@ export function BookCover({
       title={book.title}
       theme={book.theme}
       sub={book.author}
+      image={book.coverKey ? mediaUrl(book.coverKey) : null}
       size={size}
       className={className}
     />

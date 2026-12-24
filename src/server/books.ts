@@ -1,12 +1,15 @@
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
+import { type BookEntryInput, parseBookEntry } from '#/lib/book-entry'
 import { eventRowVM } from '#/lib/event-list'
 import { guestState } from '#/lib/events'
 import { type RatingSummary, ratingSummary } from '#/lib/reading'
 import type { BookRowVM, BookVM, EventRowVM, PersonVM, SwapRowVM } from '#/lib/view-models'
-import { currentUser } from './auth.server'
+import { currentUser, requireUser } from './auth.server'
+import { type AddBookResult, addToCatalogue, bookColumns, listed } from './catalogue.server'
 import { hostActive, listColumns, upcoming, waitingCount } from './event-queries.server'
+import { enforceLimit } from './limits.server'
 import { swapRows } from './swaps.server'
 
 const { book, shelfEntry, bookThread, quote, user, event, registration, swapListing } = schema
@@ -29,18 +32,12 @@ export const listBooks = createServerFn({ method: 'GET' }).handler(
     const [books, shelf] = await Promise.all([
       db
         .select({
-          id: book.id,
-          slug: book.slug,
-          title: book.title,
-          author: book.author,
-          genre: book.genre,
-          pages: book.pages,
-          year: book.year,
-          theme: book.theme,
+          ...bookColumns,
           readers,
           upcomingEvents,
         })
         .from(book)
+        .where(listed())
         .orderBy(asc(book.title))
         .limit(500),
       me
@@ -66,7 +63,28 @@ export const listBooks = createServerFn({ method: 'GET' }).handler(
   },
 )
 
+/**
+ * Adds a book to the shared catalogue, or points at the one already there. With close
+ * matches the caller is shown them first and sends `confirmed` to go ahead.
+ */
+export const addBook = createServerFn({ method: 'POST' })
+  .validator((input: BookEntryInput & { confirmed?: boolean }) => ({
+    entry: parseBookEntry(input),
+    confirmed: input.confirmed === true,
+  }))
+  .handler(async ({ data }): Promise<AddBookResult> => {
+    const me = await requireUser()
+    if (!me.profileComplete) throw new Error('PROFILE_INCOMPLETE')
+    return addToCatalogue(getDb(), {
+      ...data,
+      userId: me.id,
+      spend: () => enforceLimit(me, 'addBook'),
+    })
+  })
+
 export type BookDetail = BookVM & {
+  /** A reader added it (not the viewer), so it can be reported. */
+  reportable: boolean
   description: string | null
   /** The viewer's shelf entry; null when the book is not on it or they are signed out. */
   shelf: { status: 'want' | 'reading' | 'done'; page: number; rating: number | null } | null
@@ -77,7 +95,11 @@ export const getBook = createServerFn({ method: 'GET' })
   .validator((input: { slug: string }) => ({ slug: String(input.slug).slice(0, 120) }))
   .handler(async ({ data }): Promise<BookDetail | null> => {
     const db = getDb()
-    const [row] = await db.select().from(book).where(eq(book.slug, data.slug)).limit(1)
+    const [row] = await db
+      .select()
+      .from(book)
+      .where(and(eq(book.slug, data.slug), listed()))
+      .limit(1)
     if (!row) return null
     const me = await currentUser()
     const [entry] = me
@@ -96,6 +118,8 @@ export const getBook = createServerFn({ method: 'GET' })
       pages: row.pages,
       year: row.year,
       theme: row.theme,
+      coverKey: row.coverKey,
+      reportable: Boolean(me && row.addedBy && row.addedBy !== me.id),
       description: row.description,
       shelf: entry ?? null,
     }
@@ -144,7 +168,11 @@ export const getBookPage = createServerFn({ method: 'GET' })
   .validator((input: { slug: string }) => ({ slug: String(input.slug).slice(0, 120) }))
   .handler(async ({ data }): Promise<BookPage | null> => {
     const db = getDb()
-    const [row] = await db.select().from(book).where(eq(book.slug, data.slug)).limit(1)
+    const [row] = await db
+      .select()
+      .from(book)
+      .where(and(eq(book.slug, data.slug), listed()))
+      .limit(1)
     if (!row) return null
     const me = await currentUser()
     const viewer = me?.id ?? ''
@@ -280,6 +308,8 @@ export const getBookPage = createServerFn({ method: 'GET' })
       pages: row.pages,
       year: row.year,
       theme: row.theme,
+      coverKey: row.coverKey,
+      reportable: Boolean(me && row.addedBy && row.addedBy !== me.id),
       description: row.description,
       shelf: entry,
       readers: { people: readerRows, count: readerCount[0]?.n ?? 0 },

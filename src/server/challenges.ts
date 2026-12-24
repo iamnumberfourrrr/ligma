@@ -7,6 +7,7 @@ import { FREE_LEADERBOARD_ROWS, isSupporter } from '#/lib/plans'
 import { currentStreak } from '#/lib/reading'
 import type { ChallengeCardVM, PersonVM } from '#/lib/view-models'
 import { currentUser, requireUser } from './auth.server'
+import { listed } from './catalogue.server'
 import { managesClub } from './club-queries.server'
 import { limitReading, setShelfStatus } from './shelf.server'
 
@@ -320,7 +321,7 @@ export const createChallenge = createServerFn({ method: 'POST' })
       const [chosen] = await db
         .select({ pages: book.pages })
         .from(book)
-        .where(eq(book.id, data.bookId ?? ''))
+        .where(and(eq(book.id, data.bookId ?? ''), listed()))
         .limit(1)
       if (!chosen) throw new Error('INVALID_BOOK')
       target = chosen.pages

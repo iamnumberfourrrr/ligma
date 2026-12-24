@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import type { Db } from '#/db'
 import {
   auditLog,
@@ -11,6 +11,7 @@ import {
   event,
   message,
   notification,
+  pollOption,
   quote,
   registration,
   report,
@@ -36,7 +37,7 @@ export type TargetInfo = {
   /** A short label for the moderator's list. */
   title: string
   /** Where a moderator can look at it; null when there is no page for it. */
-  link: { to: 'event' | 'club' | 'user'; value: string } | null
+  link: { to: 'event' | 'club' | 'user' | 'book'; value: string } | null
   removed: boolean
   ownerSuspended: boolean
 }
@@ -110,7 +111,29 @@ export async function describeTarget(db: Db, target: Target): Promise<TargetInfo
       ownerSuspended: row.suspendedAt !== null,
     }
   }
-  // WIRE(admin): TargetInfo.link has no 'book' or 'challenge' destination, so these carry no link in /admin.
+  if (target.type === 'book') {
+    // The starting catalogue has nobody answerable for it, so only added books match.
+    const [row] = await db
+      .select({
+        ...owner,
+        title: sql<string>`${book.title} || ' · ' || ${book.author}`,
+        slug: book.slug,
+        removedAt: book.removedAt,
+      })
+      .from(book)
+      .innerJoin(user, eq(user.id, book.addedBy))
+      .where(eq(book.id, target.id))
+      .limit(1)
+    if (!row) return null
+    return {
+      ownerId: row.ownerId,
+      ownerName: row.ownerName,
+      title: excerpt(row.title),
+      link: row.removedAt ? null : { to: 'book', value: row.slug },
+      removed: row.removedAt !== null,
+      ownerSuspended: row.suspendedAt !== null,
+    }
+  }
   // The reading area's content has no page of its own for a moderator to open (a thread
   // or a listing shows in a sheet), so the label carries the book's title instead.
   if (
@@ -341,7 +364,7 @@ export async function dismissReports(
 }
 
 /**
- * Takes an event, club, club post, thread, reply, quote, swap listing or challenge down,
+ * Takes an event, club, club post, thread, reply, quote, swap listing, challenge or book down,
  * or deletes a message. It then reads as missing to everyone. An event's host and guests are told. False when there is nothing to remove (already
  * removed, missing, or a kind that cannot be removed here).
  */
@@ -432,6 +455,27 @@ export async function removeContent(
       .where(and(eq(challenge.id, target.id), sql`${challenge.removedAt} is null`))
       .returning({ id: challenge.id })
     removed = rows.length > 0
+  } else if (target.type === 'book') {
+    const rows = await db
+      .update(book)
+      // Without its key, the real book can be added again; the photo goes for good.
+      .set({ removedAt: now, matchKey: null, coverKey: null })
+      .where(and(eq(book.id, target.id), sql`${book.addedBy} is not null`, isNull(book.removedAt)))
+      .returning({ id: book.id })
+    removed = rows.length > 0
+    // It leaves every public place. Readers keep their own shelf entries and logs.
+    if (removed) {
+      await db.update(club).set({ currentBookId: null }).where(eq(club.currentBookId, target.id))
+      await db
+        .update(event)
+        .set({ bookId: null, pageFrom: null, pageTo: null })
+        .where(eq(event.bookId, target.id))
+      await db.delete(pollOption).where(eq(pollOption.bookId, target.id))
+      await db
+        .update(swapListing)
+        .set({ removedAt: now })
+        .where(and(eq(swapListing.bookId, target.id), eq(swapListing.status, 'open')))
+    }
   } else if (target.type === 'message') {
     const rows = await db
       .delete(message)

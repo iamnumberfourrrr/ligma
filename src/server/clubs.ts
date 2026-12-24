@@ -20,6 +20,7 @@ import { clubAdminLimit, FREE_LEADERBOARD_ROWS, isSupporter, POINTS } from '#/li
 import { slugify } from '#/lib/slug'
 import type { BookVM, ChallengeCardVM, EventRowVM, PersonVM } from '#/lib/view-models'
 import { currentUser, requireUser, type SessionUser } from './auth.server'
+import { bookColumns, listed } from './catalogue.server'
 import { disconnectFromShared } from './chat-socket.server'
 import { clubMemberIds } from './club-queries.server'
 import { hostActive, listColumns, upcoming } from './event-queries.server'
@@ -148,7 +149,11 @@ function clubColumns(data: ClubInput) {
 
 async function knownBook(bookId: string | null): Promise<string | null> {
   if (!bookId) return null
-  const [row] = await getDb().select({ id: book.id }).from(book).where(eq(book.id, bookId)).limit(1)
+  const [row] = await getDb()
+    .select({ id: book.id })
+    .from(book)
+    .where(and(eq(book.id, bookId), listed()))
+    .limit(1)
   return row?.id ?? null
 }
 
@@ -356,17 +361,6 @@ export type ClubDetail = {
   people: ClubMemberVM[]
   posts: ClubPostVM[]
   leaderboard: LeaderboardRow[]
-}
-
-const bookColumns = {
-  id: book.id,
-  slug: book.slug,
-  title: book.title,
-  author: book.author,
-  genre: book.genre,
-  pages: book.pages,
-  year: book.year,
-  theme: book.theme,
 }
 
 /** The club's newest poll with its options, tallies and the viewer's vote. */
@@ -1046,7 +1040,10 @@ export const openClubPoll = createServerFn({ method: 'POST' })
       .where(and(eq(poll.clubId, data.clubId), eq(poll.open, true)))
       .limit(1)
     if (open) throw new Error('POLL_OPEN')
-    const books = await db.select({ id: book.id }).from(book).where(inArray(book.id, data.bookIds))
+    const books = await db
+      .select({ id: book.id })
+      .from(book)
+      .where(and(inArray(book.id, data.bookIds), listed()))
     const known = new Set(books.map((b) => b.id))
     const bookIds = data.bookIds.filter((id) => known.has(id))
     if (bookIds.length < 2) throw new Error('TOO_FEW_OPTIONS')
