@@ -31,6 +31,14 @@ describe('notificationEmail', () => {
     }
   })
 
+  it('links a guest without an account to their ticket, not to settings', () => {
+    const { text } = notificationEmail({ ...base, guest: { ticketToken: 'abc123' } })
+    expect(text).toContain('https://ligma.test/t/abc123')
+    expect(text).not.toContain('/settings/account')
+    const noTicket = notificationEmail({ ...base, guest: { ticketToken: null } })
+    expect(noTicket.text).toContain('https://ligma.test/e/dem-doc-sach-ab12')
+  })
+
   it('names the host when one acted, and reads well when none did', () => {
     const named = notificationEmail({ ...base, type: 'slot_reserved', actorName: 'Minh Anh' })
     expect(named.text).toContain('Minh Anh đã giữ một chỗ')
