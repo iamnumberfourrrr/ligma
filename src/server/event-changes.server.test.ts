@@ -8,6 +8,7 @@ import {
   cancelEventRow,
   notifyGuests,
   saveTicketTypes,
+  ticketsInUse,
   updateEventRow,
 } from './event-changes.server'
 import { createRegistration, insertRegistration } from './registration.server'
@@ -174,5 +175,39 @@ describe('saveTicketTypes', () => {
     })
     expect(result).toBe('ticketInUse')
     expect((await list(eventId)).map((row) => row.name)).toEqual(['Seat'])
+  })
+
+  it('refuses to change the group size of a type a guest holds, and writes nothing', async () => {
+    const { eventId } = await hostedEvent(0)
+    await saveTicketTypes(db, {
+      eventId,
+      tickets: [
+        { id: null, name: 'Seat', priceVnd: 0, groupSize: 1 },
+        { id: null, name: 'Spare', priceVnd: 0, groupSize: 1 },
+      ],
+    })
+    const [seat, spare] = await list(eventId)
+    await createRegistration(db, { eventId, userId: await person(), ticketTypeId: seat?.id })
+    const resized = {
+      eventId,
+      tickets: [
+        { id: spare?.id ?? null, name: 'Renamed', priceVnd: 0, groupSize: 1 },
+        { id: seat?.id ?? null, name: 'Seat', priceVnd: 0, groupSize: 2 },
+      ],
+    }
+    expect(await ticketsInUse(db, resized)).toBe(true)
+    expect(await saveTicketTypes(db, { ...resized, replace: true })).toBe('ticketInUse')
+    expect((await list(eventId)).map((row) => row.name)).toEqual(['Seat', 'Spare'])
+    // A type nobody holds may change size, and a held one may change name and price.
+    const allowed = {
+      eventId,
+      tickets: [
+        { id: seat?.id ?? null, name: 'Chair', priceVnd: 10_000, groupSize: 1 },
+        { id: spare?.id ?? null, name: 'Pair', priceVnd: 0, groupSize: 2 },
+      ],
+    }
+    expect(await ticketsInUse(db, allowed)).toBe(false)
+    expect(await saveTicketTypes(db, { ...allowed, replace: true })).toBe('ok')
+    expect((await list(eventId)).map((row) => row.name)).toEqual(['Chair', 'Pair'])
   })
 })

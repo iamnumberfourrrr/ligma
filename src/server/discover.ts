@@ -3,7 +3,7 @@ import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
 import { getDb, schema } from '#/db'
 import type { DiscoverClub, DiscoverEvent } from '#/lib/discover'
 import { currentUser } from './auth.server'
-import { upcoming } from './event-queries.server'
+import { hostActive, upcoming } from './event-queries.server'
 import { loadViewer, selectEvents, toDiscoverEvent } from './event-rows.server'
 
 const { club, clubFollow, clubMember, event } = schema
@@ -20,7 +20,12 @@ export const listDiscoverEvents = createServerFn({ method: 'GET' }).handler(
     const [events, viewer] = await Promise.all([
       selectEvents(
         db,
-        and(eq(event.status, 'published'), eq(event.visibility, 'public'), upcoming()),
+        and(
+          eq(event.status, 'published'),
+          eq(event.visibility, 'public'),
+          upcoming(),
+          hostActive(),
+        ),
       ),
       loadViewer(db, me?.id ?? null),
     ])

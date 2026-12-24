@@ -15,7 +15,7 @@ import {
 } from '#/lib/home'
 import type { EventRowVM, ProgressVM } from '#/lib/view-models'
 import { currentUser } from './auth.server'
-import { upcoming } from './event-queries.server'
+import { hostActive, upcoming } from './event-queries.server'
 import { loadViewer, type RichEvent, selectEvents, toRow } from './event-rows.server'
 import { loadExamples } from './examples.server'
 import { consume } from './rate-limit.server'
@@ -92,7 +92,12 @@ export const getHome = createServerFn({ method: 'GET' }).handler(async (): Promi
   const db = getDb()
   const me = await currentUser()
   const now = Date.now()
-  const live = and(eq(event.status, 'published'), eq(event.visibility, 'public'), upcoming())
+  const live = and(
+    eq(event.status, 'published'),
+    eq(event.visibility, 'public'),
+    upcoming(),
+    hostActive(),
+  )
   const [publicEvents, viewer, examples] = await Promise.all([
     selectEvents(db, live),
     loadViewer(db, me?.id ?? null),

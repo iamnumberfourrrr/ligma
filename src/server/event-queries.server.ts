@@ -1,4 +1,4 @@
-import { gte, sql } from 'drizzle-orm'
+import { gte, isNull, sql } from 'drizzle-orm'
 import { schema } from '#/db'
 
 const { event, user } = schema
@@ -45,3 +45,10 @@ export const listColumns = {
 
 /** Events still running or yet to start count as upcoming. */
 export const upcoming = () => gte(sql`coalesce(${event.endsAt}, ${event.startsAt})`, Date.now())
+
+/**
+ * True while the host of the event row in scope is not suspended, for queries that join
+ * `user` as the host. A suspended host's events drop out of every public list; the
+ * people already registered still reach them.
+ */
+export const hostActive = () => isNull(user.suspendedAt)

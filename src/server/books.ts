@@ -6,7 +6,7 @@ import { guestState } from '#/lib/events'
 import { type RatingSummary, ratingSummary } from '#/lib/reading'
 import type { BookRowVM, BookVM, EventRowVM, PersonVM, SwapRowVM } from '#/lib/view-models'
 import { currentUser } from './auth.server'
-import { listColumns, upcoming, waitingCount } from './event-queries.server'
+import { hostActive, listColumns, upcoming, waitingCount } from './event-queries.server'
 import { swapRows } from './swaps.server'
 
 const { book, shelfEntry, bookThread, quote, user, event, registration, swapListing } = schema
@@ -189,6 +189,7 @@ export const getBookPage = createServerFn({ method: 'GET' })
               eq(event.status, 'published'),
               eq(event.visibility, 'public'),
               upcoming(),
+              hostActive(),
             ),
           )
           .orderBy(asc(event.startsAt))

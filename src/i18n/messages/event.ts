@@ -158,6 +158,9 @@ const vi = {
   'event.done.in': 'Bạn đã có chỗ!',
   'event.done.inHint': 'Vé ở dưới, và luôn mở lại được từ trang sự kiện.',
   'event.done.inHintGuest': 'Vé ở dưới và đã gửi vào email của bạn.',
+  'event.done.checkEmail': 'Kiểm tra email của bạn',
+  'event.done.checkEmailHint':
+    'Chúng tôi đã gửi liên kết vé tới địa chỉ này. Mở email để xem vé và trạng thái đăng ký.',
   'event.done.ticketLink': 'Mở liên kết vé của bạn',
   'event.done.addBook': 'Thêm "{title}" vào tủ sách',
   'event.done.bookAdded': 'Đã thêm vào Đang đọc',
@@ -321,6 +324,9 @@ const en: Record<keyof typeof vi, string> = {
   'event.done.in': "You're in!",
   'event.done.inHint': 'Your ticket is below, and always on the event page.',
   'event.done.inHintGuest': 'Your ticket is below and in your email.',
+  'event.done.checkEmail': 'Check your email',
+  'event.done.checkEmailHint':
+    'We sent the ticket link to this address. Open the email to see your ticket and registration status.',
   'event.done.ticketLink': 'Open your ticket link',
   'event.done.addBook': 'Add "{title}" to your shelf',
   'event.done.bookAdded': 'Added to Reading',

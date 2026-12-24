@@ -52,7 +52,19 @@ async function cards(where: SQL | undefined, viewerId: string | null): Promise<C
 export const listChallenges = createServerFn({ method: 'GET' }).handler(
   async (): Promise<{ joined: ChallengeCardVM[]; others: ChallengeCardVM[] }> => {
     const me = await currentUser()
-    const all = await cards(gte(challenge.endsAt, new Date()), me?.id ?? null)
+    const all = await cards(
+      and(
+        gte(challenge.endsAt, new Date()),
+        // A suspended creator's challenges are not offered; people in them keep them.
+        sql`(not exists (
+          select 1 from "user" u where u.id = challenge.creator_id and u.suspended_at is not null
+        ) or exists (
+          select 1 from challenge_participant p
+          where p.challenge_id = challenge.id and p.user_id = ${me?.id ?? ''}
+        ))`,
+      ),
+      me?.id ?? null,
+    )
     return {
       joined: all.filter((c) => c.myProgress != null),
       others: all.filter((c) => c.myProgress == null),

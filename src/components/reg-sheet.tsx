@@ -367,8 +367,11 @@ export function RegSheet({
 
   const status = result?.status ?? 'confirmed'
   const minutes = event.host.responseMinutes ?? 60
-  const message: [IconName, string, string] =
-    status === 'pending'
+  // A guest whose email already holds a registration: the link went to that address.
+  const emailed = !signedIn && Boolean(result) && !result?.ticketToken
+  const message: [IconName, string, string] = emailed
+    ? ['mail', t('event.done.checkEmail'), t('event.done.checkEmailHint')]
+    : status === 'pending'
       ? ['hourglass', t('event.done.requestSent'), t('event.done.requestHint', { n: minutes })]
       : status === 'waitlisted'
         ? [
@@ -390,10 +393,10 @@ export function RegSheet({
       </span>
       <h2>{message[1]}</h2>
       <p className="muted">{message[2]}</p>
-      {status === 'confirmed' && result && (
+      {status === 'confirmed' && result && !emailed && (
         <QR value={result.ticketToken} size={150} label={t('ticket.qrLabel')} />
       )}
-      {!signedIn && result && (
+      {!signedIn && result && !emailed && (
         <a className="btn line s" href={`/t/${result.ticketToken}`}>
           <Icon name="ticket" />
           {t('event.done.ticketLink')}

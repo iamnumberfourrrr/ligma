@@ -22,7 +22,7 @@ import type { BookVM, ChallengeCardVM, EventRowVM, PersonVM } from '#/lib/view-m
 import { currentUser, requireUser, type SessionUser } from './auth.server'
 import { disconnectFromShared } from './chat-socket.server'
 import { clubMemberIds } from './club-queries.server'
-import { listColumns, upcoming } from './event-queries.server'
+import { hostActive, listColumns, upcoming } from './event-queries.server'
 import { enforceLimit } from './limits.server'
 import { notifyMany, notifyText } from './notify.server'
 import { awardPoints } from './points.server'
@@ -489,7 +489,14 @@ export const getClub = createServerFn({ method: 'GET' })
           })
           .from(clubPost)
           .innerJoin(user, eq(user.id, clubPost.authorId))
-          .where(and(eq(clubPost.clubId, row.id), isNull(clubPost.removedAt)))
+          .where(
+            and(
+              eq(clubPost.clubId, row.id),
+              isNull(clubPost.removedAt),
+              // A suspended author's posts are hidden until the suspension is lifted.
+              isNull(user.suspendedAt),
+            ),
+          )
           .orderBy(desc(clubPost.createdAt), desc(clubPost.id))
           .limit(50),
         db
@@ -502,6 +509,7 @@ export const getClub = createServerFn({ method: 'GET' })
               eq(event.status, 'published'),
               eq(event.visibility, 'public'),
               upcoming(),
+              hostActive(),
             ),
           )
           .orderBy(asc(event.startsAt))

@@ -37,6 +37,27 @@ export function initialRegistrationStatus(
   return capacityState(capacity) === 'full' ? 'waitlisted' : 'confirmed'
 }
 
+/**
+ * The discussion groups a viewer of the event page may see, each with its number. Groups
+ * name guests, so they follow the guest list: when the host hides the list, a confirmed
+ * guest sees only the group they are in, and everyone else sees none. Null when there is
+ * nothing to show.
+ */
+export function visibleGroups<M extends { id: string }>(
+  groups: { prompt: string; members: M[] }[],
+  viewer: { guestsShown: boolean; registrationId: string | null },
+): { number: number; prompt: string; members: M[] }[] | null {
+  const shown = groups
+    .map((group, index) => ({ number: index + 1, ...group }))
+    .filter(
+      (group) =>
+        viewer.guestsShown ||
+        (viewer.registrationId !== null &&
+          group.members.some((member) => member.id === viewer.registrationId)),
+    )
+  return shown.length > 0 ? shown : null
+}
+
 /** Calendar day (YYYY-MM-DD) of an instant in a given IANA time zone. */
 export function dayKey(date: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {

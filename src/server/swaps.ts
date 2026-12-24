@@ -41,6 +41,9 @@ export type SwapLists = {
   available: SwapRowVM[]
 }
 
+/** swapRows joins `user` as the owner: a suspended owner's listings are not offered. */
+const ownerActive = isNull(user.suspendedAt)
+
 /** Everything the Swap tab lists. The kind and city chips filter `available` in the browser. */
 export const listSwaps = createServerFn({ method: 'GET' }).handler(async (): Promise<SwapLists> => {
   const me = await currentUser()
@@ -48,7 +51,7 @@ export const listSwaps = createServerFn({ method: 'GET' }).handler(async (): Pro
     return {
       mine: [],
       requested: [],
-      available: await swapRows(eq(swapListing.status, 'open'), null),
+      available: await swapRows(and(eq(swapListing.status, 'open'), ownerActive), null),
     }
   }
   const [mine, requested, available] = await Promise.all([
@@ -58,6 +61,7 @@ export const listSwaps = createServerFn({ method: 'GET' }).handler(async (): Pro
       and(
         eq(swapListing.status, 'open'),
         ne(swapListing.ownerId, me.id),
+        ownerActive,
         sql`not ${requestedBy(me.id)}`,
       ),
       me.id,

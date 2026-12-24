@@ -417,9 +417,9 @@ function EventView({ event }: { event: EventDetail }) {
       {event.groups && (
         <Section title={t('event.groups')}>
           <div className="teams">
-            {event.groups.map((group, index) => (
-              <div className="card team" key={group.prompt + String(index)}>
-                <b>{t('event.group', { n: index + 1 })}</b>{' '}
+            {event.groups.map((group) => (
+              <div className="card team" key={group.number}>
+                <b>{t('event.group', { n: group.number })}</b>{' '}
                 <span className="muted sm">
                   · {t('event.reg.people', { n: group.members.length })}
                 </span>

@@ -73,7 +73,7 @@ const vi = {
   'create.event.errorUrl': 'Link phòng họp chưa đúng. Dán link bắt đầu bằng https://',
   'create.event.errorDiscount': 'Mã giảm giá gồm 2-24 chữ hoặc số, giảm từ 1 đến 100%.',
   'create.event.errorBank': 'Nhập ngân hàng, số tài khoản và tên chủ tài khoản để nhận thanh toán.',
-  'create.event.errorTicketInUse': 'Không xóa được loại vé đã có khách đăng ký.',
+  'create.event.errorTicketInUse': 'Không xóa hay đổi số người của loại vé đã có khách đăng ký.',
   'create.event.errorLimit': 'Bạn đã tạo nhiều buổi hôm nay. Thử lại vào ngày mai.',
   'create.event.errorProfile': 'Hoàn tất hồ sơ của bạn trước khi tạo buổi đọc.',
   'create.event.errorSave': 'Chưa lưu được. Kiểm tra kết nối rồi thử lại.',
@@ -243,7 +243,8 @@ const en: Record<keyof typeof vi, string> = {
     'That meeting link does not look right. Paste one starting with https://',
   'create.event.errorDiscount': 'A discount code is 2-24 letters or digits, with 1 to 100% off.',
   'create.event.errorBank': 'Enter the bank, account number and account holder to get paid.',
-  'create.event.errorTicketInUse': 'A ticket type that guests already hold cannot be removed.',
+  'create.event.errorTicketInUse':
+    'A ticket type that guests already hold cannot be removed or change its group size.',
   'create.event.errorLimit': 'You have created a lot of sessions today. Try again tomorrow.',
   'create.event.errorProfile': 'Finish your profile before creating a session.',
   'create.event.errorSave': 'That did not save. Check your connection and try again.',

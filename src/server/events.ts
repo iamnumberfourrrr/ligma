@@ -10,8 +10,8 @@ import {
   parseEventForm,
   scheduleChanged,
 } from '#/lib/event-form'
-import { type GuestState, guestState, type RegistrationStatus } from '#/lib/events'
-import { isMediaKey } from '#/lib/media'
+import { type GuestState, guestState, type RegistrationStatus, visibleGroups } from '#/lib/events'
+import { isReceiptKey } from '#/lib/media'
 import { initialPayment, normalizeCode, orderTotal, parseGuest, sourceOf } from '#/lib/registration'
 import { slugify } from '#/lib/slug'
 import type { PaymentState } from '#/lib/view-models'
@@ -22,12 +22,19 @@ import {
   cancelEventRow,
   notifyGuests,
   saveTicketTypes,
+  ticketsInUse,
   updateEventRow,
 } from './event-changes.server'
-import { confirmedCount, listColumns, upcoming, waitingCount } from './event-queries.server'
+import {
+  confirmedCount,
+  hostActive,
+  listColumns,
+  upcoming,
+  waitingCount,
+} from './event-queries.server'
 import { enforceLimit, RATE_LIMITED } from './limits.server'
 import { notifyText } from './notify.server'
-import { consume } from './rate-limit.server'
+import { consume, mayEmailAddress } from './rate-limit.server'
 import {
   cancelRegistrationRow,
   createRegistration,
@@ -96,7 +103,13 @@ export const listEvents = createServerFn({ method: 'GET' })
       .from(event)
       .innerJoin(user, eq(user.id, event.hostId))
       .where(
-        and(eq(event.status, 'published'), eq(event.visibility, 'public'), upcoming(), matches),
+        and(
+          eq(event.status, 'published'),
+          eq(event.visibility, 'public'),
+          upcoming(),
+          hostActive(),
+          matches,
+        ),
       )
       .orderBy(asc(event.startsAt))
       .limit(60)
@@ -232,9 +245,13 @@ export type EventDetail = {
   /** How many confirmed registrations there are, whether or not the list is shown. */
   guestCount: number
   guestsHidden: boolean
-  /** Discussion groups, once the host has made them; null before, and after the event. */
+  /**
+   * Discussion groups, once the host has made them; null before, and after the event.
+   * With the guest list hidden, only the viewer's own group.
+   */
   groups:
     | {
+        number: number
         prompt: string
         members: { id: string; name: string; hue: number | null; image: string | null }[]
       }[]
@@ -464,17 +481,11 @@ export const getEvent = createServerFn({ method: 'GET' })
               image: user.image,
             })
             .from(eventGroupMember)
+            // By the event, not by a list of group ids: D1 binds 100 values at most.
+            .innerJoin(eventGroup, eq(eventGroup.id, eventGroupMember.groupId))
             .innerJoin(registration, eq(registration.id, eventGroupMember.registrationId))
             .leftJoin(user, eq(user.id, registration.userId))
-            .where(
-              and(
-                inArray(
-                  eventGroupMember.groupId,
-                  groupRows.map((group) => group.id),
-                ),
-                eq(registration.status, 'confirmed'),
-              ),
-            )
+            .where(and(eq(eventGroup.eventId, e.id), eq(registration.status, 'confirmed')))
         : Promise.resolve([]),
       clubRow
         ? db
@@ -488,6 +499,7 @@ export const getEvent = createServerFn({ method: 'GET' })
                 eq(event.status, 'published'),
                 eq(event.visibility, 'public'),
                 upcoming(),
+                hostActive(),
               ),
             )
             .orderBy(asc(event.startsAt))
@@ -526,6 +538,17 @@ export const getEvent = createServerFn({ method: 'GET' })
         : null
     const myFeedback = me ? (feedbackRows.find((item) => item.userId === me.id) ?? null) : null
     const guestsShown = e.showGuests || viewerIsHost
+    // Groups name guests, so they follow the guest list: with the list hidden, a confirmed
+    // guest sees the group they are in and nobody sees the others.
+    const groups = visibleGroups(
+      groupRows.map((group) => ({
+        prompt: group.prompt,
+        members: groupMembers
+          .filter((member) => member.groupId === group.id)
+          .map(({ id, name, hue, image }) => ({ id, name, hue, image })),
+      })),
+      { guestsShown, registrationId: my?.status === 'confirmed' ? my.id : null },
+    )
 
     return {
       id: e.id,
@@ -586,15 +609,7 @@ export const getEvent = createServerFn({ method: 'GET' })
       guests: guestsShown ? confirmed : [],
       guestCount: confirmed.length,
       guestsHidden: !guestsShown,
-      groups:
-        groupRows.length > 0
-          ? groupRows.map((group) => ({
-              prompt: group.prompt,
-              members: groupMembers
-                .filter((member) => member.groupId === group.id)
-                .map(({ id, name, hue, image }) => ({ id, name, hue, image })),
-            }))
-          : null,
+      groups,
       myFeedback: myFeedback ? { stars: myFeedback.stars, body: myFeedback.body } : null,
       feedback: feedbackRows
         .filter((item) => item.userId !== me?.id)
@@ -627,6 +642,10 @@ export type RegisterInput = {
 export type RegisterResult = {
   status: RegistrationStatus
   paymentState: PaymentState
+  /**
+   * The secret in the ticket's QR and link. Empty when a guest without an account gave an
+   * email that already holds a registration: the link was sent to that address instead.
+   */
   ticketToken: string
   /** 1-based place in the waitlist; 0 when not waiting. */
   waitlistPosition: number
@@ -648,7 +667,11 @@ async function waitlistPlace(eventId: string, registrationId: string): Promise<n
   return row?.n ?? 0
 }
 
-/** Emails a guest without an account the link to their ticket. Never throws. */
+/**
+ * Emails a guest without an account the link to their ticket. Never throws. The address
+ * was typed by whoever registered, so it is capped per address: past the cap nothing is
+ * sent (the guest still has the ticket on screen).
+ */
 async function emailTicket(input: {
   to: string
   name: string
@@ -664,6 +687,7 @@ async function emailTicket(input: {
         ? ['Bạn đang ở danh sách chờ của', 'You are on the waitlist for']
         : ['Yêu cầu tham gia của bạn đã được gửi tới', 'Your request to join was sent for']
   try {
+    if (!(await mayEmailAddress(getDb(), input.to))) return
     await sendEmail({
       to: input.to,
       subject: `Vé / Ticket: ${input.title}`,
@@ -720,7 +744,7 @@ export const registerForEvent = createServerFn({ method: 'POST' })
     code: normalizeCode(input.code),
     method:
       input.method === 'cash' ? ('cash' as const) : input.method === 'qr' ? ('qr' as const) : null,
-    receiptKey: isMediaKey(input.receiptKey, 'photos') ? input.receiptKey : null,
+    receiptKey: isReceiptKey(input.receiptKey) ? input.receiptKey : null,
     guest: parseGuest(input.guest),
     source: sourceOf(input.source),
   }))
@@ -739,11 +763,14 @@ export const registerForEvent = createServerFn({ method: 'POST' })
         startsAt: event.startsAt,
         endsAt: event.endsAt,
         priceVnd: event.priceVnd,
+        hostSuspendedAt: user.suspendedAt,
       })
       .from(event)
+      .innerJoin(user, eq(user.id, event.hostId))
       .where(eq(event.id, data.eventId))
       .limit(1)
-    if (target?.status !== 'published') throw new Error('EVENT_NOT_OPEN')
+    // A suspended host's event takes no new guests.
+    if (target?.status !== 'published' || target.hostSuspendedAt) throw new Error('EVENT_NOT_OPEN')
     if ((target.endsAt ?? target.startsAt).getTime() < Date.now()) throw new Error('EVENT_ENDED')
     if (me && target.hostId === me.id) throw new Error('HOST_CANNOT_REGISTER')
     if (me) await enforceLimit(me, 'register')
@@ -798,6 +825,7 @@ export const registerForEvent = createServerFn({ method: 'POST' })
           status: registration.status,
           paymentState: registration.paymentState,
           ticketToken: registration.ticketToken,
+          guestName: registration.guestName,
         })
         .from(registration)
         .where(
@@ -810,8 +838,21 @@ export const registerForEvent = createServerFn({ method: 'POST' })
         )
         .limit(1)
       if (existing && existing.status !== 'cancelled') {
-        // A guest's ticket is a secret: it is not handed to whoever types their email.
-        if (!me) throw new Error('ALREADY_REGISTERED')
+        if (!me) {
+          // A guest's ticket is a secret: it is not handed to whoever types their email,
+          // and the answer does not say what that address holds. The link goes to the
+          // address itself (capped per address), so its owner finds the ticket again.
+          if (data.guest && existing.ticketToken) {
+            await emailTicket({
+              to: data.guest.email,
+              name: existing.guestName ?? data.guest.name,
+              title: target.title,
+              status: existing.status,
+              token: existing.ticketToken,
+            })
+          }
+          return { status: 'confirmed', paymentState: 'free', ticketToken: '', waitlistPosition: 0 }
+        }
         return {
           status: existing.status,
           paymentState: existing.paymentState,
@@ -1191,15 +1232,18 @@ export const updateEvent = createServerFn({ method: 'POST' })
       if (!(await managesClub(me.id, draft.clubId))) throw new Error('NOT_MANAGER')
     }
 
-    const saved = await saveTicketTypes(db, {
-      eventId: before.id,
-      tickets: parsed.tickets,
-      replace: true,
-    })
-    if (saved === 'ticketInUse') return { ok: false, reason: 'ticketInUse' }
+    // Every refusal comes before the first write, so a refused save changes nothing: the
+    // tickets are checked (read only), then the event row with its capacity check, and
+    // only then are the ticket types written. A held ticket keeps its group size, so the
+    // seats the capacity check counted are the seats after the ticket types are saved.
+    const tickets = { eventId: before.id, tickets: parsed.tickets, replace: true }
+    if (await ticketsInUse(db, tickets)) return { ok: false, reason: 'ticketInUse' }
     const result = await updateEventRow(db, { eventId: before.id, hostId: me.id, draft })
     if (result === 'belowConfirmed') return { ok: false, reason: 'belowConfirmed' }
     if (result !== 'ok') throw new Error('NOT_EDITABLE')
+    if ((await saveTicketTypes(db, tickets)) === 'ticketInUse') {
+      return { ok: false, reason: 'ticketInUse' }
+    }
     if (parsed.bank) await db.update(user).set(parsed.bank).where(eq(user.id, me.id))
     // A bigger room may have space for people who were waiting.
     await tellPromoted(await promoteWaitlist(db, { eventId: before.id }), before)

@@ -4,7 +4,7 @@ import { getDb, schema } from '#/db'
 import type { FormatId, ThemeId } from '#/lib/catalog'
 import { type GuestState, guestState } from '#/lib/events'
 import { todayKey } from '#/lib/format'
-import { isMediaKey } from '#/lib/media'
+import { isReceiptKey } from '#/lib/media'
 import { POINTS } from '#/lib/plans'
 import { normalizeCode, sourceOf } from '#/lib/registration'
 import type { PaymentState } from '#/lib/view-models'
@@ -110,6 +110,7 @@ export const getPaymentInfo = createServerFn({ method: 'POST' })
         bankName: user.bankName,
         accountNumber: user.bankAccountNumber,
         accountName: user.bankAccountName,
+        hostSuspendedAt: user.suspendedAt,
       })
       .from(event)
       .innerJoin(user, eq(user.id, event.hostId))
@@ -118,6 +119,8 @@ export const getPaymentInfo = createServerFn({ method: 'POST' })
     if (row?.status !== 'published' || Math.max(row.priceVnd, row.priceMaxVnd) <= 0) {
       return null
     }
+    // Nobody is sent to pay a suspended host.
+    if (row.hostSuspendedAt) return null
     if (!row.bankBin || !row.accountNumber) return null
     return {
       bankBin: row.bankBin,
@@ -134,7 +137,7 @@ export const getPaymentInfo = createServerFn({ method: 'POST' })
  */
 export const submitReceipt = createServerFn({ method: 'POST' })
   .validator((input: { token: string; receiptKey: string }) => {
-    if (!isMediaKey(input.receiptKey, 'photos')) throw new Error('INVALID_RECEIPT')
+    if (!isReceiptKey(input.receiptKey)) throw new Error('INVALID_RECEIPT')
     return { token: String(input.token).slice(0, 64), receiptKey: input.receiptKey }
   })
   .handler(async ({ data }): Promise<{ ok: boolean }> => {

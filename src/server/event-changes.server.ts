@@ -104,31 +104,60 @@ export async function notifyGuests(
   return rows.length
 }
 
+async function savedTicketTypes(db: Db, eventId: string) {
+  return db
+    .select({ id: ticketType.id, groupSize: ticketType.groupSize })
+    .from(ticketType)
+    .where(eq(ticketType.eventId, eventId))
+}
+
+/** Saved ticket types the new list drops. */
+const droppedTickets = (saved: { id: string }[], tickets: TicketDraft[]): string[] => {
+  const kept = new Set(tickets.flatMap((ticket) => (ticket.id ? [ticket.id] : [])))
+  return saved.map((row) => row.id).filter((id) => !kept.has(id))
+}
+
+/**
+ * True when replacing the event's ticket types with `tickets` would take a ticket from a
+ * guest who holds one: it drops the type, or changes how many seats it holds (a single
+ * made a pair would seat more people than the capacity check ever counted). Reads only.
+ */
+export async function ticketsInUse(
+  db: Db,
+  input: { eventId: string; tickets: TicketDraft[] },
+): Promise<boolean> {
+  const saved = await savedTicketTypes(db, input.eventId)
+  const sizes = new Map(saved.map((row) => [row.id, row.groupSize]))
+  const resized = input.tickets.flatMap((ticket) =>
+    ticket.id && sizes.has(ticket.id) && sizes.get(ticket.id) !== ticket.groupSize
+      ? [ticket.id]
+      : [],
+  )
+  const touched = [...droppedTickets(saved, input.tickets), ...resized]
+  if (touched.length === 0) return false
+  const [held] = await db
+    .select({ id: registration.id })
+    .from(registration)
+    .where(and(inArray(registration.ticketTypeId, touched), ne(registration.status, 'cancelled')))
+    .limit(1)
+  return Boolean(held)
+}
+
 /**
  * Writes an event's ticket types in the order given: rows with a known id are updated,
  * the rest inserted. With `replace`, saved types missing from the list are deleted,
- * unless a guest still holds one: then nothing is written and 'ticketInUse' comes back.
+ * unless a guest still holds a ticket the list drops or resizes (see ticketsInUse): then
+ * nothing is written and 'ticketInUse' comes back.
  */
 export async function saveTicketTypes(
   db: Db,
   input: { eventId: string; tickets: TicketDraft[]; replace?: boolean },
 ): Promise<'ok' | 'ticketInUse'> {
-  const saved = await db
-    .select({ id: ticketType.id })
-    .from(ticketType)
-    .where(eq(ticketType.eventId, input.eventId))
+  if (input.replace && (await ticketsInUse(db, input))) return 'ticketInUse'
+  const saved = await savedTicketTypes(db, input.eventId)
   const known = new Set(saved.map((row) => row.id))
-  const kept = new Set(input.tickets.flatMap((ticket) => (ticket.id ? [ticket.id] : [])))
-  const gone = input.replace ? saved.map((row) => row.id).filter((id) => !kept.has(id)) : []
-  if (gone.length > 0) {
-    const [held] = await db
-      .select({ id: registration.id })
-      .from(registration)
-      .where(and(inArray(registration.ticketTypeId, gone), ne(registration.status, 'cancelled')))
-      .limit(1)
-    if (held) return 'ticketInUse'
-    await db.delete(ticketType).where(inArray(ticketType.id, gone))
-  }
+  const gone = input.replace ? droppedTickets(saved, input.tickets) : []
+  if (gone.length > 0) await db.delete(ticketType).where(inArray(ticketType.id, gone))
   for (const [position, ticket] of input.tickets.entries()) {
     const values = {
       name: ticket.name,

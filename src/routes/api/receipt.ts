@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { createFileRoute } from '@tanstack/react-router'
 import { getDb } from '#/db'
-import { MAX_UPLOAD_BYTES, sniffImageType } from '#/lib/media'
+import { MAX_UPLOAD_BYTES, newReceiptKey, sniffImageType } from '#/lib/media'
 import { currentUser } from '#/server/auth.server'
 import { withinLimit } from '#/server/limits.server'
 import { consume } from '#/server/rate-limit.server'
@@ -15,7 +15,8 @@ const json = (body: unknown, status = 200) =>
 /**
  * Stores a bank-transfer receipt in R2 and returns its key. Unlike /api/upload this needs
  * no account, because guests register with a name and an email only; callers without one
- * are capped per address instead. The key goes into registerForEvent or submitReceipt.
+ * are capped per address instead. The key goes into registerForEvent or submitReceipt,
+ * and the image is only ever read back by the event's host (getReceiptImage).
  */
 export const Route = createFileRoute('/api/receipt')({
   server: {
@@ -38,7 +39,8 @@ export const Route = createFileRoute('/api/receipt')({
           : (await consume(getDb(), `receipt:${ip}`, { window: 3600, max: 6 })).allowed
         if (!allowed) return json({ error: 'RATE_LIMITED' }, 429)
 
-        const key = `photos/${crypto.randomUUID()}`
+        // Not a key /api/media serves: only the event's host reads a receipt.
+        const key = newReceiptKey()
         await env.MEDIA.put(key, bytes, {
           httpMetadata: { contentType },
           customMetadata: { uploadedBy: user?.id ?? 'guest', purpose: 'receipt' },
