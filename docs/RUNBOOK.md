@@ -4,6 +4,8 @@ What to do when something needs attention in a deployed Ligma. Setup is in [DEPL
 
 Commands use the production names (`tidepool` Worker and database). For staging use `tidepool-staging`. Run them from the repository with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set for the account in question, or after `bunx wrangler login`.
 
+Run the `wrangler d1` commands from **outside** the repository folder (for example `cd ~` first). Inside it, wrangler reads the placeholder database ID in `wrangler.jsonc` and answers `database 00000000-… could not be found`; outside, it looks the database up by name.
+
 ## Where to look first
 
 | Question         | Where                                                                                                             |
@@ -33,6 +35,8 @@ bunx wrangler deployments list --name tidepool   # find the version to return to
 bunx wrangler rollback <version-id> --name tidepool
 ```
 
+Cloudflare refuses a rollback past a change to a Durable Object class, such as the release that first added `ChatRoom`. For that one, deploy the old code again with an empty `ChatRoom` class and the same `migrations` entry added, or fix forward.
+
 Then fix forward in git: revert the commit on `main`, and run the **Deploy** workflow for production again once CI is green.
 
 A rollback changes code only. If the bad deploy also applied a database migration, the old code now runs against the new schema. Migrations here only add tables and columns, so old code keeps working; if one ever does not, restore the database too (next section).
@@ -56,6 +60,8 @@ For a copy to keep elsewhere:
 ```sh
 bunx wrangler d1 export tidepool --remote --output=backup.sql
 ```
+
+The export does not list tables in dependency order, so importing it into an empty database can fail with `no such table`. For undoing a mistake, prefer Time Travel.
 
 The file holds personal data. Store it accordingly and delete it when done.
 
