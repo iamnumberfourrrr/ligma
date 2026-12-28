@@ -91,7 +91,7 @@ export function ReportButton({
             <fieldset>
               <legend className="f">{t('report.why')}</legend>
               {REPORT_REASONS.map((value) => (
-                <label key={value} className="pick">
+                <label key={value} className="choice">
                   <input
                     type="radio"
                     name="reason"
