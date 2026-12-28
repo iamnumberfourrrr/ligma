@@ -44,7 +44,7 @@ function CreateChooser() {
   return (
     <AppFrame title={t('nav.create')} tab="create">
       <h2 className="lead">{t('create.chooserTitle')}</h2>
-      <div className="pick">
+      <div className="opts">
         {OPTIONS.map((option) => (
           <Link key={option.to} to={option.to} className="card opt">
             <span className="oi">

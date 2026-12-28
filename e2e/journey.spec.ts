@@ -70,6 +70,29 @@ test('a host signs up and publishes an event', async ({ browser }) => {
   await expect(page.getByRole('link', { name: 'Quản lý sự kiện' })).toBeVisible()
 })
 
+test('the Create page lists its choices one under another on a phone', async () => {
+  const { page } = host
+  await visit(page, '/create')
+  const cards = page.locator('main a[href^="/create/"]')
+  await expect(cards).toHaveCount(4)
+  const boxes = await cards.evaluateAll((links) =>
+    links.map((link) => {
+      const { left, top, bottom } = link.getBoundingClientRect()
+      return { left, top, bottom }
+    }),
+  )
+  for (const [i, box] of boxes.entries()) {
+    const above = boxes[i - 1]
+    if (!above) continue
+    expect(box.left).toBe(above.left)
+    expect(box.top).toBeGreaterThanOrEqual(above.bottom)
+  }
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBe(0)
+})
+
 test('a shared link carries its preview in the served page', async ({ request }) => {
   const html = await (await request.get(`${eventPath}?src=zalo`)).text()
   const content = (key: string) =>

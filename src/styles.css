@@ -1979,7 +1979,7 @@
     font-size: 24px;
     margin: 6px 0 14px;
   }
-  .pick {
+  .opts {
     display: grid;
     gap: 10px;
   }
@@ -2803,7 +2803,7 @@
     color: var(--ink);
   }
   /* One choice in a short list of radio buttons. */
-  .pick {
+  .choice {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -2813,10 +2813,10 @@
     border-radius: 8px;
     cursor: pointer;
   }
-  .pick:hover {
+  .choice:hover {
     background: var(--sk);
   }
-  .pick input {
+  .choice input {
     width: 20px;
     height: 20px;
     flex: none;
